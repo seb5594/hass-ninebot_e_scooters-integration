@@ -105,9 +105,13 @@ CLASSIC_REGISTERS = RegisterMap(
         # 0 drive, 1 eco, 2 sport: the numbering the Xiaomi 1S uses as well.
         RegisterSpec(DeviceId.ESC, 0x75, ("work_mode",)),
         RegisterSpec(DeviceId.BMS, 0x17, ("bms_version",), encoding="version", static=True),
+        RegisterSpec(DeviceId.BMS, 0x18, ("battery_designed_capacity_ah",), scale=0.001, static=True),
         RegisterSpec(DeviceId.BMS, 0x1B, ("battery_charge_cycles",)),
+        RegisterSpec(DeviceId.BMS, 0x1C, ("battery_charge_count",)),
         RegisterSpec(DeviceId.BMS, 0x31, ("battery_capacity_ah",), scale=0.001),
         RegisterSpec(DeviceId.BMS, 0x3B, ("battery_health_percent",)),
+        RegisterSpec(DeviceId.ESC, 0x32, ("total_runtime_s",), 2),
+        RegisterSpec(DeviceId.ESC, 0x34, ("total_ridetime_s",), 2),
     ),
 )
 

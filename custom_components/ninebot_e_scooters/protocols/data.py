@@ -41,8 +41,12 @@ class ScooterData:
     status_flags: int | None = None
     bms_status_flags: int | None = None
     battery_charge_cycles: int | None = None
+    battery_charge_count: int | None = None
+    battery_designed_capacity_ah: float | None = None
     battery_health_percent: int | None = None
     battery_manufacture_date: str | None = None
+    total_runtime_s: int | None = None
+    total_ridetime_s: int | None = None
     work_mode: int | None = None
 
     is_cruise_on: bool | None = None
