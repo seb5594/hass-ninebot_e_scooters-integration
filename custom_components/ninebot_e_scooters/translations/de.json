@@ -201,6 +201,9 @@
     "binary_sensor": {
       "connected": {
         "name": "Verbindung"
+      },
+      "charging": {
+        "name": "Ladevorgang"
       }
     },
     "switch": {

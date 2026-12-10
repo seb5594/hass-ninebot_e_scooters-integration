@@ -23,18 +23,27 @@ CONNECTION = BinarySensorEntityDescription(
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
 )
 
+CHARGING = BinarySensorEntityDescription(
+    key="charging",
+    translation_key="charging",
+    device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
+)
+
 
 async def async_setup_entry(
     hass,
     entry,
     async_add_entities,
 ) -> None:
-    """Set up the scooter's connection sensor."""
+    """Set up the scooter's binary sensors."""
     coordinator: ScooterCoordinator = entry.runtime_data
     async_remove_entities(
         hass, Platform.BINARY_SENSOR, coordinator.address, OBSOLETE_BINARY_SENSOR_KEYS
     )
-    async_add_entities([ScooterConnectionSensor(coordinator)])
+    async_add_entities([
+        ScooterConnectionSensor(coordinator),
+        ScooterChargingSensor(coordinator),
+    ])
 
 
 class ScooterConnectionSensor(ScooterEntity, BinarySensorEntity):
@@ -57,3 +66,28 @@ class ScooterConnectionSensor(ScooterEntity, BinarySensorEntity):
         """Return True while the session can exchange telemetry."""
         client = self.coordinator._client
         return bool(self.coordinator._session_ready and client is not None and client.is_connected)
+
+
+class ScooterChargingSensor(ScooterEntity, BinarySensorEntity):
+    """Whether the scooter battery is currently being charged."""
+
+    entity_description = CHARGING
+
+    def __init__(self, coordinator: ScooterCoordinator) -> None:
+        """Initialize the charging sensor."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.address}_{CHARGING.key}"
+
+    @property
+    def available(self) -> bool:
+        """Available when the battery current has been read at least once."""
+        data = self.coordinator.data
+        return data is not None and data.battery_current_a is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Negative current means energy flowing into the battery."""
+        data = self.coordinator.data
+        if data is None or data.battery_current_a is None:
+            return None
+        return data.battery_current_a < 0

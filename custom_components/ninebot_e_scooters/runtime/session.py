@@ -11,27 +11,25 @@ from ..protocols.gatt import describe_characteristics, find_uart_characteristics
 from ..protocols.legacy import LegacyM365Link
 from ..protocols.ninebot.crypto import NinebotCrypto
 from ..protocols.ninebot.packet import (
+    BLE129_APP_KEY_LENGTH,
+    BLE129_INIT_REPLY_LENGTH,
     CMD_INIT,
     CMD_PAIR,
     CMD_PING,
     CMD_READ,
     CMD_READ_ACK,
     TARGET_ESC,
+    DeviceId,
+    PairingStatus,
+    RegisterReadSize,
+    Xiaomi1sEscRegister,
+    Xiaomi1sFastTelemetry,
     make_init,
     make_pair,
     make_ping,
     make_read,
 )
 from ..protocols.ninebot.registers import CLASSIC_REGISTERS
-from ..protocols.ninebot.packet import (
-    BLE129_APP_KEY_LENGTH,
-    BLE129_INIT_REPLY_LENGTH,
-    DeviceId,
-    PairingStatus,
-    RegisterReadSize,
-    Xiaomi1sEscRegister,
-    Xiaomi1sFastTelemetry,
-)
 from ..helpers.utilities import UTC, TIMEOUT_ERRORS
 from .errors import ScooterConnectionError
 from .constants import (

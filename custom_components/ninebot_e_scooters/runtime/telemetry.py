@@ -14,17 +14,15 @@ from ..protocols.ninebot.packet import (
     CMD_READ,
     CMD_READ_ACK,
     TARGET_ESC,
-    NinebotPacket,
-    make_read,
-)
-from ..protocols.ninebot.packet import (
     DeviceId,
+    NinebotPacket,
     RegisterReadSize,
     Xiaomi1sBmsRegister,
     Xiaomi1sEscRegister,
     Xiaomi1sFastTelemetry,
     XIAOMI1S_CONTROLLER_REPLY_IDS,
     XIAOMI1S_KNOWN_LOCK_BYTES,
+    make_read,
 )
 from ..protocols.xiaomi import ScooterData, ScooterMessage, apply_message
 from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet

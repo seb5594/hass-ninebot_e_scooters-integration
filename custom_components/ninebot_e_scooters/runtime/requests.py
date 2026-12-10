@@ -11,14 +11,12 @@ from ..protocols.ninebot.packet import (
     CMD_READ,
     CMD_WRITE,
     CMD_WRITE_NO_REPLY,
-    NinebotPacket,
-)
-from ..protocols.ninebot.packet import (
     DeviceId,
     ENCRYPTED_FRAME_OVERHEAD,
     FrameOffset,
     HEADER as NINEBOT_HEADER,
     LegacyM365Reply,
+    NinebotPacket,
     PairingStatus,
 )
 from ..helpers.utilities import TIMEOUT_ERRORS, timeout as async_timeout
