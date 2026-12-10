@@ -17,13 +17,11 @@ from ..protocols.ninebot.packet import (
     SOURCE_PHONE,
     TARGET_ESC,
     NinebotPacket,
-    make_read,
-)
-from ..protocols.ninebot.packet import (
     RegisterReadSize,
     Xiaomi1sEscRegister,
     Xiaomi1sFastTelemetry,
     XIAOMI1S_KNOWN_LOCK_BYTES,
+    make_read,
 )
 from ..protocols.xiaomi import ScooterMessage, apply_message
 from .errors import ScooterConnectionError

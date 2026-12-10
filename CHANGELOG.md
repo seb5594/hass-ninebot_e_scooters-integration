@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.10
+
+- **Charging binary sensor ([#37](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/37)):**
+  a new binary sensor shows whether the scooter is currently charging. It derives the state from
+  the battery current direction (negative current = charging) and works across all supported
+  protocols — Xiaomi BLE129, classic Ninebot and VCU generation.
+- Consolidated duplicate import blocks in the telemetry module.
+
 ## 2026.11.18.1
 
 - **Removed the experimental P4 (MIoT elliptic) pairing fallback.** Setup no longer tries the
