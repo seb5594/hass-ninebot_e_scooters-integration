@@ -99,6 +99,8 @@ CLASSIC_REGISTERS = RegisterMap(
         RegisterSpec(DeviceId.ESC, 0x1C, ("warning_flags",)),
         RegisterSpec(DeviceId.ESC, 0x25, ("distance_left_km",), scale=0.01),
         RegisterSpec(DeviceId.ESC, 0x29, ("odometer_km",), 2, scale=0.001),
+        RegisterSpec(DeviceId.ESC, 0x32, ("total_runtime_s",), 2),
+        RegisterSpec(DeviceId.ESC, 0x34, ("total_ridetime_s",), 2),
         RegisterSpec(DeviceId.ESC, 0x3E, ("frame_temperature_c",), scale=0.1),
         RegisterSpec(DeviceId.ESC, 0x65, ("speed_average_kmh",), scale=0.1),
         RegisterSpec(DeviceId.ESC, 0x68, ("ble_version",), encoding="version", static=True),
@@ -110,8 +112,6 @@ CLASSIC_REGISTERS = RegisterMap(
         RegisterSpec(DeviceId.BMS, 0x1C, ("battery_charge_count",)),
         RegisterSpec(DeviceId.BMS, 0x31, ("battery_capacity_ah",), scale=0.001),
         RegisterSpec(DeviceId.BMS, 0x3B, ("battery_health_percent",)),
-        RegisterSpec(DeviceId.ESC, 0x32, ("total_runtime_s",), 2),
-        RegisterSpec(DeviceId.ESC, 0x34, ("total_ridetime_s",), 2),
     ),
 )
 
