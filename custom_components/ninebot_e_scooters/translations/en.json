@@ -114,6 +114,12 @@
       "uptime": {
         "name": "Uptime"
       },
+      "total_runtime": {
+        "name": "Total run time"
+      },
+      "total_ridetime": {
+        "name": "Total ride time"
+      },
       "cell_min_voltage": {
         "name": "Minimum cell voltage"
       },
@@ -191,6 +197,12 @@
       "battery_charge_cycles": {
         "name": "Charge cycles"
       },
+      "battery_charge_count": {
+        "name": "Charge count"
+      },
+      "battery_designed_capacity": {
+        "name": "Designed capacity"
+      },
       "battery_health_percent": {
         "name": "Battery health"
       },
@@ -252,9 +264,9 @@
   "selector": {
     "sensor_groups": {
       "options": {
-        "riding": "Riding: speed, trip distance, work mode, uptime, reference range estimate",
+        "riding": "Riding: speed, trip distance, work mode, uptime, total run/ride time, reference range estimate",
         "temperatures": "Temperatures: battery and frame",
-        "battery_health": "Battery health: health, charge cycles, cell voltages",
+        "battery_health": "Battery health: health, charge cycles, charge count, designed capacity, cell voltages",
         "device_info": "Device information: firmware, BMS and BLE versions, battery date, serial number",
         "status_codes": "Status codes: raw error, warning and status registers for bug reports"
       }

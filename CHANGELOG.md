@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.10.1
+
+- **Extended Ninebot telemetry:** classic Ninebot scooters (ES, E, F, Max G30, Max G2) now report
+  additional optional registers: total charge count (BMS 0x1C), designed battery capacity
+  (BMS 0x18), total run time (ESC 0x32) and total ride time (ESC 0x34). All are documented in
+  the same public register tables the integration already cites. The new sensors appear in the
+  Battery health and Riding groups.
+
 ## 2026.12.10
 
 - **Charging binary sensor ([#37](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/37)):**

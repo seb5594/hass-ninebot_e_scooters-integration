@@ -114,6 +114,12 @@
       "uptime": {
         "name": "Betriebszeit"
       },
+      "total_runtime": {
+        "name": "Gesamtlaufzeit"
+      },
+      "total_ridetime": {
+        "name": "Gesamtfahrzeit"
+      },
       "cell_min_voltage": {
         "name": "Minimale Zellspannung"
       },
@@ -191,6 +197,12 @@
       "battery_charge_cycles": {
         "name": "Ladezyklen"
       },
+      "battery_charge_count": {
+        "name": "Ladeanzahl"
+      },
+      "battery_designed_capacity": {
+        "name": "Nennkapazität"
+      },
       "battery_health_percent": {
         "name": "Batteriegesundheit"
       },
@@ -252,9 +264,9 @@
   "selector": {
     "sensor_groups": {
       "options": {
-        "riding": "Fahrdaten: Geschwindigkeit, Fahrstrecke, Betriebsmodus, Betriebszeit, Referenzreichweite",
+        "riding": "Fahrdaten: Geschwindigkeit, Fahrstrecke, Betriebsmodus, Betriebszeit, Gesamtlauf-/Fahrzeit, Referenzreichweite",
         "temperatures": "Temperaturen: Akku und Rahmen",
-        "battery_health": "Akkuzustand: Batteriegesundheit, Ladezyklen, Zellspannungen",
+        "battery_health": "Akkuzustand: Batteriegesundheit, Ladezyklen, Ladeanzahl, Nennkapazität, Zellspannungen",
         "device_info": "Geräteinformationen: Firmware-, BMS- und BLE-Version, Batteriedatum, Seriennummer",
         "status_codes": "Statuscodes: Fehler-, Warn- und Statusregister als Rohwert für Fehlerberichte"
       }

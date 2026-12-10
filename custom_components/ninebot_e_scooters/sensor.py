@@ -221,6 +221,24 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.SECONDS,
         value_fn=lambda data: data.uptime_s,
     ),
+    _reading(
+        key="total_runtime",
+        sensor_group=RIDING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        value_fn=lambda data: data.total_runtime_s,
+    ),
+    _reading(
+        key="total_ridetime",
+        sensor_group=RIDING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        value_fn=lambda data: data.total_ridetime_s,
+    ),
     # Temperatures: room temperature while parked.
     _reading(
         key="battery_temperature_1",
@@ -252,6 +270,18 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         key="battery_charge_cycles",
         sensor_group=BATTERY_HEALTH,
         value_fn=lambda data: data.battery_charge_cycles,
+    ),
+    _sensor(
+        key="battery_charge_count",
+        sensor_group=BATTERY_HEALTH,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda data: data.battery_charge_count,
+    ),
+    _diagnostic(
+        key="battery_designed_capacity",
+        sensor_group=BATTERY_HEALTH,
+        native_unit_of_measurement=AMPERE_HOURS,
+        value_fn=lambda data: data.battery_designed_capacity_ah,
     ),
     _reading(
         key="cell_min_voltage",
