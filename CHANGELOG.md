@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## 2026.12.19.1
+
+- **Every E2 Pro sensor starts enabled.** A register map lists only what the scooter
+  fills, so remaining range and serial no longer start disabled. The manufacturer
+  reference range, which only has a value for the 1S, is no longer created for scooters
+  read through a register map, and an existing one is removed.
+- **No more beeping in standby.** A few minutes after the last ride the E2 Pro goes
+  to standby: Bluetooth stays on, but the controller stops answering. The integration
+  used to drop the connection and log in again about once a minute, and the scooter
+  beeped each time. It now keeps the connection open and asks every 30 seconds until the
+  scooter wakes up.
+- **The E2 Pro counts as verified on hardware.** The README model table and notice say
+  so, and the invitation to report the model no longer appears for it.
+- **Password field in the setup form.** Setup now takes the scooter's password as an
+  optional field. With a known password, from the vendor app or an earlier Home Assistant
+  install, the scooter is added without pressing the power button. A malformed password
+  keeps the form open with an error.
+- **The automatic model choice is translated.** The model list showed the German
+  "Automatisch" in every language. It now shows Automatic, Automatisch, Automático or
+  Automatico. Entries saved with the old value keep working.
+
+## 2026.12.19
 
 - **Ninebot E2 Pro support, read-only, tested on hardware.** The E2 Pro advertises as
   `E2 Pro` plus four digits and is now recognised by that name or by its `N2AD` serial. It
@@ -13,21 +34,10 @@
   voltages, battery health or a charging sensor that would stay unknown forever. Ninebot
   families, which are read-only, no longer get lock, switch and select entities that could
   never become available. Registry entries an earlier release created for them are removed.
-- **Every E2 Pro sensor starts enabled.** A register map lists only what the scooter
-  fills, so remaining range and serial no longer start disabled. The manufacturer
-  reference range, which only has a value for the 1S, is no longer created for scooters
-  read through a register map, and an existing one is removed.
 - The E2 Pro also reads its average speed (0x65), trip distance (0xB9) and trip power-on
   time (0xBA) from the ESC.
 - **Delete a scooter from its device page.** The device page now offers Delete next to
   Disable; deleting the scooter removes its config entry as well.
-- **Password field in the setup form.** Setup now takes the scooter's password as an
-  optional field. With a known password, from the vendor app or an earlier Home Assistant
-  install, the scooter is added without pressing the power button. A malformed password
-  keeps the form open with an error.
-- **The automatic model choice is translated.** The model list showed the German
-  "Automatisch" in every language. It now shows Automatic, Automatisch, Automático or
-  Automatico. Entries saved with the old value keep working.
 - **The power-button dialog no longer flashes.** Setup used to raise the pairing notice
   before the scooter asked for the button, and took it away as soon as a connection
   dropped, so the dialog opened and closed at once. The notice now appears only while the
