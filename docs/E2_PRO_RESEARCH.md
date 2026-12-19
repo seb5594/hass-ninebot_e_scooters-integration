@@ -173,10 +173,13 @@ and dumps of it must never go into fixtures, diagnostics or issues.
 - The dashboard sends `21 → 3E cmd 0x21 idx 00 data 02 4d 01|00 00` on its own
   every 5–12 s while the link is open. Meaning unknown; the integration
   ignores frames that do not answer a pending request.
-- `NinebotCrypto` uses one counter for both directions. When an unsolicited
-  frame arrives between a request and its reply, the reply can be rejected as
-  a replay and the read times out. The next poll works again; a few reads of
-  the full sweep were lost this way.
+- Both sides count on one shared counter, so a frame the scooter sends on its
+  own can carry the same counter as a request crossing it. `NinebotCrypto`
+  used to reject such a frame as a replay. On 2026-12-19 this dropped the
+  power-button confirmation of a pairing: the scooter stored the key, but
+  Home Assistant waited out the 35-second window and asked for a second
+  press. A frame now counts as a replay only when its counter is not above
+  the newest one received from the scooter.
 
 ## Integration support
 
@@ -251,3 +254,13 @@ again, which replaces it.
 4. The `a6ed0801` service.
 5. Whether the scooter ever powers off completely while Home Assistant holds
    the link in standby, and how much battery the held link costs.
+6. Work mode: the Segway app switches modes with a double press of the power
+   button, but `0x75` stayed `1` (shown as Eco). The real mode register is
+   still unknown.
+7. Battery data the Segway app shows although no board answered as a BMS:
+   remaining and full capacity in mAh, current, power, battery temperature,
+   battery serial, manufacture date, charge cycles, deep discharges, total
+   energy and capacity delivered. `0x42` and `0x43` (`14`, `13`) are
+   candidates for the battery temperature in °C; the rest was not found in
+   the ESC sweep. A capture of the app's traffic would show where it reads
+   them.

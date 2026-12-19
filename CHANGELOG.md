@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.19.2
+
+- **One button press is enough again.** The scooter's confirmation of the power button
+  could cross the next pairing request with the same message counter. It was rejected as
+  a replay, so the scooter stored the key while Home Assistant kept waiting and asked for
+  a second press. Only a counter the scooter itself already used now counts as a replay.
+- **Notices in your language.** The pairing and connection notices were always in German.
+  They now follow the language of Home Assistant (English, German, Portuguese, Italian).
+  The power-button dialog recognises a request by its animation, not by a German title.
+- **Status codes start hidden.** Error, warning and status flags no longer show on
+  dashboards by default. Their changes still appear in the logbook.
+- Battery voltage shows one decimal, as the Segway app does, and total run and ride time
+  show in hours instead of seconds.
+
 ## 2026.12.19.1
 
 - **Every E2 Pro sensor starts enabled.** A register map lists only what the scooter
