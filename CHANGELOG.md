@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.19.4
+
+- **E2 Pro work mode fixed.** The E2 Pro numbers its modes Walk (0), Drive (1), Sport (2) and
+  Eco (3), not like the 1S, so Drive showed as Eco. Work mode now shows the right mode and is
+  read on every poll, so a double press of the power button shows up right away.
+- **E2 Pro battery entities.** The battery board answers at `0x07` while the scooter is on.
+  The E2 Pro now gets battery current and power, a charging sensor, remaining and designed
+  capacity, charge cycles, manufacture date, two battery temperatures, the ten cell
+  voltages, and two new lifetime totals: capacity delivered (Ah) and energy delivered (kWh).
+  All values were compared with the Segway app.
+
 ## 2026.12.19.3
 
 - The counter fix of 2026.12.19.2 also accepted the integration's own frame if someone in

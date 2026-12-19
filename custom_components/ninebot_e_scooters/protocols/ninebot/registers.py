@@ -18,8 +18,8 @@ compared with the vendor app:
   https://nootnooot.codeberg.page/segway-ninebot-ble/devices/ekickscooter-f3/
   https://github.com/BobMcGlobus/ha-ninebot/issues/9
 
-The E2 Pro keeps the classic ESC layout but has no BMS on the bus; its map
-reads the pack values from the ESC. See docs/E2_PRO_RESEARCH.md.
+The E2 Pro keeps the classic ESC layout and has its battery board at 0x07
+with the layout of the VCU generation. See docs/E2_PRO_RESEARCH.md.
 
 These definitions must never be passed to the Xiaomi 1S block decoder.
 """
@@ -27,6 +27,7 @@ These definitions must never be passed to the Xiaomi 1S block decoder.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Literal
 
 from ..data import ScooterData
@@ -50,6 +51,8 @@ Encoding = Literal[
     "unsigned", "signed", "version", "serial", "status",
     "temperatures",          # one byte per sensor, stored 20 degrees too high
     "celsius_bytes",         # one byte per sensor in plain degrees, 0xFF without sensor
+    "packed_date",           # (year - 2000) << 9 | month << 5 | day
+    "millivolts",            # one word per cell
 ]
 
 
@@ -78,6 +81,8 @@ class RegisterMap:
     # The vendor app of the VCU generation fetches a block with one request.
     # Classic scooters are only documented with one word per request.
     reads_whole_blocks: bool = False
+    # Ride mode names by register value; None keeps the Xiaomi 1S numbering.
+    work_modes: tuple[str, ...] | None = None
 
     @property
     def session_probe(self) -> RegisterSpec:
@@ -104,7 +109,7 @@ ESC_FRAME_TEMPERATURE = RegisterSpec(DeviceId.ESC, 0x3E, ("frame_temperature_c",
                                      encoding="signed", scale=0.1)
 ESC_AVERAGE_SPEED = RegisterSpec(DeviceId.ESC, 0x65, ("speed_average_kmh",), scale=0.1)
 ESC_BLE_VERSION = RegisterSpec(DeviceId.ESC, 0x68, ("ble_version",), encoding="version", static=True)
-# 0 drive, 1 eco, 2 sport: the numbering the Xiaomi 1S uses as well.
+# The Xiaomi 1S counts 0 drive, 1 eco, 2 sport; the E2 Pro 0 walk, 1 drive, 2 sport.
 ESC_WORK_MODE = RegisterSpec(DeviceId.ESC, 0x75, ("work_mode",))
 
 # Do not read controller 0x17: it contains the Bluetooth password.
@@ -166,21 +171,35 @@ VCU_REGISTERS = RegisterMap(
     reads_whole_blocks=True,
 )
 
-# The E2 Pro has no battery board on the bus (no answer from 0x22 to 0x25 or
-# the VCU addresses): the ESC reports the pack. Every entry was read on an
-# E2 Pro with ESC firmware 0x012B and compared with the ES table. The battery
-# temperature (0x3F) is left out: it read 11 next to a frame at 16.0 degrees,
-# which does not fit the 0.1 degree unit of the ES table.
+# Every entry was read on an E2 Pro with ESC firmware 0x012B and compared with
+# the Segway app. Its battery board 0x07 follows the VCU generation's layout,
+# but keeps the two temperatures in separate words and counts discharging as
+# positive, as the classic BMS does.
 E2_PRO_REGISTERS = RegisterMap(
-    protocol_label="Ninebot chained crypto / E2 Pro ESC registers (read-only)",
+    protocol_label="Ninebot chained crypto / E2 Pro ESC and battery registers (read-only)",
     core=(
         RegisterSpec(DeviceId.ESC, 0x22, ("battery_percent",)),
         ESC_STATUS,
         # System voltage; with the motor idle it is the pack voltage.
         RegisterSpec(DeviceId.ESC, 0x47, ("battery_voltage_v",), scale=0.01),
         RegisterSpec(DeviceId.ESC, 0x26, ("speed_kmh",), encoding="signed", scale=0.1),
+        # A double press of the power button changes it.
+        ESC_WORK_MODE,
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x8D, ("battery_current_a",), encoding="signed", scale=0.01),
     ),
     optional=(
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x0A, ("battery_manufacture_date",),
+                     encoding="packed_date", static=True),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x13, ("battery_designed_capacity_ah",),
+                     scale=0.01, static=True),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x59, ("battery_charge_cycles",)),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x5B, ("battery_capacity_ah",), scale=0.01),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x96, ("battery_temperature_1_c",), encoding="signed"),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0x97, ("battery_temperature_2_c",), encoding="signed"),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0xA0, ("battery_cell_voltages",), 10, "millivolts"),
+        # Lifetime totals the app shows as output capacity and output energy.
+        RegisterSpec(DeviceId.VCU_BATTERY, 0xE1, ("battery_capacity_delivered_ah",), 2, scale=0.001),
+        RegisterSpec(DeviceId.VCU_BATTERY, 0xE3, ("battery_energy_delivered_wh",), 2),
         ESC_SERIAL,
         ESC_FIRMWARE,
         ESC_ERRORS,
@@ -193,24 +212,36 @@ E2_PRO_REGISTERS = RegisterMap(
         ESC_AVERAGE_SPEED,
         RegisterSpec(DeviceId.ESC, 0x67, ("bms_version",), encoding="version", static=True),
         ESC_BLE_VERSION,
-        ESC_WORK_MODE,
         # Quick block of the ES table: trip distance in 10 m, trip power-on time in s.
         RegisterSpec(DeviceId.ESC, 0xB9, ("trip_distance_m",), scale=10.0),
         RegisterSpec(DeviceId.ESC, 0xBA, ("uptime_s",)),
     ),
+    work_modes=("walk", "drive", "sport", "eco"),
 )
 
 REGISTER_MAPS = (CLASSIC_REGISTERS, VCU_REGISTERS, E2_PRO_REGISTERS)
-REGISTER_BY_ADDRESS = {
-    (spec.target, spec.index): spec
+# Two generations can read the same address differently, so a reply is
+# decoded with the map of the scooter it came from.
+ADDRESSES_BY_MAP = {
+    register_map.protocol_label: {
+        (spec.target, spec.index): spec for spec in (*register_map.core, *register_map.optional)
+    }
     for register_map in REGISTER_MAPS
-    for spec in (*register_map.core, *register_map.optional)
 }
+# Without a known map, the first map that names an address decides.
+REGISTER_BY_ADDRESS: dict[tuple[int, int], RegisterSpec] = {}
+for _addresses in ADDRESSES_BY_MAP.values():
+    for _address, _spec in _addresses.items():
+        REGISTER_BY_ADDRESS.setdefault(_address, _spec)
 
 
-def apply_packet(data: ScooterData, packet: NinebotPacket) -> bool:
+def apply_packet(
+    data: ScooterData, packet: NinebotPacket, registers: RegisterMap | None = None
+) -> bool:
     """Decode only a complete read reply from the descriptor's own target."""
-    spec = REGISTER_BY_ADDRESS.get((packet.source, packet.index))
+    addresses = (REGISTER_BY_ADDRESS if registers is None
+                 else ADDRESSES_BY_MAP[registers.protocol_label])
+    spec = addresses.get((packet.source, packet.index))
     if (spec is None or packet.command not in (CMD_READ, CMD_READ_ACK)
             or packet.target not in (DeviceId.PHONE, DeviceId.PC)
             or len(packet.data) != spec.words * BYTES_PER_WORD):
@@ -232,9 +263,16 @@ def _decode(spec: RegisterSpec, raw: bytes) -> tuple[Any, ...] | None:
         return tuple(float(byte - BATTERY_TEMPERATURE_OFFSET_C) for byte in raw)
     if spec.encoding == "celsius_bytes":
         return tuple(None if byte == MISSING_TEMPERATURE_SENSOR else float(byte) for byte in raw)
+    if spec.encoding == "millivolts":
+        cells = tuple(int.from_bytes(raw[offset:offset + BYTES_PER_WORD], "little") / 1000
+                      for offset in range(0, len(raw), BYTES_PER_WORD))
+        return (cells,) if all(cells) else None
     number = int.from_bytes(raw, "little", signed=spec.encoding == "signed")
     if spec.encoding == "version":
         return None if number in BLANK_VERSION_WORDS else (_format_version(number),)
+    if spec.encoding == "packed_date":
+        made = _packed_date(number)
+        return None if made is None else (made,)
     if spec.encoding == "status":
         return number, bool(number & LOCKED_STATUS_BIT)
     if spec.fields[0] in PERCENT_FIELDS and number > 100:
@@ -248,6 +286,15 @@ def _decode_serial(raw: bytes) -> str | None:
     except UnicodeDecodeError:
         return None
     return serial if len(serial) == SERIAL_LENGTH and serial.isalnum() else None
+
+
+def _packed_date(word: int) -> str | None:
+    """2025-05-05 is 0x32A5: years since 2000, month and day in 7, 4 and 5 bits."""
+    try:
+        made = date(2000 + (word >> 9), (word >> 5) & 0x0F, word & 0x1F)
+    except ValueError:
+        return None
+    return made.isoformat() if made <= date.today() else None
 
 
 def _format_version(word: int) -> str:

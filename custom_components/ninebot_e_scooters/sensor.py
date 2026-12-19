@@ -17,6 +17,7 @@ from homeassistant.const import (
     Platform,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
+    UnitOfEnergy,
     UnitOfLength,
     UnitOfPower,
     UnitOfSpeed,
@@ -46,6 +47,8 @@ BATTERY_CELL_COUNT = 10
 OBSOLETE_SENSOR_KEYS = ("connection_status", "kers_mode", "detected_model", "last_telemetry")
 
 RIDE_MODE_STATES = {number: label.lower() for number, label in RIDE_MODE_LABELS_1S.items()}
+# Every name a register map can report; the E2 Pro has a walking mode.
+RIDE_MODE_OPTIONS = sorted({*RIDE_MODE_STATES.values(), "walk"})
 
 # Device class and unit pairs shared by several sensors.
 DISTANCE_KILOMETERS = {
@@ -143,6 +146,14 @@ def _manufacture_date(data: ScooterData) -> date | None:
     return date.fromisoformat(stored) if stored else None
 
 
+def _work_mode(value: int | None, transport: object) -> str | None:
+    """Name the ride mode with the numbering of the scooter's register map."""
+    names = getattr(getattr(transport, "registers", None), "work_modes", None)
+    if names is None:
+        return RIDE_MODE_STATES.get(value)
+    return names[value] if value is not None and 0 <= value < len(names) else None
+
+
 def _reference_range_km(battery_percent: float | None, model: str) -> float | None:
     """Scale the manufacturer's range for the model by the current charge."""
     maximum = REFERENCE_RANGE_KM.get(model)
@@ -224,8 +235,8 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         key="work_mode",
         sensor_group=RIDING,
         device_class=SensorDeviceClass.ENUM,
-        options=list(RIDE_MODE_STATES.values()),
-        value_fn=lambda data: RIDE_MODE_STATES.get(data.work_mode),
+        options=RIDE_MODE_OPTIONS,
+        # Computed from the register map in ScooterSensor.native_value.
     ),
     _reading(
         key="uptime",
@@ -295,6 +306,24 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         sensor_group=BATTERY_HEALTH,
         native_unit_of_measurement=AMPERE_HOURS,
         value_fn=lambda data: data.battery_designed_capacity_ah,
+    ),
+    _diagnostic(
+        key="battery_capacity_delivered",
+        sensor_group=BATTERY_HEALTH,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=AMPERE_HOURS,
+        suggested_display_precision=1,
+        value_fn=lambda data: data.battery_capacity_delivered_ah,
+    ),
+    _diagnostic(
+        key="battery_energy_delivered",
+        sensor_group=BATTERY_HEALTH,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda data: data.battery_energy_delivered_wh,
     ),
     _reading(
         key="cell_min_voltage",
@@ -376,6 +405,8 @@ SENSOR_FIELDS: dict[str, tuple[str, ...]] = {
     "battery_temperature_2": ("battery_temperature_2_c",),
     "frame_temperature": ("frame_temperature_c",),
     "battery_designed_capacity": ("battery_designed_capacity_ah",),
+    "battery_capacity_delivered": ("battery_capacity_delivered_ah",),
+    "battery_energy_delivered": ("battery_energy_delivered_wh",),
     "cell_min_voltage": ("battery_cell_voltages",),
     "cell_max_voltage": ("battery_cell_voltages",),
     "cell_voltage_delta": ("battery_cell_voltages",),
@@ -485,4 +516,6 @@ class ScooterSensor(ScooterEntity, SensorEntity):
             return None
         if self.entity_description.key == "reference_range":
             return _reference_range_km(data.battery_percent, self.coordinator.display_model)
+        if self.entity_description.key == "work_mode":
+            return _work_mode(data.work_mode, self.coordinator.transport_profile)
         return self.entity_description.value_fn(data)

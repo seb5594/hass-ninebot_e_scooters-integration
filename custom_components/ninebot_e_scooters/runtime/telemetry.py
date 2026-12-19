@@ -152,9 +152,10 @@ class TelemetryMixin:
         self._empty_read_count = 0
         data = replace(self.data, raw_packets=()) if self.data is not None else ScooterData()
         decoded_count = 0
+        registers = getattr(self.transport_profile, "registers", None)
         for packet in replies:
             if getattr(self, "_uses_ninebot", lambda: False)():
-                if apply_ninebot_packet(data, packet):
+                if apply_ninebot_packet(data, packet, registers):
                     decoded_count += 1
                     if packet.index == 0x10 and data.serial:
                         self._identify_serial(data.serial)

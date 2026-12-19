@@ -33,7 +33,7 @@ on the index of speed and ride mode, so neither is read. The Max G2 command tabl
 the classic registers; D18, D28 and D38 are assumed to share it, their own tables could not
 be retrieved. The vendor device table lists F2 and E2 with XOR-obfuscated frames instead of
 the chained crypto, so they stay without an adapter. The E2 Pro, listed there too, was read on
-hardware with the chained crypto and the ES register map; see
+hardware with the chained crypto, the ES register map and a VCU-style battery board at 0x07; see
 [E2_PRO_RESEARCH.md](E2_PRO_RESEARCH.md). An F65 is reported working with the
 F-series protocol by [scottbambrick/ha-ninebot](https://github.com/scottbambrick/ha-ninebot).
 

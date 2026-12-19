@@ -153,7 +153,8 @@
         "state": {
           "drive": "Drive",
           "eco": "Eco",
-          "sport": "Sport"
+          "sport": "Sport",
+          "walk": "Camminata"
         }
       },
       "error_flags": {
@@ -209,6 +210,12 @@
       },
       "battery_designed_capacity": {
         "name": "Capacità nominale"
+      },
+      "battery_capacity_delivered": {
+        "name": "Capacità erogata dalla batteria"
+      },
+      "battery_energy_delivered": {
+        "name": "Energia erogata dalla batteria"
       },
       "battery_health_percent": {
         "name": "Stato di salute della batteria"

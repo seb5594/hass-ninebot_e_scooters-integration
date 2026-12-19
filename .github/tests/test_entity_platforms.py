@@ -100,7 +100,8 @@ def platforms(runtime, monkeypatch):  # noqa: F811
     monkeypatch.setattr(sys.modules["homeassistant.helpers.update_coordinator"], "CoordinatorEntity",
                         CoordinatorEntity, raising=False)
     const = sys.modules["homeassistant.const"]
-    for name in ("UnitOfElectricCurrent", "UnitOfElectricPotential", "UnitOfLength", "UnitOfPower",
+    for name in ("UnitOfElectricCurrent", "UnitOfElectricPotential", "UnitOfEnergy", "UnitOfLength",
+                 "UnitOfPower",
                  "UnitOfSpeed", "UnitOfTemperature", "UnitOfTime"):
         monkeypatch.setattr(const, name, _Names(name, (), {}), raising=False)
     monkeypatch.setattr(const, "PERCENTAGE", "%", raising=False)
@@ -153,6 +154,10 @@ E2_PRO_SENSORS = {
     "total_runtime", "total_ridetime", "frame_temperature",
     "firmware_version", "bms_version", "ble_version", "serial",
     "error_flags", "warning_flags", "status_flags",
+    "battery_current", "battery_power", "battery_capacity", "battery_designed_capacity",
+    "battery_charge_cycles", "battery_manufacture_date", "battery_temperature_1", "battery_temperature_2",
+    "battery_capacity_delivered", "battery_energy_delivered",
+    *(f"cell_{cell}" for cell in range(1, 11)), "cell_max_voltage", "cell_min_voltage", "cell_voltage_delta",
 }
 
 
@@ -168,15 +173,14 @@ def test_every_sensor_names_fields_scooter_data_has(platforms):
         assert set(sensor.sensor_fields(description.key)) <= known, description.key
 
 
-def test_e2_pro_gets_only_the_entities_its_esc_registers_fill(platforms):
-    for platform, unique_id in (("sensor", f"{ADDRESS}_battery_current"), ("sensor", f"{ADDRESS}_cell_3"),
-                                ("sensor", f"{ADDRESS}_reference_range"),
-                                ("binary_sensor", f"{ADDRESS}_charging"), ("lock", f"{ADDRESS}_scooter_lock_control"),
+def test_e2_pro_gets_only_the_entities_its_registers_fill(platforms):
+    for platform, unique_id in (("sensor", f"{ADDRESS}_reference_range"),
+                                ("lock", f"{ADDRESS}_scooter_lock_control"),
                                 ("switch", f"{ADDRESS}_tail_light"), ("select", f"{ADDRESS}_ride_mode_control")):
         platforms.registry.add(platform, unique_id)
     _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
     assert keys(added["sensor"]) == E2_PRO_SENSORS
-    assert [entity.entity_description.key for entity in added["binary_sensor"]] == ["connected"]
+    assert {entity.entity_description.key for entity in added["binary_sensor"]} == {"connected", "charging"}
     assert "lock" not in added and "switch" not in added and "select" not in added
     assert set(platforms.registry.removed) == set(platforms.registry.entities.values())
 
@@ -219,8 +223,24 @@ def test_xiaomi_keeps_every_sensor_and_control(platforms):
 def test_switched_off_groups_are_removed_from_the_registry(platforms):
     platforms.registry.add("sensor", f"{ADDRESS}_frame_temperature")
     _coordinator, added = platforms.set_up("Ninebot E2 Pro", {"sensor_groups": []})
-    assert keys(added["sensor"]) == {"battery_percent", "battery_voltage", "odometer", "remaining_range"}
+    assert keys(added["sensor"]) == {"battery_percent", "battery_voltage", "battery_current", "battery_power",
+                                     "battery_capacity", "odometer", "remaining_range"}
     assert platforms.registry.removed == ["sensor.aabbccddeeff_frame_temperature"]
+
+
+@pytest.mark.parametrize(("raw", "mode"), [
+    pytest.param(0, "walk", id="walk"),
+    pytest.param(1, "drive", id="drive"),
+    pytest.param(2, "sport", id="sport"),
+    pytest.param(3, "eco", id="eco"),
+    pytest.param(4, None, id="unknown"),
+])
+def test_e2_pro_names_the_work_mode_with_its_own_numbering(platforms, raw, mode):
+    coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
+    coordinator.data = platforms.modules["sensor"].ScooterData(work_mode=raw)
+    work_mode = next(entity for entity in added["sensor"] if entity.entity_description.key == "work_mode")
+    assert work_mode.native_value == mode
+    assert mode is None or mode in work_mode.entity_description.options
 
 
 def test_sensor_values_attributes_and_availability(platforms):

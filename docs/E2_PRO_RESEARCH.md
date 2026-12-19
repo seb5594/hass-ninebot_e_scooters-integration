@@ -12,8 +12,9 @@ Base protocol reference: [NINEBOT_ES_PROTOCOL.md](NINEBOT_ES_PROTOCOL.md).
   the dashboard board `0x21` and the phone host `0x3E`.
 - Once authenticated, the ESC at `0x20` answers the **classic ES register map**
   (battery, voltage, odometer, range, temperatures, quick block `0xB0`).
-  Only the ESC `0x20` and the dashboard `0x21` answer: there is no BMS board,
-  so all battery data comes from the ESC.
+  The battery board answers at `0x07` with the VCU generation's layout
+  (capacity, cycles, current, temperatures, cell voltages, lifetime totals),
+  but only while the scooter is switched on.
 - **On a host with a local BlueZ adapter it can never connect**: the scooter
   exposes HID over GATT, BlueZ's input plugin raises the link security right
   after connecting, the scooter refuses every pairing request, and the kernel
@@ -132,7 +133,8 @@ BMS `0x22`: no answer to any read.
 Every index `0x00`–`0xFF` of the ESC `0x20` and the dashboard `0x21` was read
 one word at a time over the authenticated link. Reads of other boards (`0x01`,
 `0x02`, `0x04`–`0x07`, `0x09`, `0x0D`, `0x11`, `0x16`, `0x22`–`0x25`) got no
-answer, so the scooter has no addressable BMS.
+answer. That sweep ran with the scooter in standby; switched on, the battery
+board answers at `0x07` (see below).
 
 ESC `0x20`, beyond the table above:
 
@@ -140,7 +142,7 @@ ESC `0x20`, beyond the table above:
 | --- | --- | --- |
 | `0x10`–`0x16` | ASCII | serial (14 characters) |
 | `0x17`–`0x19` | ASCII `000000` | controller password area; never read by the integration |
-| `0x1F` | `1` | unknown flag |
+| `0x1F` | `0`–`3` | follows the work mode |
 | `0x32`–`0x33` | `0x0088355B` | total power-on time, seconds (ES map) |
 | `0x34`–`0x35` | `21231` | total ride time, seconds (ES map) |
 | `0x3F` | `11` | battery temperature? Unit unconfirmed |
@@ -151,10 +153,14 @@ ESC `0x20`, beyond the table above:
 | `0x54`–`0x57` | `0x07EF…` | unknown |
 | `0x65` | `0` | average speed (ES map); always 0 while parked |
 | `0x74` | `150` | unknown |
-| `0x75` | `1` | work mode (ES map); meaning of the values unconfirmed |
+| `0x75` | `0`–`3` | work mode: `0` Walk, `1` Drive, `2` Sport, `3` Eco |
 | `0xC8`–`0xCB` | small values | LED / ambient light colours |
 | `0xDA`–`0xDF` | binary | MCU unique ID |
 | `0xE4`–`0xE6` | ASCII `LM2sY3` | unknown identifier |
+
+`0xBC` also follows the work mode. The values were read with the scooter in
+each mode the Segway app shows (Walk, Drive, Sport, Eco), switched with a double
+press of the power button.
 
 Voltage `0x47` drifted between 39.37 V and 39.42 V while parked, so it is live.
 
@@ -162,6 +168,32 @@ Dashboard `0x21` does not have a register map: its indexes read raw memory.
 **It returns the stored session password in clear text at `0x0E`–`0x15`**, and
 certificate-like data from `0x60`. The integration never reads the dashboard,
 and dumps of it must never go into fixtures, diagnostics or issues.
+
+## Battery board `0x07` (2026-12-19, scooter switched on)
+
+The layout matches the VCU generation's battery board, compared field by field
+with the Segway app's battery details screen:
+
+| Index | Raw | Reading | App |
+| --- | --- | --- | --- |
+| `0x02`–`0x08` | ASCII | battery serial | same |
+| `0x0A` | `0x32A5` | manufacture date, packed: year 7 bits from 2000, month 4 bits, day 5 bits → 2025-05-05 | same |
+| `0x0E` | `0x0142` | battery firmware 1.4.2 | |
+| `0x13` | `765` | designed capacity, 10 mAh → 7.65 Ah | 7650 mAh |
+| `0x59` | `5` | charge cycles | 5 |
+| `0x5A` | `765` | full capacity, 10 mAh | 7650 mAh |
+| `0x5B` | `602` | remaining capacity, 10 mAh → 6.02 Ah | 6020 mAh |
+| `0x8C` | `3914` | pack voltage, 10 mV | 39.1 V |
+| `0x8D` | `4` | current, 10 mA, positive while discharging | |
+| `0x8F` | `78` | charge, % | 78 % |
+| `0x96`, `0x97` | `15`, `15` | two battery temperatures, °C (signed words, not the VCU's packed bytes) | 15 °C |
+| `0xA0`–`0xA9` | ~`3910` | cell voltages, mV | |
+| `0xB0` | `10` | cell count | |
+| `0xE1`–`0xE2` | `34968` | capacity delivered over the battery's life, mAh | 34.97 Ah |
+| `0xE3`–`0xE4` | `1258` | energy delivered over the battery's life, Wh | 1.26 kWh |
+
+The current sign and unit are inferred from the idle reading and the VCU map;
+they were not checked while charging.
 
 ### Link behaviour
 
@@ -189,20 +221,24 @@ What was added, read-only:
   four digits, `\x00` padding stripped) or by the serial prefix `N2AD`.
 - Transport `ninebot_e2_pro`: Nordic UART, host `0x3E`, handshake on `0x21`,
   stored-password resume (`0x5B` → `0x5D` without `0x5C`).
-- Register map `E2_PRO_REGISTERS`, ESC only: battery %, status, voltage and
-  speed every poll; serial, firmware, errors, warnings, range, odometer, total
+- Register map `E2_PRO_REGISTERS`, ESC and battery board: battery %, status,
+  voltage, speed, work mode and battery current every poll; serial, firmware, errors, warnings, range, odometer, total
   run and ride time, frame temperature, average speed (`0x65`), BMS and BLE
-  versions, work mode, trip distance (`0xB9`, 10 m) and trip power-on time
-  (`0xBA`, s) as optional reads. Shared addresses use the same register specs
+  versions, trip distance (`0xB9`, 10 m) and trip power-on time (`0xBA`, s),
+  and from the battery board its manufacture date, designed and remaining
+  capacity, charge cycles, two temperatures, ten cell voltages and the
+  lifetime capacity and energy delivered as optional reads. The work mode
+  uses the E2 Pro's own numbering (Walk, Drive, Sport, Eco); replies are decoded with
+  the map of the scooter they came from, since the VCU map reads the same
+  battery addresses differently. Shared addresses use the same register specs
   as the classic map. Frame temperature (`0x3E`) is now decoded as signed tenths of a degree
   on both maps.
 - On a local BlueZ adapter, a connection that drops right after connecting
   raises a repair issue (`bluez_link_security`) that explains the two fixes
   below. The first live reading removes it.
-- Only entities the map can fill are created. The E2 Pro gets no battery
-  current, power, capacity, battery temperatures, cell voltages, battery
-  health or charge counters, no charging sensor and no controls; entries an
-  earlier release created for them are removed from the registry.
+- Only entities the map can fill are created. The E2 Pro gets no controls
+  and no manufacturer reference range; entries an earlier release created for
+  them are removed from the registry.
 - The setup flow pairs it like the other chained-crypto scooters (`0x5B` and
   `0x5C` on `0x21`, `0x5D` with the serial); covered against the simulator in
   `.github/tests/test_flow_pairing_runtime.py`.
@@ -245,8 +281,8 @@ again, which replaces it.
 
 ## Open questions
 
-1. Values to confirm against the Segway app: battery temperature unit
-   (`0x3F`), average speed, work mode values.
+1. Values to confirm: the ESC's `0x3F` and `0x42`/`0x43`, average speed
+   while riding, and the battery current while charging.
 2. Whether a paced `0x5C` → `0x5D` first pairing works end to end on
    hardware through Home Assistant (tested on hardware with the probe tool
    and with a stored password; the flow itself only against the simulator).
@@ -254,13 +290,5 @@ again, which replaces it.
 4. The `a6ed0801` service.
 5. Whether the scooter ever powers off completely while Home Assistant holds
    the link in standby, and how much battery the held link costs.
-6. Work mode: the Segway app switches modes with a double press of the power
-   button, but `0x75` stayed `1` (shown as Eco). The real mode register is
-   still unknown.
-7. Battery data the Segway app shows although no board answered as a BMS:
-   remaining and full capacity in mAh, current, power, battery temperature,
-   battery serial, manufacture date, charge cycles, deep discharges, total
-   energy and capacity delivered. `0x42` and `0x43` (`14`, `13`) are
-   candidates for the battery temperature in °C; the rest was not found in
-   the ESC sweep. A capture of the app's traffic would show where it reads
-   them.
+6. Where the battery board keeps the deep-discharge count the Segway app
+   shows.

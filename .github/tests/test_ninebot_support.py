@@ -15,7 +15,7 @@ from custom_components.ninebot_e_scooters.protocols.data import ScooterData
 from custom_components.ninebot_e_scooters.protocols.ninebot.crypto import NinebotCrypto
 from custom_components.ninebot_e_scooters.protocols.ninebot.packet import CMD_INIT, CMD_PAIR, CMD_PING, CMD_READ_ACK, DeviceId, NinebotPacket
 from custom_components.ninebot_e_scooters.protocols.ninebot.registers import (
-    CLASSIC_REGISTERS, REGISTER_BY_ADDRESS, REGISTER_MAPS, apply_packet,
+    ADDRESSES_BY_MAP, CLASSIC_REGISTERS, REGISTER_BY_ADDRESS, REGISTER_MAPS, apply_packet,
 )
 from custom_components.ninebot_e_scooters.runtime.ninebot import NinebotMixin
 from custom_components.ninebot_e_scooters.helpers.utilities import ConnectionBackoff, parse_app_key
@@ -120,10 +120,10 @@ def test_ninebot_tables_are_ordered_and_never_read_controller_password():
         assert optional == sorted(optional)
     every_register = [spec for register_map in REGISTER_MAPS
                       for spec in (*register_map.core, *register_map.optional)]
-    # One lookup table decodes every map: an address shared by two maps must
-    # be the same register.
-    for spec in every_register:
-        assert REGISTER_BY_ADDRESS[(spec.target, spec.index)] == spec, hex(spec.index)
+    for register_map in REGISTER_MAPS:
+        addresses = ADDRESSES_BY_MAP[register_map.protocol_label]
+        for spec in (*register_map.core, *register_map.optional):
+            assert addresses[(spec.target, spec.index)] == spec, hex(spec.index)
     assert all(spec.target != DeviceId.ESC or not (spec.index <= 0x17 < spec.index + spec.words)
                for spec in every_register)
 
