@@ -113,6 +113,27 @@ def test_high_counter_must_pass_integrity_not_arbitrary_limit():
     assert host.last_rejection_reason == "old_or_replayed_counter"
 
 
+def test_a_frame_crossing_a_request_with_the_same_counter_is_accepted():
+    # Seen on an E2 Pro: the button-press confirmation left the scooter while
+    # the next 0x5C ping was on its way, and both carried the same counter.
+    dashboard, host = _session_after_challenge()
+    ping = packet_module.make_ping(bytes(range(16))).pack()
+    waiting = packet_module.NinebotPacket(source=0x21, target=0x3E, command=0x5C, index=0).pack()
+    confirmation = packet_module.NinebotPacket(source=0x21, target=0x3E, command=0x5C, index=1).pack()
+    assert dashboard.decrypt(host.encrypt(ping)) == ping
+    assert host.decrypt(dashboard.encrypt(waiting)) == waiting
+
+    unsolicited = dashboard.encrypt(confirmation)
+    crossing = host.encrypt(ping)
+    assert unsolicited[-2:] == crossing[-2:]
+
+    assert host.decrypt(unsolicited) == confirmation
+    assert host.decrypt(unsolicited) is None  # the same frame twice is still a replay
+    assert host.last_rejection_reason == "old_or_replayed_counter"
+    read = packet_module.make_read(0x20, 0x22, 2).pack()
+    assert dashboard.decrypt(host.encrypt(read)) == read  # both now use the session key
+
+
 def test_counter_keeps_counting_beyond_the_16_bits_on_the_wire():
     dashboard, host = _session_after_challenge()
     read = packet_module.make_read(0x22, 0x32, 2).pack()
