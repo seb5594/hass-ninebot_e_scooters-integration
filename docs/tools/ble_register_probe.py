@@ -16,7 +16,9 @@ What it does, in order:
   4. for each --write INDEX=VALUE, write one ESC word with an acknowledged
      write (0x02), but only while the speed register reads 0, then read it
      back;
-  5. read every register 0x00-0xFF of the boards given with --dump, 16 words
+  5. with --poll, read a register map the way the integration's first poll
+     does, decoded by the integration's own code, and time it;
+  6. read every register 0x00-0xFF of the boards given with --dump, 16 words
      at a time.
 
 Without --write, only reads are sent after the handshake. The dashboard (0x21) is never
@@ -60,15 +62,17 @@ def log(*parts: object) -> None:
 
 
 def load_ninebot(package: Path):
-    """Import protocols/ninebot from the integration without Home Assistant."""
-    base = package / "protocols" / "ninebot"
-    spec = importlib.util.spec_from_file_location("nbp", base / "__init__.py", submodule_search_locations=[str(base)])
+    """Import the integration's protocols package without Home Assistant."""
+    base = package / "protocols"
+    spec = importlib.util.spec_from_file_location("nbproto", base / "__init__.py",
+                                                  submodule_search_locations=[str(base)])
     module = importlib.util.module_from_spec(spec)
-    sys.modules["nbp"] = module
+    sys.modules["nbproto"] = module
     spec.loader.exec_module(module)
-    import nbp.crypto
-    import nbp.packet
-    return nbp.crypto, nbp.packet
+    import nbproto.ninebot.crypto
+    import nbproto.ninebot.packet
+    import nbproto.ninebot.registers
+    return nbproto.ninebot.crypto, nbproto.ninebot.packet, nbproto.ninebot.registers
 
 
 async def set_powered(adapter: str, powered: bool) -> None:
@@ -287,7 +291,43 @@ def write_request(text: str) -> tuple[int, int]:
     return index, value
 
 
-def run(args: argparse.Namespace, crypto_module, packet_module) -> None:
+def poll_like_the_integration(read, packet_module, registers_module, map_name: str, host: int) -> None:
+    """Read every register of a map as the integration's first poll does, and decode it."""
+    from dataclasses import fields
+
+    registers = getattr(registers_module, f"{map_name.upper()}_REGISTERS")
+    data = registers_module.ScooterData()
+    requests, missing, started = 0, [], time.monotonic()
+    for spec in (*registers.core, *registers.optional):
+        if registers.reads_whole_blocks:
+            parts = [(spec.index, spec.words * 2)]
+        else:
+            parts = [(spec.index + offset, 2) for offset in range(spec.words)]
+        block = b""
+        for index, length in parts:
+            requests += 1
+            reply = read(spec.target, index, length)
+            if reply is None or len(reply) != length:
+                block = None
+                break
+            block += reply
+        if block is None:
+            missing.append(f"{int(spec.target):#04x}:{spec.index:#04x}")
+            continue
+        packet = packet_module.NinebotPacket(spec.target, host, packet_module.CMD_READ_ACK, spec.index, block)
+        registers_module.apply_packet(data, packet, registers)
+    log(f"poll: {requests} requests in {time.monotonic() - started:.1f} s, "
+        f"unanswered: {' '.join(missing) or 'none'}")
+    for field in fields(data):
+        value = getattr(data, field.name)
+        if value in (None, (), "") or field.name == "raw_packets":
+            continue
+        if field.name == "serial":
+            value = f"{str(value)[:7]}xxxxxxx"
+        log(f"  {field.name} = {value}")
+
+
+def run(args: argparse.Namespace, crypto_module, packet_module, registers_module) -> None:
     Packet = packet_module.NinebotPacket
     central = connect(args.address)
     if central is None:
@@ -351,6 +391,9 @@ def run(args: argparse.Namespace, crypto_module, packet_module) -> None:
         log("boards that answer:", " ".join(f"{target:#04x}" for target in answering))
         if answering == [board]:
             log("only the dashboard answers: the scooter is switched off (its Bluetooth stays on in standby)")
+        if args.poll:
+            if args.handshake_board not in answering or len(answering) > 1:
+                poll_like_the_integration(read, packet_module, registers_module, args.poll, host)
         for index, value in args.write:
             if ESC not in answering:
                 log("ESC silent: switch the scooter on before writing")
@@ -401,6 +444,8 @@ def main() -> None:
                         help="boards to read 0x00-0xFF of (default: ESC 0x20 only)")
     parser.add_argument("--write", type=write_request, action="append", default=[],
                         metavar="INDEX=VALUE", help="ESC word to write while stationary, e.g. 0x75=2")
+    parser.add_argument("--poll", choices=("classic", "vcu", "e2_pro"),
+                        help="read a register map as the integration's first poll does and decode it")
     parser.add_argument("--write-command", type=lambda value: int(value, 0), choices=(0x02, 0x03),
                         default=0x02, help="0x02 acknowledged write (default), 0x03 write without reply")
     args = parser.parse_args()
@@ -408,13 +453,13 @@ def main() -> None:
         args.package = Path(__file__).resolve().parents[2] / "custom_components" / "ninebot_e_scooters"
 
     # Loaded before the adapter goes down, so a wrong path costs no outage.
-    crypto_module, packet_module = load_ninebot(args.package)
+    crypto_module, packet_module, registers_module = load_ninebot(args.package)
 
     async def with_adapter_released() -> None:
         await set_powered(args.adapter, False)
         await asyncio.sleep(1)
         try:
-            await asyncio.to_thread(run, args, crypto_module, packet_module)
+            await asyncio.to_thread(run, args, crypto_module, packet_module, registers_module)
         finally:
             await asyncio.sleep(2)
             await set_powered(args.adapter, True)
