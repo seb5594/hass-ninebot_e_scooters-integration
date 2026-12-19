@@ -17,6 +17,13 @@
   time (0xBA) from the ESC.
 - **Delete a scooter from its device page.** The device page now offers Delete next to
   Disable; deleting the scooter removes its config entry as well.
+- **Password field in the setup form.** Setup now takes the scooter's password as an
+  optional field. With a known password, from the vendor app or an earlier Home Assistant
+  install, the scooter is added without pressing the power button. A malformed password
+  keeps the form open with an error.
+- **The automatic model choice is translated.** The model list showed the German
+  "Automatisch" in every language. It now shows Automatic, Automatisch, Automático or
+  Automatico. Entries saved with the old value keep working.
 - **The power-button dialog no longer flashes.** Setup used to raise the pairing notice
   before the scooter asked for the button, and took it away as soon as a connection
   dropped, so the dialog opened and closed at once. The notice now appears only while the

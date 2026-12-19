@@ -7,10 +7,12 @@
         "data": {
           "address": "Scooter",
           "model": "Scooter model (automatic if unknown)",
-          "sensor_groups": "Additional sensors"
+          "sensor_groups": "Additional sensors",
+          "pairing_password": "Scooter password (optional)"
         },
         "data_description": {
-          "sensor_groups": "Battery, odometer, range and connection are always included. The groups below barely change while the scooter is parked, so they start switched off. You can change this later in the options."
+          "sensor_groups": "Battery, odometer, range and connection are always included. The groups below barely change while the scooter is parked, so they start switched off. You can change this later in the options.",
+          "pairing_password": "Only if the scooter already knows a password: the one of the vendor app, or the one Home Assistant used before (32 hex characters). Home Assistant then logs in with it, without a power-button press and without unpairing the app. Leave empty to pair with a short press of the power button."
         }
       },
       "bluetooth_confirm": {
@@ -18,10 +20,12 @@
         "description": "Add {name} to Home Assistant? The exact model is detected after the first successful BLE session. After setup, please [tell me in two minutes]({report_url}) whether your scooter works. It decides which models are marked as verified.",
         "data": {
           "model": "Scooter model (automatic if unknown)",
-          "sensor_groups": "Additional sensors"
+          "sensor_groups": "Additional sensors",
+          "pairing_password": "Scooter password (optional)"
         },
         "data_description": {
-          "sensor_groups": "Battery, odometer, range and connection are always included. The groups below barely change while the scooter is parked, so they start switched off. You can change this later in the options."
+          "sensor_groups": "Battery, odometer, range and connection are always included. The groups below barely change while the scooter is parked, so they start switched off. You can change this later in the options.",
+          "pairing_password": "Only if the scooter already knows a password: the one of the vendor app, or the one Home Assistant used before (32 hex characters). Home Assistant then logs in with it, without a power-button press and without unpairing the app. Leave empty to pair with a short press of the power button."
         }
       },
       "reconfigure": {
@@ -46,10 +50,12 @@
           "manual_address": "Bluetooth address (optional)",
           "manual_name": "Exact Bluetooth name (optional)",
           "model": "Scooter model (automatic if unknown)",
-          "sensor_groups": "Additional sensors"
+          "sensor_groups": "Additional sensors",
+          "pairing_password": "Scooter password (optional)"
         },
         "data_description": {
-          "sensor_groups": "Battery, odometer, range and connection are always included. The groups below barely change while the scooter is parked, so they start switched off. You can change this later in the options."
+          "sensor_groups": "Battery, odometer, range and connection are always included. The groups below barely change while the scooter is parked, so they start switched off. You can change this later in the options.",
+          "pairing_password": "Only if the scooter already knows a password: the one of the vendor app, or the one Home Assistant used before (32 hex characters). Home Assistant then logs in with it, without a power-button press and without unpairing the app. Leave empty to pair with a short press of the power button."
         }
       }
     },
@@ -61,7 +67,8 @@
       "invalid_address": "Invalid Bluetooth address",
       "name_required": "Enter the exact broadcast Bluetooth name",
       "no_devices_found": "No scooter found. Scan again.",
-      "model_required": "Select the model or Ninebot series before adding this device."
+      "model_required": "Select the model or Ninebot series before adding this device.",
+      "invalid_pairing_password": "The password consists of exactly 32 hex characters (16 bytes)."
     },
     "abort": {
       "no_devices_found": "No supported Ninebot/Xiaomi scooter was found nearby.",
@@ -249,11 +256,11 @@
           "poll_interval": "Polling interval",
           "model": "Scooter model",
           "sensor_groups": "Additional sensors",
-          "pairing_password": "Pairing password of the vendor app (optional)"
+          "pairing_password": "Scooter password (optional)"
         },
         "data_description": {
           "sensor_groups": "Battery, odometer, range and connection are always included. Sensors of a group you untick are removed when you save.",
-          "pairing_password": "Only for a Ninebot F3 or Max G3 that is already paired with the Segway app: the scooter remembers a single password. With the one the app uses (32 hex characters) Home Assistant logs in without unpairing the app. Left empty, Home Assistant pairs by itself with a press of the power button and the app has to be paired again afterwards."
+          "pairing_password": "Only if the scooter already knows a password: the one of the vendor app (32 hex characters), or the one Home Assistant used before. The scooter remembers a single password, so with the app's one Home Assistant logs in without unpairing the app. Left empty, Home Assistant pairs by itself with a press of the power button and the app has to be paired again afterwards."
         }
       }
     },
@@ -269,6 +276,11 @@
         "battery_health": "Battery health: health, charge cycles, charge count, designed capacity, cell voltages",
         "device_info": "Device information: firmware, BMS and BLE versions, battery date, serial number",
         "status_codes": "Status codes: raw error, warning and status registers for bug reports"
+      }
+    },
+    "model": {
+      "options": {
+        "auto": "Automatic"
       }
     }
   },

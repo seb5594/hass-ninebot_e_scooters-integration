@@ -7,10 +7,12 @@
         "data": {
           "address": "Patinete",
           "model": "Modelo do patinete (automático se desconhecido)",
-          "sensor_groups": "Sensores adicionais"
+          "sensor_groups": "Sensores adicionais",
+          "pairing_password": "Senha do patinete (opcional)"
         },
         "data_description": {
-          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções."
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções.",
+          "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
       },
       "bluetooth_confirm": {
@@ -18,10 +20,12 @@
         "description": "Adicionar {name} ao Home Assistant? O modelo exato é detectado após a primeira sessão BLE bem-sucedida. Depois da configuração, [conte em dois minutos]({report_url}) se o seu patinete funciona. Isso decide quais modelos são marcados como verificados.",
         "data": {
           "model": "Modelo do patinete (automático se desconhecido)",
-          "sensor_groups": "Sensores adicionais"
+          "sensor_groups": "Sensores adicionais",
+          "pairing_password": "Senha do patinete (opcional)"
         },
         "data_description": {
-          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções."
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções.",
+          "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
       },
       "reconfigure": {
@@ -46,10 +50,12 @@
           "manual_address": "Endereço Bluetooth (opcional)",
           "manual_name": "Nome Bluetooth exato (opcional)",
           "model": "Modelo do patinete (automático se desconhecido)",
-          "sensor_groups": "Sensores adicionais"
+          "sensor_groups": "Sensores adicionais",
+          "pairing_password": "Senha do patinete (opcional)"
         },
         "data_description": {
-          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções."
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções.",
+          "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
       }
     },
@@ -61,7 +67,8 @@
       "invalid_address": "Endereço Bluetooth inválido",
       "name_required": "Informe o nome Bluetooth anunciado exato",
       "no_devices_found": "Nenhum patinete encontrado. Procure novamente.",
-      "model_required": "Selecione o modelo ou a série Ninebot antes de adicionar este dispositivo."
+      "model_required": "Selecione o modelo ou a série Ninebot antes de adicionar este dispositivo.",
+      "invalid_pairing_password": "A senha tem exatamente 32 caracteres hexadecimais (16 bytes)."
     },
     "abort": {
       "no_devices_found": "Nenhum patinete Ninebot/Xiaomi compatível foi encontrado por perto.",
@@ -249,11 +256,11 @@
           "poll_interval": "Intervalo de consulta",
           "model": "Modelo do patinete",
           "sensor_groups": "Sensores adicionais",
-          "pairing_password": "Senha de pareamento do app do fabricante (opcional)"
+          "pairing_password": "Senha do patinete (opcional)"
         },
         "data_description": {
           "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os sensores de um grupo desmarcado são removidos ao salvar.",
-          "pairing_password": "Só para um Ninebot F3 ou Max G3 já pareado com o app Segway: o patinete guarda uma única senha. Com a mesma senha que o app usa (32 caracteres hexadecimais), o Home Assistant entra sem desparear o app. Se ficar vazio, o Home Assistant pareia sozinho com um toque no botão liga/desliga, e depois o app precisa ser pareado de novo."
+          "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante (32 caracteres hexadecimais) ou a que o Home Assistant usou antes. O patinete guarda uma única senha; com a do app, o Home Assistant entra sem desparear o app. Se ficar vazio, o Home Assistant pareia sozinho com um toque no botão liga/desliga, e depois o app precisa ser pareado de novo."
         }
       }
     },
@@ -269,6 +276,11 @@
         "battery_health": "Saúde da bateria: saúde, ciclos de carga, número de cargas, capacidade de projeto, tensões das células",
         "device_info": "Informações do dispositivo: firmware, versões do BMS e do BLE, data da bateria, número de série",
         "status_codes": "Códigos de status: registradores brutos de erro, aviso e status para relatórios de bug"
+      }
+    },
+    "model": {
+      "options": {
+        "auto": "Automático"
       }
     }
   },

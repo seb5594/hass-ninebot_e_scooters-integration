@@ -7,10 +7,12 @@
         "data": {
           "address": "Monopattino",
           "model": "Modello del monopattino (automatico se sconosciuto)",
-          "sensor_groups": "Sensori aggiuntivi"
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
         },
         "data_description": {
-          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni."
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
       },
       "bluetooth_confirm": {
@@ -18,10 +20,12 @@
         "description": "Aggiungere {name} a Home Assistant? Il modello esatto viene rilevato dopo la prima sessione BLE riuscita. Dopo la configurazione, [dimmi in due minuti]({report_url}) se il tuo monopattino funziona. Serve a decidere quali modelli sono segnati come verificati.",
         "data": {
           "model": "Modello del monopattino (automatico se sconosciuto)",
-          "sensor_groups": "Sensori aggiuntivi"
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
         },
         "data_description": {
-          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni."
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
       },
       "reconfigure": {
@@ -46,10 +50,12 @@
           "manual_address": "Indirizzo Bluetooth (facoltativo)",
           "manual_name": "Nome Bluetooth esatto (facoltativo)",
           "model": "Modello del monopattino (automatico se sconosciuto)",
-          "sensor_groups": "Sensori aggiuntivi"
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
         },
         "data_description": {
-          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni."
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
       }
     },
@@ -61,7 +67,8 @@
       "invalid_address": "Indirizzo Bluetooth non valido",
       "name_required": "Inserisci il nome Bluetooth trasmesso esatto",
       "no_devices_found": "Nessun monopattino trovato. Cerca di nuovo.",
-      "model_required": "Seleziona il modello o la serie Ninebot prima di aggiungere questo dispositivo."
+      "model_required": "Seleziona il modello o la serie Ninebot prima di aggiungere questo dispositivo.",
+      "invalid_pairing_password": "La password è composta esattamente da 32 caratteri esadecimali (16 byte)."
     },
     "abort": {
       "no_devices_found": "Nessun monopattino Ninebot/Xiaomi compatibile trovato nelle vicinanze.",
@@ -249,11 +256,11 @@
           "poll_interval": "Intervallo di lettura",
           "model": "Modello del monopattino",
           "sensor_groups": "Sensori aggiuntivi",
-          "pairing_password": "Password di associazione dell'app del produttore (facoltativa)"
+          "pairing_password": "Password del monopattino (facoltativa)"
         },
         "data_description": {
           "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I sensori di un gruppo deselezionato vengono rimossi al salvataggio.",
-          "pairing_password": "Solo per un Ninebot F3 o Max G3 già associato all'app Segway: il monopattino memorizza una sola password. Con quella usata dall'app (32 caratteri esadecimali) Home Assistant accede senza dissociare l'app. Se resta vuota, Home Assistant si associa da solo con una pressione del pulsante di accensione e poi l'app va associata di nuovo."
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore (32 caratteri esadecimali) o quella usata prima da Home Assistant. Il monopattino memorizza una sola password; con quella dell'app Home Assistant accede senza dissociare l'app. Se resta vuota, Home Assistant si associa da solo con una pressione del pulsante di accensione e poi l'app va associata di nuovo."
         }
       }
     },
@@ -269,6 +276,11 @@
         "battery_health": "Stato della batteria: salute, cicli di carica, numero di ricariche, capacità nominale, tensioni delle celle",
         "device_info": "Informazioni sul dispositivo: firmware, versioni BMS e BLE, data della batteria, numero di serie",
         "status_codes": "Codici di stato: registri grezzi di errore, avviso e stato per le segnalazioni di bug"
+      }
+    },
+    "model": {
+      "options": {
+        "auto": "Automatico"
       }
     }
   },

@@ -41,6 +41,7 @@ from .const import (
 )
 from .coordinator import ScooterCoordinator
 from .helpers.feedback import withdraw_invitation
+from .models.profiles import configured_model
 from .helpers.sensor_groups import selected_sensor_groups
 
 _LOGGER = logging.getLogger(__name__)
@@ -101,7 +102,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: NinebotScooterConfi
     coordinator = entry.runtime_data
     if (coordinator.app_key_hex != entry.data.get("app_key")
             or coordinator.poll_interval != int(entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL))
-            or coordinator.model != entry.options.get(CONF_MODEL, MODEL)
+            or coordinator.model != configured_model(entry.options.get(CONF_MODEL, MODEL))
             or coordinator.sensor_groups != selected_sensor_groups(entry.options)):
         await hass.config_entries.async_reload(entry.entry_id)
 

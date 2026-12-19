@@ -13,7 +13,9 @@ from ..protocols.ninebot.packet import DeviceId
 from .serials import NINEBOT_SERIAL, inspect_ninebot_serial
 
 
-AUTO_MODEL = "Automatisch"
+AUTO_MODEL = "auto"
+# What releases up to 2026.12.10.1 stored for the automatic choice.
+LEGACY_AUTO_MODELS = frozenset({"Automatisch"})
 BLE129 = "xiaomi_ble129"
 M365_PRO_CRYPTO = "xiaomi_m365_pro_crypto"
 M365_LEGACY = "xiaomi_m365_legacy"
@@ -206,9 +208,15 @@ def uses_ninebot_word_registers(profile: ModelProfile | None) -> bool:
     return profile is not None and profile.protocol in NINEBOT_WORD_REGISTER_PROTOCOLS
 
 
-def effective_profile(configured_model: str, identification: ModelIdentification) -> ModelProfile | None:
+def configured_model(value: str) -> str:
+    """The model option as stored, with the automatic choice of older releases mapped to it."""
+    return AUTO_MODEL if value in LEGACY_AUTO_MODELS else value
+
+
+def effective_profile(configured_model_name: str, identification: ModelIdentification) -> ModelProfile | None:
     """Resolve explicit choice or a confidently identified automatic model."""
-    chosen = identification.model if configured_model == AUTO_MODEL else configured_model
+    automatic = configured_model(configured_model_name) == AUTO_MODEL
+    chosen = identification.model if automatic else configured_model_name
     profile = PROFILES_BY_NAME.get(chosen) if chosen else None
     if identification.evidence != GENERATION_EVIDENCE:
         return profile
