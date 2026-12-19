@@ -173,6 +173,10 @@ class NinebotCrypto:
             self.last_rejection_reason = REJECTED_TAG
             return None
         logical = header + payload
+        if counter <= self._counter and logical[FrameOffset.SOURCE] == self._host_id:
+            # Our own frame sent back: it opens with the same key and counter.
+            self.last_rejection_reason = REJECTED_REPLAY
+            return None
         self._frame_received(logical, before_challenge=False)
         self._received_counter = counter
         self._counter = max(self._counter, counter)

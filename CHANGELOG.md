@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.19.3
+
+- The counter fix of 2026.12.19.2 also accepted the integration's own frame if someone in
+  Bluetooth range sent it back. A frame with a counter the integration already used is now
+  accepted only when it comes from the scooter.
+
 ## 2026.12.19.2
 
 - **One button press is enough again.** The scooter's confirmation of the power button

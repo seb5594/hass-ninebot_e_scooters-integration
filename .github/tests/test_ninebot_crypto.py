@@ -127,6 +127,8 @@ def test_a_frame_crossing_a_request_with_the_same_counter_is_accepted():
     crossing = host.encrypt(ping)
     assert unsolicited[-2:] == crossing[-2:]
 
+    assert host.decrypt(crossing) is None  # our own frame sent back is refused
+    assert host.last_rejection_reason == "old_or_replayed_counter"
     assert host.decrypt(unsolicited) == confirmation
     assert host.decrypt(unsolicited) is None  # the same frame twice is still a replay
     assert host.last_rejection_reason == "old_or_replayed_counter"
