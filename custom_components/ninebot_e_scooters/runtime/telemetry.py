@@ -29,7 +29,12 @@ from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet
 from ..helpers.link_security import clear_link_security_issue
 from ..helpers.storage import restore, snapshot
 from .errors import ScooterConnectionError
-from .constants import EXTRA_READ_REGISTERS, GATT_RETRY_COOLDOWN, STATIC_EXTRA_NAMES
+from .constants import (
+    EXTRA_READ_REGISTERS,
+    GATT_RETRY_COOLDOWN,
+    STANDBY_POLL_INTERVAL,
+    STATIC_EXTRA_NAMES,
+)
 import logging
 
 _LOGGER = logging.getLogger(__name__)
@@ -124,6 +129,13 @@ class TelemetryMixin:
             raise UpdateFailed(
                 f"{self._stage}: {type(err).__name__}: {err!r}"
             ) from err
+
+        if not replies and getattr(self.transport_profile, "esc_sleeps_in_standby", False):
+            self._stage = "scooter_standby"
+            self._retry_not_before = max(
+                self._retry_not_before, asyncio.get_running_loop().time() + STANDBY_POLL_INTERVAL)
+            _LOGGER.debug("Scooter ESC silent; keeping the link while it is in standby")
+            return self.data or ScooterData()
 
         if not replies:
             self._empty_read_count += 1

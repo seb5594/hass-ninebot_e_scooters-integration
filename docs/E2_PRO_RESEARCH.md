@@ -204,6 +204,21 @@ What was added, read-only:
   `0x5C` on `0x21`, `0x5D` with the serial); covered against the simulator in
   `.github/tests/test_flow_pairing_runtime.py`.
 
+### Standby
+
+Seen in Home Assistant on 2026-12-19. A few minutes after the last use the
+scooter goes to standby. It keeps advertising, and the dashboard still answers
+`0x5B` and accepts `0x5D` with the stored password. The ESC answers no read
+(`0x22`, `0x1D`, `0x47`, `0x26` all time out). The scooter beeps on every new
+connection. An integration that drops the link after two empty polls and logs
+in again on the next advertisement therefore makes it beep about once a minute.
+
+The transport sets `esc_sleeps_in_standby`. An authenticated session whose ESC
+stays silent keeps the link open and polls every 30 seconds
+(`STANDBY_POLL_INTERVAL`). The last values stay shown, marked as cached after
+ten minutes. Reads succeed again as soon as the ESC wakes up, with no new
+connection.
+
 ### Making it connect
 
 One of the two:
@@ -234,3 +249,5 @@ again, which replaces it.
    and with a stored password; the flow itself only against the simulator).
 3. The unsolicited `cmd 0x21` frame and a counter scheme that tolerates it.
 4. The `a6ed0801` service.
+5. Whether the scooter ever powers off completely while Home Assistant holds
+   the link in standby, and how much battery the held link costs.

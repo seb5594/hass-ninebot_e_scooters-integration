@@ -54,6 +54,10 @@ class TransportProfile:
     # BlueZ asks for one as soon as it sees HID, so a local adapter loses the
     # link at once; an ESPHome proxy never asks.
     refuses_link_security: bool = False
+    # In standby the dashboard still accepts the login while the ESC ignores
+    # every read. Every new connection makes the scooter beep, so a silent ESC
+    # must not cost the link.
+    esc_sleeps_in_standby: bool = False
 
 
 # A Ninebot name does not tell the two board numberings apart, so a session
@@ -108,7 +112,7 @@ TRANSPORT_PROFILES: dict[str, TransportProfile] = {
         # accepts 0x5D under it without a new button press.
         TransportProfile(NINEBOT_E2_PRO, (), True, NORDIC_UART, DeviceId.PHONE,
                          (DeviceId.DASHBOARD,), E2_PRO_REGISTERS, resumes_with_password=True,
-                         refuses_link_security=True),
+                         refuses_link_security=True, esc_sleeps_in_standby=True),
     )
 }
 

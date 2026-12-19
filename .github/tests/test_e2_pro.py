@@ -156,6 +156,31 @@ def test_stored_password_logs_in_without_the_power_button(runtime):  # noqa: F81
     asyncio.run(check())
 
 
+def test_standby_keeps_the_link_until_the_esc_wakes_up(runtime):  # noqa: F811
+    async def check():
+        scooter, _ = runtime("Ninebot E2 Pro")
+        answer_quickly(scooter)
+        simulated = e2_pro(stored_password=SAVED_PASSWORD)
+        simulated._boards[DeviceId.ESC]._words.clear()  # The ESC sleeps.
+        client = SimulatedGattClient(simulated)
+        await bring_into_range(scooter, client, NAME)
+
+        for _ in range(3):
+            await poll(scooter)
+            scooter._retry_not_before = 0  # The standby pause has passed.
+
+        assert scooter._stage == "scooter_standby"
+        assert client.is_connected
+        for index, block in E2_PRO_BOARDS[DeviceId.ESC].items():
+            simulated.store(DeviceId.ESC, index, block)
+        data = await poll(scooter)
+
+        assert data.battery_percent == 79
+        assert simulated.commands().count(0x5B) == 1  # One login, so one beep.
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
 def test_a_reading_clears_the_bluez_notice(runtime, monkeypatch):  # noqa: F811
     async def check():
         scooter, _ = runtime("Ninebot E2 Pro")
