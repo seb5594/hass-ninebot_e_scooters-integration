@@ -47,5 +47,5 @@
     "aioesphomeapi>=34.2.1; python_version >= '3.13'"
   ],
   "issue_tracker": "https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues",
-  "version": "2026.12.19.1"
+  "version": "2026.12.10.1"
 }
