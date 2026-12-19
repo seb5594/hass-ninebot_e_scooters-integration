@@ -67,6 +67,14 @@ TEMPERATURE_CELSIUS = {
 VOLTAGE_VOLTS = {
     "device_class": SensorDeviceClass.VOLTAGE,
     "native_unit_of_measurement": UnitOfElectricPotential.VOLT,
+    "suggested_display_precision": 1,
+}
+# Lifetime counters run into thousands of hours; seconds are unreadable there.
+LIFETIME_HOURS = {
+    "device_class": SensorDeviceClass.DURATION,
+    "native_unit_of_measurement": UnitOfTime.SECONDS,
+    "suggested_unit_of_measurement": UnitOfTime.HOURS,
+    "suggested_display_precision": 1,
 }
 
 
@@ -97,10 +105,15 @@ def _diagnostic(*, key: str, **attributes: Any) -> ScooterSensorDescription:
 
 
 def _status_code(key: str) -> ScooterSensorDescription:
-    """A raw 16-bit status register, printed as 0x0000 like service tools do."""
+    """A raw 16-bit status register, printed as 0x0000 like service tools do.
+
+    Hidden from dashboards, but its changes still reach the logbook, which
+    leaves out only sensors with a unit or a state class.
+    """
     return _diagnostic(
         key=key,
         sensor_group=STATUS_CODES,
+        entity_registry_visible_default=False,
         value_fn=lambda data: _as_hex_word(getattr(data, key)),
     )
 
@@ -220,6 +233,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_display_precision=0,
         value_fn=lambda data: data.uptime_s,
     ),
     _reading(
@@ -227,18 +241,16 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         sensor_group=RIDING,
         entity_category=EntityCategory.DIAGNOSTIC,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.SECONDS,
         value_fn=lambda data: data.total_runtime_s,
+        **LIFETIME_HOURS,
     ),
     _reading(
         key="total_ridetime",
         sensor_group=RIDING,
         entity_category=EntityCategory.DIAGNOSTIC,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.SECONDS,
         value_fn=lambda data: data.total_ridetime_s,
+        **LIFETIME_HOURS,
     ),
     # Temperatures: room temperature while parked.
     _reading(

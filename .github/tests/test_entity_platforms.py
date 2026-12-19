@@ -39,6 +39,9 @@ class EntityDescription:
     device_class: Any = None
     entity_category: Any = None
     entity_registry_enabled_default: bool = True
+    entity_registry_visible_default: bool = True
+    suggested_display_precision: int | None = None
+    suggested_unit_of_measurement: Any = None
     native_unit_of_measurement: Any = None
     state_class: Any = None
     options: Any = None
@@ -181,6 +184,13 @@ def test_e2_pro_gets_only_the_entities_its_esc_registers_fill(platforms):
 def test_e2_pro_starts_with_every_sensor_enabled(platforms):
     _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
     assert all(entity.entity_description.entity_registry_enabled_default for entity in added["sensor"])
+
+
+def test_status_codes_start_hidden(platforms):
+    _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
+    hidden = {entity.entity_description.key for entity in added["sensor"]
+              if not entity.entity_description.entity_registry_visible_default}
+    assert hidden == {"error_flags", "warning_flags", "status_flags"}
 
 
 def test_xiaomi_keeps_its_disabled_sensors(platforms):
