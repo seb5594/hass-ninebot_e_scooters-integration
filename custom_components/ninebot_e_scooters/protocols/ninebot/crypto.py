@@ -116,6 +116,10 @@ class NinebotCrypto:
         self._session_password = bytes(BLOCK_LENGTH)
         self._key = derive_key(self._device_name, FIRMWARE_SEED)
         self._counter = 0
+        # Both sides count on one shared counter, so a frame the scooter sends
+        # on its own can carry the counter of the request crossing it. Only a
+        # counter the scooter itself already used is a replay.
+        self._received_counter = 0
         self.last_rejection_reason: str | None = None
 
     @property
@@ -158,7 +162,7 @@ class NinebotCrypto:
 
         if counter == 0:
             return self._decrypt_first(header, ciphertext, trailer)
-        if counter <= self._counter:
+        if counter <= self._received_counter:
             self.last_rejection_reason = REJECTED_REPLAY
             return None
 
@@ -169,8 +173,13 @@ class NinebotCrypto:
             self.last_rejection_reason = REJECTED_TAG
             return None
         logical = header + payload
+        if counter <= self._counter and logical[FrameOffset.SOURCE] == self._host_id:
+            # Our own frame sent back: it opens with the same key and counter.
+            self.last_rejection_reason = REJECTED_REPLAY
+            return None
         self._frame_received(logical, before_challenge=False)
-        self._counter = counter
+        self._received_counter = counter
+        self._counter = max(self._counter, counter)
         return logical
 
     def _frame_sent(self, logical: bytes, *, before_challenge: bool) -> None:

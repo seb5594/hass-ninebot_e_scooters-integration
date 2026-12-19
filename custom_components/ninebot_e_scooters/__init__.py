@@ -41,6 +41,7 @@ from .const import (
 )
 from .coordinator import ScooterCoordinator
 from .helpers.feedback import withdraw_invitation
+from .models.profiles import configured_model
 from .helpers.sensor_groups import selected_sensor_groups
 
 _LOGGER = logging.getLogger(__name__)
@@ -101,7 +102,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: NinebotScooterConfi
     coordinator = entry.runtime_data
     if (coordinator.app_key_hex != entry.data.get("app_key")
             or coordinator.poll_interval != int(entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL))
-            or coordinator.model != entry.options.get(CONF_MODEL, MODEL)
+            or coordinator.model != configured_model(entry.options.get(CONF_MODEL, MODEL))
             or coordinator.sensor_groups != selected_sensor_groups(entry.options)):
         await hass.config_entries.async_reload(entry.entry_id)
 
@@ -276,6 +277,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
             EVENT_HOMEASSISTANT_STARTED, _on_ha_started
         )
         entry.async_on_unload(_cancel_start_listener)
+    return True
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: NinebotScooterConfigEntry, device_entry
+) -> bool:
+    """Offer Delete on the device page.
+
+    An entry holds exactly one scooter, so deleting the scooter's device deletes
+    the entry with it; any other device of the entry is a leftover and just goes.
+    """
+    address = entry.data["address"].upper()
+    if any(domain == DOMAIN and identifier.upper() == address
+           for domain, identifier in device_entry.identifiers):
+        hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
     return True
 
 

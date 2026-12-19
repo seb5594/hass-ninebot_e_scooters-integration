@@ -1,5 +1,81 @@
 # Changelog
 
+## Unreleased
+
+- **Ninebot E2 Pro support, tested on hardware.** The E2 Pro advertises as `E2 Pro` plus
+  four digits and is recognised by that name or by its `N2AD` serial. It uses the chained
+  crypto with the handshake on the dashboard (0x21). From the ESC it reads battery level,
+  voltage, speed, status, odometer, range, run and ride time, frame temperature, average
+  speed (0x65), trip distance (0xB9), trip power-on time (0xBA), firmware and error
+  registers. From its battery board (0x07), which answers while the scooter is on, it reads
+  current and power, a charging state, remaining and designed capacity, charge cycles,
+  manufacture date, two battery temperatures, the ten cell voltages, and two lifetime
+  totals: capacity delivered (Ah) and energy delivered (kWh). All values were compared with
+  the Segway app. The README lists it as verified on hardware, and the invitation to report
+  the model no longer appears for it. Reverse-engineering notes are in
+  [docs/E2_PRO_RESEARCH.md](docs/E2_PRO_RESEARCH.md).
+- **E2 Pro work mode.** The E2 Pro numbers its modes Walk (0), Drive (1), Sport (2) and
+  Eco (3), not like the 1S. The work mode sensor uses that numbering and is read on every
+  poll, so a double press of the power button shows up right away. It stays read-only: the
+  scooter acknowledges a written mode but keeps its own.
+- **Lock the E2 Pro from Home Assistant.** The E2 Pro gets a lock entity. It only acts when
+  a fresh reading shows the scooter standing still, and only reports success once the
+  scooter's status shows the new state.
+- **Entities fill at once.** Registers that were never read are all fetched in the first
+  poll, within an 8-second budget, instead of one per poll, and the E2 Pro reads blocks of
+  words in one request. A new or restarted E2 Pro shows every value within seconds.
+- **No beeping in standby.** A few minutes after the last ride the E2 Pro goes to standby:
+  Bluetooth stays on, but the controller stops answering. The integration keeps the
+  connection open and asks every 30 seconds until the scooter wakes up, instead of logging
+  in again about once a minute, which made the scooter beep each time.
+- **One button press is enough.** The scooter's confirmation of the power button could cross
+  the next pairing request with the same message counter, so it was rejected as a replay and
+  Home Assistant asked for a second press. Only a counter the scooter itself already used
+  now counts as a replay, and a frame with a counter the integration already used is
+  accepted only when it comes from the scooter.
+- **Password field in the setup form.** Setup takes the scooter's password as an optional
+  field. With a known password, from the vendor app or an earlier Home Assistant install,
+  the scooter is added without pressing the power button. A malformed password keeps the
+  form open with an error.
+- **Only the entities a scooter can fill.** Scooters read through a register map get only
+  the sensors their map can fill, all enabled by default, and only the controls their map
+  can write. The manufacturer reference range, which only has a value for the 1S, is no
+  longer created for them. Registry entries an earlier release created for any of these
+  are removed, and sensors an earlier release created disabled are enabled again, unless
+  the user disabled them.
+- **Entities sorted by what they are for.** Battery level and power, charging, range,
+  odometer, speed, average speed, trip distance, work mode and temperatures are sensors;
+  voltage, current, capacity, charge cycles and counts, cell voltages, lifetime totals,
+  versions, serial and the connection state are diagnostics. Error, warning and status
+  flags start hidden; their changes still appear in the logbook.
+- Battery voltage shows one decimal, as the Segway app does, and total run and ride time
+  show in hours instead of seconds.
+- **Delete a scooter from its device page.** The device page offers Delete next to Disable;
+  deleting the scooter removes its config entry as well.
+- **The power-button dialog no longer flashes.** The pairing notice appears only while the
+  scooter waits for the button, and the dialog opens only for a notice that stays. The
+  dialog follows the frontend language and recognises a request by its animation.
+- **Notices in your language.** The pairing and connection notices follow the language of
+  Home Assistant (English, German, Portuguese, Italian) instead of always being German.
+- **The automatic model choice is translated.** The model list showed the German
+  "Automatisch" in every language. Entries saved with the old value keep working.
+- **Repair notice for BlueZ link security.** The E2 Pro exposes HID over GATT, and BlueZ
+  starts a pairing that the scooter refuses, which drops every connection. A repair issue
+  explains the two fixes: an ESPHome Bluetooth proxy in active mode, or
+  `LEAutoSecurity=false` in BlueZ's `input.conf`. It clears itself on the first reading.
+- The ESC frame temperature (0x3E) is decoded as signed, so temperatures below 0 °C no
+  longer show as about 6 500 °C.
+- **Brazilian Portuguese and Italian.** Setup, options, entity names and notices are
+  translated into Brazilian Portuguese (`pt-BR`) and Italian (`it`), and the README is
+  available in both languages. The German README gained the E2 Pro notes and the support
+  section it was missing.
+- For contributors: `AGENTS.md` and `llms.txt` guide AI agents and new contributors;
+  `docs/tools/ble_register_probe.py` reads a scooter's registers over the HCI user channel
+  and can write one ESC word at a standstill; the simulator accepts writes; new tests
+  import the entity platforms, the controls and the setup pairing for real.
+  [docs/NINEBOT_ES_PROTOCOL.md](docs/NINEBOT_ES_PROTOCOL.md) is a cleaned transcription of
+  the public Ninebot ES communication protocol with errata.
+
 ## 2026.12.10.1
 
 - **Extended Ninebot telemetry:** classic Ninebot scooters (ES, E, F, Max G30, Max G2) now report

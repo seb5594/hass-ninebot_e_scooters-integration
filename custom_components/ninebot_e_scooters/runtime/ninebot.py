@@ -19,6 +19,9 @@ from ..protocols.ninebot.registers import (
 
 OPTIONAL_READ_INTERVAL = 60
 UNANSWERED_READ_INTERVAL = 300
+# Optional registers never read yet are fetched together, within this many
+# seconds per poll, so a new or restarted entry fills its entities at once.
+FIRST_READ_BUDGET = 8.0
 
 
 class NinebotMixin:
@@ -65,20 +68,40 @@ class NinebotMixin:
                 replies.append(response)
         if not replies:
             return replies
-        now = asyncio.get_running_loop().time()
+        loop = asyncio.get_running_loop()
+        now = loop.time()
+        if untried := [spec for spec in registers.optional
+                       if _optional_key(spec) not in self._next_setting_read_at]:
+            deadline = now + FIRST_READ_BUDGET
+            for spec in untried:
+                await self._async_read_optional(spec, now, replies)
+                if loop.time() >= deadline:
+                    break
+            return replies
         for _ in registers.optional:
             spec = registers.optional[self._ninebot_optional_index % len(registers.optional)]
             self._ninebot_optional_index += 1
-            if spec.static and self.data is not None and getattr(self.data, spec.fields[0]) is not None:
+            if now < self._next_setting_read_at.get(_optional_key(spec), 0):
                 continue
-            key = f"ninebot_{int(spec.target):02x}_{spec.index:02x}"
-            if now < self._next_setting_read_at.get(key, 0):
-                continue
-            self._next_setting_read_at[key] = now + OPTIONAL_READ_INTERVAL
-            response = await self._async_read_ninebot_block(spec)
-            if response is not None:
-                replies.append(response)
-            else:
-                self._next_setting_read_at[key] = now + UNANSWERED_READ_INTERVAL
-            break
+            if await self._async_read_optional(spec, now, replies):
+                break
         return replies
+
+    async def _async_read_optional(
+        self, spec: RegisterSpec, now: float, replies: list[NinebotPacket]
+    ) -> bool:
+        """Read one optional block unless it is static and known; True if a request went out."""
+        key = _optional_key(spec)
+        self._next_setting_read_at[key] = now + OPTIONAL_READ_INTERVAL
+        if spec.static and self.data is not None and getattr(self.data, spec.fields[0]) is not None:
+            return False
+        response = await self._async_read_ninebot_block(spec)
+        if response is not None:
+            replies.append(response)
+        else:
+            self._next_setting_read_at[key] = now + UNANSWERED_READ_INTERVAL
+        return True
+
+
+def _optional_key(spec: RegisterSpec) -> str:
+    return f"ninebot_{int(spec.target):02x}_{spec.index:02x}"

@@ -30,6 +30,7 @@ from ..protocols.ninebot.packet import (
     make_read,
 )
 from ..protocols.ninebot.registers import CLASSIC_REGISTERS
+from ..helpers.notices import notice_text, power_button_image
 from ..helpers.utilities import UTC, TIMEOUT_ERRORS
 from .errors import ScooterConnectionError
 from .constants import (
@@ -492,11 +493,6 @@ class SessionMixin:
 
         notification_id = f"ninebot_e_scooters_pair_{self.entry.entry_id}"
         wait_seconds = STORED_KEY_RECOVERY_TIMEOUT if reuse_stored_key else PAIRING_TIMEOUT
-        pairing_description = (
-            "die Anmeldung mit dem **gespeicherten** App-Key für diese Verbindung zu bestätigen"
-            if reuse_stored_key
-            else "den **neuen** Home-Assistant-App-Key zu bestätigen"
-        )
         # Repeat attempts may still require confirmation on this firmware;
         # the same persistent message should not flood HA's activity feed.
         # Reconnection must restore a dismissed/failed notice when a button
@@ -530,18 +526,12 @@ class SessionMixin:
                         "Scooter BLE129 0x5C requires physical confirmation "
                         "(saved_key=%s, window=%.0fs)", reuse_stored_key, wait_seconds,
                     )
+                    kind = "confirm_stored" if reuse_stored_key else "confirm_new"
                     persistent_notification.async_create(
                         self.hass,
-                        "**Bluetooth ist verbunden; BLE129 `0x5B` war erfolgreich.** "
-                        "Bitte **jetzt einmal kurz die Einschalttaste am Scooter drücken**, um "
-                        f"{pairing_description}. "
-                        "Der gespeicherte Schlüssel wird nicht geändert. "
-                        "Lass den Scooter eingeschaltet und schließe andere Scooter-Apps. "
-                        f"Zeitfenster: ungefähr {wait_seconds:.0f} Sekunden.\n\n"
-                        '<p align="center"><img alt="Animation: Einschalttaste am Scooter kurz drücken" '
-                        'src="/api/ninebot_e_scooters/power_button.gif"></p>',
-                        title=("Ninebot/Xiaomi Scooter – Gespeicherten Schlüssel bestätigen"
-                               if reuse_stored_key else "Ninebot/Xiaomi Scooter – Pairing jetzt bestätigen"),
+                        notice_text(self.hass, f"{kind}_body", seconds=f"{wait_seconds:.0f}")
+                        + power_button_image(self.hass),
+                        title=notice_text(self.hass, f"{kind}_title"),
                         notification_id=notification_id,
                     )
                 if attempts == 1 or attempts % 10 == 0:
@@ -580,12 +570,8 @@ class SessionMixin:
             if show_notice:
                 persistent_notification.async_create(
                     self.hass,
-                    "Bluetooth und `0x5B` waren erfolgreich, aber der Scooter hat "
-                    "das Pairing nicht abgeschlossen. **Die Integration behält den "
-                    "App-Key** und versucht es beim nächsten Live-Advertisement erneut. "
-                    "Beim nächsten Hinweis einmal kurz die Einschalttaste drücken. "
-                    f"Details: `{err}`",
-                    title="Ninebot/Xiaomi Scooter – Pairing nicht abgeschlossen",
+                    notice_text(self.hass, "failed_body", details=err),
+                    title=notice_text(self.hass, "failed_title"),
                     notification_id=notification_id,
                 )
             raise

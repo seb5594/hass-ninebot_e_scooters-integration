@@ -13,7 +13,9 @@ from ..protocols.ninebot.packet import DeviceId
 from .serials import NINEBOT_SERIAL, inspect_ninebot_serial
 
 
-AUTO_MODEL = "Automatisch"
+AUTO_MODEL = "auto"
+# What releases up to 2026.12.10.1 stored for the automatic choice.
+LEGACY_AUTO_MODELS = frozenset({"Automatisch"})
 BLE129 = "xiaomi_ble129"
 M365_PRO_CRYPTO = "xiaomi_m365_pro_crypto"
 M365_LEGACY = "xiaomi_m365_legacy"
@@ -27,11 +29,13 @@ NINEBOT_MAX_G2 = "ninebot_max_g2"
 NINEBOT_D = "ninebot_d"
 # F3 and Max G3: a vehicle control unit replaces the ESC as the board to ask.
 NINEBOT_VCU = "ninebot_vcu"
+# Classic ESC layout without a battery board on the bus.
+NINEBOT_E2_PRO = "ninebot_e2_pro"
 
 # Families polled through the read-only Ninebot word registers.
 NINEBOT_WORD_REGISTER_PROTOCOLS = frozenset({
     NINEBOT_ES, NINEBOT_MAX, NINEBOT_E, NINEBOT_F,
-    NINEBOT_MAX_G2, NINEBOT_D, NINEBOT_VCU,
+    NINEBOT_MAX_G2, NINEBOT_D, NINEBOT_VCU, NINEBOT_E2_PRO,
 })
 
 XIAOMI = "Xiaomi"
@@ -71,9 +75,14 @@ def _ninebot_models(protocol: str, models: str, regional: str = "") -> tuple[Mod
     )
 
 
-def _ninebot_named(protocol: str, *names: str) -> tuple[ModelProfile, ...]:
+def _ninebot_named(
+    protocol: str, *names: str, hardware_tested: bool = False
+) -> tuple[ModelProfile, ...]:
     """Read-only profiles whose marketed name contains a space."""
-    return tuple(ModelProfile(f"Ninebot {name}", SEGWAY_NINEBOT, protocol) for name in names)
+    return tuple(
+        ModelProfile(f"Ninebot {name}", SEGWAY_NINEBOT, protocol, hardware_tested=hardware_tested)
+        for name in names
+    )
 
 
 # These serial prefixes identify a marketed model, not its current region or
@@ -113,11 +122,12 @@ PROFILES: tuple[ModelProfile, ...] = (
     # same chained crypto; nobody has reported a result with this integration.
     *_ninebot_named(NINEBOT_MAX_G2, "Max G2", "Max G2E", "Max G2D"),
     *_ninebot_named(NINEBOT_D, "D18", "D28", "D38"),
-    # The E2 Pro completed the chained-crypto handshake on the dashboard board
-    # (issue #18), so it is read like the E series. Its registers are not
-    # confirmed yet. Unlike the E2 Pro, the vendor device table lists these
-    # without the chained crypto (see protocols/research.py): named only.
-    *_ninebot_named(NINEBOT_E, "E2 Pro"),
+    # Read through this integration on hardware (docs/E2_PRO_RESEARCH.md):
+    # chained crypto on the dashboard, ESC registers, no BMS. The vendor
+    # device table lists the others below without the chained crypto (see
+    # protocols/research.py), as it does the E2 Pro, so they stay named only
+    # until one is read.
+    *_ninebot_named(NINEBOT_E2_PRO, "E2 Pro", hardware_tested=True),
     *_ninebot_named(UNVERIFIED, "F2", "F2 Plus", "F2 Pro", "E2", "E2 Plus"),
     # Other projects read an F3, an F3 Pro and a Max G3 this way (see
     # docs/PROTOCOL_SOURCES.md); this integration has no report of its own yet.
@@ -138,6 +148,8 @@ PROFILES_BY_PREFIX = {
 XIAOMI_SERIAL = re.compile(r"([0-9]{5})/[0-9]{8}")
 XIAOMI_NAME_PREFIX = "miscooter"
 NINEBOT_NAME_PREFIXES = ("ninebot", "nbscooter", "segway")
+# Factory name of the E2 Pro: the model, then the last four digits of the serial.
+E2_PRO_NAME = re.compile(r"E2 Pro [0-9]{4}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,10 +163,15 @@ class ModelIdentification:
 
 
 def identify_model(serial: str | bytes | None, advertised_name: str | None = None) -> ModelIdentification:
-    """Identify only complete, known scooter serials; names reveal at most a brand."""
+    """Identify only complete, known scooter serials; names reveal at most a brand.
+
+    The one exception is the E2 Pro, whose factory name carries the model.
+    """
     if isinstance(serial, bytes):
         serial = serial.rstrip(b"\x00").decode("ascii", errors="replace")
-    name = (advertised_name or "").casefold()
+    # The E2 Pro pads its advertised name with NUL bytes.
+    advertised_name = (advertised_name or "").rstrip("\x00")
+    name = advertised_name.casefold()
     # Newer Ninebot generations advertise their serial as Bluetooth name.
     ninebot = inspect_ninebot_serial(serial) or inspect_ninebot_serial(advertised_name)
     if ninebot is not None:
@@ -172,6 +189,8 @@ def identify_model(serial: str | bytes | None, advertised_name: str | None = Non
             None, XIAOMI if name.startswith(XIAOMI_NAME_PREFIX) else None,
             "unknown_serial_prefix", prefix,
         )
+    if E2_PRO_NAME.fullmatch(advertised_name):
+        return ModelIdentification("Ninebot E2 Pro", SEGWAY_NINEBOT, "advertisement_name")
     if name.startswith(XIAOMI_NAME_PREFIX):
         return ModelIdentification(None, XIAOMI, "advertisement_name")
     if name.startswith(NINEBOT_NAME_PREFIXES) or NINEBOT_SERIAL.fullmatch(advertised_name or ""):
@@ -195,9 +214,15 @@ def uses_ninebot_word_registers(profile: ModelProfile | None) -> bool:
     return profile is not None and profile.protocol in NINEBOT_WORD_REGISTER_PROTOCOLS
 
 
-def effective_profile(configured_model: str, identification: ModelIdentification) -> ModelProfile | None:
+def configured_model(value: str) -> str:
+    """The model option as stored, with the automatic choice of older releases mapped to it."""
+    return AUTO_MODEL if value in LEGACY_AUTO_MODELS else value
+
+
+def effective_profile(configured_model_name: str, identification: ModelIdentification) -> ModelProfile | None:
     """Resolve explicit choice or a confidently identified automatic model."""
-    chosen = identification.model if configured_model == AUTO_MODEL else configured_model
+    automatic = configured_model(configured_model_name) == AUTO_MODEL
+    chosen = identification.model if automatic else configured_model_name
     profile = PROFILES_BY_NAME.get(chosen) if chosen else None
     if identification.evidence != GENERATION_EVIDENCE:
         return profile

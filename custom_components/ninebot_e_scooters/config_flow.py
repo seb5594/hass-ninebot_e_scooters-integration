@@ -40,7 +40,7 @@ from .const import (
     MODEL,
     REPORT_URL,
 )
-from .models.profiles import AUTO_MODEL, CONFIGURABLE_MODELS, identify_model
+from .models.profiles import AUTO_MODEL, CONFIGURABLE_MODELS, configured_model, identify_model
 from .helpers.discovery import is_scooter_advertisement, needs_explicit_model
 from .helpers.sensor_groups import (
     CONF_SENSOR_GROUPS,
@@ -82,15 +82,37 @@ def _sensor_groups_field(selected: Iterable[str]) -> dict[Any, Any]:
     }
 
 
+def _model_selector() -> SelectSelector:
+    """Model names as they are; the automatic choice is labelled by the translations."""
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=[
+                {"value": model, "label": "Automatic" if model == AUTO_MODEL else model}
+                for model in CONFIGURABLE_MODELS
+            ],
+            mode=SelectSelectorMode.DROPDOWN,
+            translation_key=CONF_MODEL,
+        )
+    )
+
+
 def _setup_fields(previous: Mapping[str, Any] | None = None) -> dict[Any, Any]:
     """Fields every setup form shares, prefilled with an earlier answer."""
     previous = previous or {}
     return {
-        vol.Optional(CONF_MODEL, default=previous.get(CONF_MODEL, AUTO_MODEL)): vol.In(
-            CONFIGURABLE_MODELS
-        ),
+        vol.Optional(CONF_MODEL, default=configured_model(previous.get(CONF_MODEL, AUTO_MODEL))): _model_selector(),
         **_sensor_groups_field(sensor_groups_option(previous)),
+        vol.Optional(CONF_PAIRING_PASSWORD): str,
     }
+
+
+def _pairing_password(user_input: Mapping[str, Any]) -> bytes | None:
+    """The password typed into a form, or None when left empty.
+
+    Raises ValueError unless it holds 16 bytes as hex.
+    """
+    password = "".join(str(user_input.get(CONF_PAIRING_PASSWORD) or "").split())
+    return parse_app_key(password) if password else None
 
 
 def _setup_options(user_input: Mapping[str, Any]) -> dict[str, Any]:
@@ -181,12 +203,21 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _async_create_entry_from_values(
         self, address: str, name: str, options: dict[str, Any], ble_device: Any,
+        password: bytes | None = None,
     ) -> ConfigFlowResult:
-        """Require a real pairing success, then save the scooter as a config entry."""
+        """Require a real pairing success, then save the scooter as a config entry.
+
+        A password the scooter already knows replaces the pairing: the session
+        logs in with it, and no power-button press takes it from the vendor app.
+        """
         if options[CONF_MODEL] == AUTO_MODEL and needs_explicit_model(name):
             return self._async_show_retry_scan_form(
                 address, name, options, errors={CONF_MODEL: "model_required"}
             )
+        if password is not None:
+            return self.async_create_entry(title=name, options=options, data={
+                CONF_ADDRESS: address, "bluetooth_name": name, "app_key": password.hex(), "paired": True,
+            })
         self._pairing_context = {
             "address": address, "name": name, "options": options, "ble_device": ble_device,
         }
@@ -212,7 +243,7 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def _async_test_and_create_entry(
-        self, address: str, options: dict[str, Any]
+        self, address: str, options: dict[str, Any], password: bytes | None = None,
     ) -> ConfigFlowResult:
         """Pair with a device already found by HA Bluetooth before saving it.
 
@@ -231,16 +262,24 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
         # that other flow finishes first and actually creates the entry.
         await self.async_set_unique_id(address, raise_on_progress=False)
         self._abort_if_unique_id_configured()
-        return await self._async_create_entry_from_values(address, name, options, service_info.device)
+        return await self._async_create_entry_from_values(
+            address, name, options, service_info.device, password,
+        )
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Select a discovered Xiaomi scooter by its broadcast Bluetooth name."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return await self._async_test_and_create_entry(
-                user_input[CONF_ADDRESS], _setup_options(user_input)
-            )
+            try:
+                password = _pairing_password(user_input)
+            except ValueError:
+                errors[CONF_PAIRING_PASSWORD] = "invalid_pairing_password"
+            else:
+                return await self._async_test_and_create_entry(
+                    user_input[CONF_ADDRESS], _setup_options(user_input), password
+                )
 
         devices = await self._async_scan()
         if not devices:
@@ -256,8 +295,9 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema({
                 vol.Required(CONF_ADDRESS): vol.In(choices),
-                **_setup_fields(),
+                **_setup_fields(user_input),
             }),
+            errors=errors,
         )
 
     async def async_step_retry_scan(
@@ -268,7 +308,13 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             manual_address = str(user_input.get("manual_address") or "").strip().upper()
             manual_name = str(user_input.get("manual_name") or "").strip()
-            if manual_address:
+            if not manual_address:
+                return await self.async_step_user()
+            try:
+                password = _pairing_password(user_input)
+            except ValueError:
+                errors[CONF_PAIRING_PASSWORD] = "invalid_pairing_password"
+            else:
                 if not re.fullmatch(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}", manual_address):
                     errors["manual_address"] = "invalid_address"
                 elif not manual_name:
@@ -284,10 +330,8 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
                         errors["manual_address"] = "cannot_connect"
                     else:
                         return await self._async_create_entry_from_values(
-                            manual_address, manual_name, _setup_options(user_input), ble_device,
+                            manual_address, manual_name, _setup_options(user_input), ble_device, password,
                         )
-            else:
-                return await self.async_step_user()
 
         return self._async_show_retry_scan_form(previous=user_input, errors=errors)
 
@@ -319,18 +363,23 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Confirm automatic Bluetooth discovery."""
-        if user_input is None:
-            return self.async_show_form(
-                step_id="bluetooth_confirm",
-                description_placeholders={**self.context["title_placeholders"], "report_url": REPORT_URL},
-                data_schema=vol.Schema(_setup_fields()),
-            )
-
-        if self._discovery_address is None:
-            return self.async_abort(reason="cannot_connect")
-
-        return await self._async_test_and_create_entry(
-            self._discovery_address, _setup_options(user_input)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                password = _pairing_password(user_input)
+            except ValueError:
+                errors[CONF_PAIRING_PASSWORD] = "invalid_pairing_password"
+            else:
+                if self._discovery_address is None:
+                    return self.async_abort(reason="cannot_connect")
+                return await self._async_test_and_create_entry(
+                    self._discovery_address, _setup_options(user_input), password
+                )
+        return self.async_show_form(
+            step_id="bluetooth_confirm",
+            description_placeholders={**self.context["title_placeholders"], "report_url": REPORT_URL},
+            data_schema=vol.Schema(_setup_fields(user_input)),
+            errors=errors,
         )
 
     async def async_step_reconfigure(
@@ -514,8 +563,8 @@ class NinebotScooterOptionsFlow(OptionsFlow):
                     ),
                     vol.Required(
                         CONF_MODEL,
-                        default=options.get(CONF_MODEL, MODEL),
-                    ): vol.In(CONFIGURABLE_MODELS),
+                        default=configured_model(options.get(CONF_MODEL, MODEL)),
+                    ): _model_selector(),
                     **_sensor_groups_field(sensor_groups_option(options)),
                     vol.Optional(CONF_PAIRING_PASSWORD): str,
                 }

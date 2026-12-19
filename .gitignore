@@ -1,8 +1,48 @@
+# Python
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.venv/
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
 build/
 dist/
+pip-wheel-metadata/
+wheels/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Tests, coverage and type checkers
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+coverage.json
+*.cover
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+node_modules/
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Project
 *.zip
 .engine/

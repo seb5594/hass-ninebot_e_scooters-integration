@@ -10,13 +10,19 @@ from dataclasses import dataclass
 
 from ..protocols.gatt import NINEBOT_UART, NORDIC_UART, UartService
 from ..protocols.ninebot.packet import DeviceId
-from ..protocols.ninebot.registers import CLASSIC_REGISTERS, VCU_REGISTERS, RegisterMap
+from ..protocols.ninebot.registers import (
+    CLASSIC_REGISTERS,
+    E2_PRO_REGISTERS,
+    VCU_REGISTERS,
+    RegisterMap,
+)
 from .profiles import (
     BLE129,
     M365_LEGACY,
     M365_PRO_CRYPTO,
     NINEBOT_D,
     NINEBOT_E,
+    NINEBOT_E2_PRO,
     NINEBOT_ES,
     NINEBOT_F,
     NINEBOT_MAX,
@@ -44,6 +50,14 @@ class TransportProfile:
     # The scooter keeps one session password. A host that knows it logs in
     # with 0x5D alone; sending 0x5C again would ask for the power button.
     resumes_with_password: bool = False
+    # The scooter also offers HID over GATT and refuses every pairing request.
+    # BlueZ asks for one as soon as it sees HID, so a local adapter loses the
+    # link at once; an ESPHome proxy never asks.
+    refuses_link_security: bool = False
+    # In standby the dashboard still accepts the login while the ESC ignores
+    # every read. Every new connection makes the scooter beep, so a silent ESC
+    # must not cost the link.
+    esc_sleeps_in_standby: bool = False
 
 
 # A Ninebot name does not tell the two board numberings apart, so a session
@@ -94,6 +108,11 @@ TRANSPORT_PROFILES: dict[str, TransportProfile] = {
         # F3 and Max G3 offer both serial services and answer on the Nordic one.
         TransportProfile(NINEBOT_VCU, (), True, NORDIC_UART, DeviceId.PHONE,
                          VCU_HANDSHAKE, VCU_REGISTERS, resumes_with_password=True),
+        # Only the dashboard answers 0x5B; it reports a stored password and
+        # accepts 0x5D under it without a new button press.
+        TransportProfile(NINEBOT_E2_PRO, (), True, NORDIC_UART, DeviceId.PHONE,
+                         (DeviceId.DASHBOARD,), E2_PRO_REGISTERS, resumes_with_password=True,
+                         refuses_link_security=True, esc_sleeps_in_standby=True),
     )
 }
 

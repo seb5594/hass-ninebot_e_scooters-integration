@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 from homeassistant.components import persistent_notification
 from homeassistant.helpers import device_registry
+from ..helpers.notices import notice_text
 from ..helpers.utilities import UTC
 from ..const import CONF_MODEL, DOMAIN, MANUFACTURER
 from ..models.profiles import (
@@ -38,33 +39,15 @@ class DeviceMixin:
             return
         self._last_transport_notice_at = now
         phase = self._stage
-        if phase == "ble129_init_5b":
-            detail = (
-                "Bluetooth hat eine Verbindung gemeldet, aber auf die BLE129-Initialisierung "
-                "kam keine verwertbare Antwort. Die Integration setzt die Benachrichtigungen "
-                "erneut auf und versucht es nach dem nächsten aktuellen Bluetooth-Signal."
-            )
-        else:
-            detail = (
-                "Die Bluetooth-Verbindung zum Scooter konnte noch nicht aufgebaut werden. "
-                "Die Integration versucht es bei einem neuen aktuellen Bluetooth-Signal erneut."
-            )
-        if getattr(self, "_legacy_link", None) is not None or getattr(self, "model", None) == "Mi Electric Scooter":
-            button_detail = (
-                "Das ältere M365-Protokoll braucht keinen Pairing-Tastendruck; "
-                "prüfe Bluetooth-Reichweite und die Verfügbarkeit des Scooters. "
-            )
-        else:
-            button_detail = (
-                "Die Aufforderung zum kurzen Druck auf die Einschalttaste erscheint "
-                "automatisch, sobald der Scooter die Initialisierung bestätigt. "
-            )
+        detail = notice_text(
+            self.hass, "connection_init" if phase == "ble129_init_5b" else "connection_link")
+        legacy = (getattr(self, "_legacy_link", None) is not None
+                  or getattr(self, "model", None) == "Mi Electric Scooter")
+        button_detail = notice_text(self.hass, "connection_legacy" if legacy else "connection_button")
         persistent_notification.async_create(
             self.hass,
-            f"{detail}\n\n{button_detail}"
-            "Bitte den Scooter eingeschaltet lassen und andere Scooter-Apps schließen. "
-            f"Letzte Phase: `{phase}`.",
-            title="Ninebot/Xiaomi Scooter – Bluetooth-Verbindung wird wiederholt",
+            f"{detail}\n\n{button_detail}" + notice_text(self.hass, "connection_footer", phase=phase),
+            title=notice_text(self.hass, "connection_title"),
             notification_id=f"ninebot_e_scooters_connection_{self.entry.entry_id}",
         )
 
@@ -122,7 +105,11 @@ class DeviceMixin:
 
     def supports_action(self, field: str) -> bool:
         """Gate every write by a vetted profile and any conflicting evidence."""
-        return not self._model_conflict and supports_write(self.model, self._model_identification, field)
+        if self._model_conflict:
+            return False
+        if (registers := getattr(self.transport_profile, "registers", None)) is not None:
+            return field in registers.writable_fields
+        return supports_write(self.model, self._model_identification, field)
 
     def _uses_legacy_m365(self) -> bool:
         """Select the four-dot 55 AA adapter only for an identified/selected M365."""
@@ -143,6 +130,12 @@ class DeviceMixin:
         """Expose the selected family's transport boundary for future adapters."""
         profile = effective_profile(self.model, self._model_identification)
         return transport_for_family(profile.protocol) if profile is not None else None
+
+    @property
+    def provided_fields(self) -> frozenset[str] | None:
+        """Fields the selected register map can fill; None when it is not known in advance."""
+        registers = getattr(self.transport_profile, "registers", None)
+        return None if registers is None else registers.provided_fields
 
     def _sync_model_to_registry(self) -> None:
         """Update the HA device label only after a successful telemetry refresh."""

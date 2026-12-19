@@ -7,10 +7,12 @@
         "data": {
           "address": "Scooter",
           "model": "Scooter-Modell (falls unbekannt: Automatisch)",
-          "sensor_groups": "Zusätzliche Sensoren"
+          "sensor_groups": "Zusätzliche Sensoren",
+          "pairing_password": "Scooter-Passwort (optional)"
         },
         "data_description": {
-          "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern."
+          "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern.",
+          "pairing_password": "Nur wenn der Scooter schon ein Passwort kennt: das der Hersteller-App oder das, das Home Assistant vorher benutzt hat (32 Hex-Zeichen). Home Assistant meldet sich dann damit an, ohne Tastendruck und ohne die App zu entkoppeln. Leer lassen, um per kurzem Druck auf die Einschalttaste zu koppeln."
         }
       },
       "bluetooth_confirm": {
@@ -18,10 +20,12 @@
         "description": "{name} zu Home Assistant hinzufügen? Das genaue Modell wird nach der ersten erfolgreichen BLE-Verbindung erkannt. Sag mir nach der Einrichtung bitte [in zwei Minuten]({report_url}), ob dein Scooter funktioniert. Daran entscheidet sich, welche Modelle als geprüft gelten.",
         "data": {
           "model": "Scooter-Modell (falls unbekannt: Automatisch)",
-          "sensor_groups": "Zusätzliche Sensoren"
+          "sensor_groups": "Zusätzliche Sensoren",
+          "pairing_password": "Scooter-Passwort (optional)"
         },
         "data_description": {
-          "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern."
+          "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern.",
+          "pairing_password": "Nur wenn der Scooter schon ein Passwort kennt: das der Hersteller-App oder das, das Home Assistant vorher benutzt hat (32 Hex-Zeichen). Home Assistant meldet sich dann damit an, ohne Tastendruck und ohne die App zu entkoppeln. Leer lassen, um per kurzem Druck auf die Einschalttaste zu koppeln."
         }
       },
       "reconfigure": {
@@ -46,10 +50,12 @@
           "manual_address": "Bluetooth-Adresse (optional)",
           "manual_name": "Exakter Bluetooth-Name (optional)",
           "model": "Scooter-Modell (falls unbekannt: Automatisch)",
-          "sensor_groups": "Zusätzliche Sensoren"
+          "sensor_groups": "Zusätzliche Sensoren",
+          "pairing_password": "Scooter-Passwort (optional)"
         },
         "data_description": {
-          "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern."
+          "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern.",
+          "pairing_password": "Nur wenn der Scooter schon ein Passwort kennt: das der Hersteller-App oder das, das Home Assistant vorher benutzt hat (32 Hex-Zeichen). Home Assistant meldet sich dann damit an, ohne Tastendruck und ohne die App zu entkoppeln. Leer lassen, um per kurzem Druck auf die Einschalttaste zu koppeln."
         }
       }
     },
@@ -61,7 +67,8 @@
       "invalid_address": "Ungültige Bluetooth-Adresse",
       "name_required": "Exakten Bluetooth-Namen eingeben",
       "no_devices_found": "Kein Scooter gefunden. Suche wiederholen.",
-      "model_required": "Bitte wähle das Modell oder die Ninebot-Serie aus."
+      "model_required": "Bitte wähle das Modell oder die Ninebot-Serie aus.",
+      "invalid_pairing_password": "Das Passwort besteht aus genau 32 Hex-Zeichen (16 Bytes)."
     },
     "abort": {
       "no_devices_found": "Es wurde kein unterstützter Ninebot/Xiaomi Scooter in der Nähe gefunden.",
@@ -146,7 +153,8 @@
         "state": {
           "drive": "Drive",
           "eco": "Eco",
-          "sport": "Sport"
+          "sport": "Sport",
+          "walk": "Schieben"
         }
       },
       "error_flags": {
@@ -203,6 +211,12 @@
       "battery_designed_capacity": {
         "name": "Nennkapazität"
       },
+      "battery_capacity_delivered": {
+        "name": "Vom Akku abgegebene Kapazität"
+      },
+      "battery_energy_delivered": {
+        "name": "Vom Akku abgegebene Energie"
+      },
       "battery_health_percent": {
         "name": "Batteriegesundheit"
       },
@@ -249,11 +263,11 @@
           "poll_interval": "Abfrageintervall",
           "model": "Scooter-Modell",
           "sensor_groups": "Zusätzliche Sensoren",
-          "pairing_password": "Pairing-Passwort der Hersteller-App (optional)"
+          "pairing_password": "Scooter-Passwort (optional)"
         },
         "data_description": {
           "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Sensoren einer abgewählten Gruppe werden beim Speichern entfernt.",
-          "pairing_password": "Nur für Ninebot F3 und Max G3, die schon mit der Segway-App gekoppelt sind: Der Scooter merkt sich ein einziges Passwort. Mit dem der App (32 Hex-Zeichen) meldet sich Home Assistant an, ohne die App zu entkoppeln. Bleibt das Feld leer, koppelt Home Assistant per Tastendruck selbst und die App muss danach neu gekoppelt werden."
+          "pairing_password": "Nur wenn der Scooter schon ein Passwort kennt: das der Hersteller-App (32 Hex-Zeichen) oder das, das Home Assistant vorher benutzt hat. Der Scooter merkt sich ein einziges Passwort; mit dem der App meldet sich Home Assistant an, ohne die App zu entkoppeln. Bleibt das Feld leer, koppelt Home Assistant per Tastendruck selbst und die App muss danach neu gekoppelt werden."
         }
       }
     },
@@ -270,12 +284,21 @@
         "device_info": "Geräteinformationen: Firmware-, BMS- und BLE-Version, Batteriedatum, Seriennummer",
         "status_codes": "Statuscodes: Fehler-, Warn- und Statusregister als Rohwert für Fehlerberichte"
       }
+    },
+    "model": {
+      "options": {
+        "auto": "Automatisch"
+      }
     }
   },
   "issues": {
     "scooter_feedback": {
       "title": "Funktioniert dein {model}?",
       "description": "Dein {model} liefert seit einigen Tagen Werte, dieses Modell ist aber noch nicht auf echter Hardware geprüft. Bitte [melde in zwei Minuten]({report_url}), wie es bei dir läuft; „alles funktioniert“ hilft genauso wie ein Fehlerbericht. Du kannst diesen Hinweis ausblenden."
+    },
+    "bluez_link_security": {
+      "title": "{name} bleibt über diesen Bluetooth-Adapter nicht verbunden",
+      "description": "{name} meldet sich zusätzlich als Bluetooth-Tastatur (HID). Der Bluetooth-Stack dieses Hosts (BlueZ) verlangt deshalb sofort ein Pairing, der Scooter lehnt es ab, und die Verbindung bricht ab, bevor ein Wert gelesen ist.\n\nEine der beiden Lösungen:\n- Den Scooter über einen ESPHome-Bluetooth-Proxy mit `active: true` verbinden, der näher am Scooter steht als dieser Adapter.\n- Auf dem Host im Abschnitt `[General]` von `/etc/bluetooth/input.conf` `LEAutoSecurity=false` setzen und den Bluetooth-Dienst neu starten.\n\nDieser Hinweis verschwindet nach dem ersten erfolgreichen Auslesen."
     }
   }
 }

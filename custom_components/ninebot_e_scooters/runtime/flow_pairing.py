@@ -23,6 +23,7 @@ from bleak_retry_connector import BleakClientWithServiceCache, establish_connect
 from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
+from ..helpers.notices import notice_text, power_button_image
 from ..helpers.utilities import TIMEOUT_ERRORS
 from ..protocols.gatt import find_uart_characteristics
 from ..protocols.ninebot.crypto import NinebotCrypto
@@ -85,11 +86,8 @@ def _async_show_pairing_notice(hass: HomeAssistant, notification_id: str) -> Non
     prefix and title, so its power-button dialog opens during this flow."""
     persistent_notification.async_create(
         hass,
-        "Bitte jetzt einmal kurz die Einschalttaste am Scooter drücken, um das Pairing "
-        "während der Einrichtung zu bestätigen. Lass den Scooter eingeschaltet.\n\n"
-        '<p align="center"><img alt="Animation: Einschalttaste am Scooter kurz drücken" '
-        'src="/api/ninebot_e_scooters/power_button.gif"></p>',
-        title="Ninebot/Xiaomi Scooter – Pairing jetzt bestätigen",
+        notice_text(hass, "flow_body") + power_button_image(hass),
+        title=notice_text(hass, "confirm_new_title"),
         notification_id=notification_id,
     )
 
@@ -179,8 +177,10 @@ async def async_attempt_pairing(hass: HomeAssistant, ble_device: Any, device_nam
     except (BleakError, *TIMEOUT_ERRORS) as err:
         return PairingOutcome(None, None, f"{type(err).__name__}: {err}")
 
+    # The notice opens only once the scooter asks for the button (see
+    # _async_attempt_classic_pairing): shown here, a connection that drops at
+    # once would make the power-button dialog flash and vanish.
     try:
-        _async_show_pairing_notice(hass, notification_id)
         try:
             await _async_attempt_classic_pairing(client, device_name, app_key, hass, notification_id)
             return PairingOutcome("ble129", app_key, None)

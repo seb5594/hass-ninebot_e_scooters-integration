@@ -11,6 +11,7 @@ import struct
 from types import SimpleNamespace
 
 from test_protocol import protocol
+from custom_components.ninebot_e_scooters.models.profiles import configured_model
 from test_pairing_queue import PKT
 from test_ninebot_crypto import NinebotCrypto
 from protocol_scope import add_protocol_symbols
@@ -180,7 +181,7 @@ def test_saved_pairing_key_does_not_reload_scooter_entry():
     module = ast.Module(body=[ast.ImportFrom(module="__future__",
         names=[ast.alias(name="annotations")], level=0), method], type_ignores=[])
     namespace = dict(CONF_POLL_INTERVAL="poll_interval", DEFAULT_POLL_INTERVAL=10,
-                     CONF_MODEL="model", MODEL="Mi Electric Scooter 1S",
+                     CONF_MODEL="model", MODEL="Mi Electric Scooter 1S", configured_model=configured_model,
                      selected_sensor_groups=selected_sensor_groups)
     exec(compile(ast.fix_missing_locations(module), "<options-test>", "exec"), namespace)
 

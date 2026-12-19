@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.const import Platform
+from homeassistant.helpers.entity import EntityCategory
 
 from .coordinator import ScooterCoordinator
 from .entity import ScooterEntity, async_remove_entities
@@ -21,6 +22,7 @@ CONNECTION = BinarySensorEntityDescription(
     key="connected",
     translation_key="connected",
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
+    entity_category=EntityCategory.DIAGNOSTIC,
 )
 
 CHARGING = BinarySensorEntityDescription(
@@ -37,13 +39,17 @@ async def async_setup_entry(
 ) -> None:
     """Set up the scooter's binary sensors."""
     coordinator: ScooterCoordinator = entry.runtime_data
+    provided = coordinator.provided_fields
+    # The charging state comes from the battery current, which not every scooter reports.
+    reports_current = provided is None or "battery_current_a" in provided
     async_remove_entities(
-        hass, Platform.BINARY_SENSOR, coordinator.address, OBSOLETE_BINARY_SENSOR_KEYS
+        hass, Platform.BINARY_SENSOR, coordinator.address,
+        (*OBSOLETE_BINARY_SENSOR_KEYS, *(() if reports_current else (CHARGING.key,))),
     )
-    async_add_entities([
-        ScooterConnectionSensor(coordinator),
-        ScooterChargingSensor(coordinator),
-    ])
+    entities: list[BinarySensorEntity] = [ScooterConnectionSensor(coordinator)]
+    if reports_current:
+        entities.append(ScooterChargingSensor(coordinator))
+    async_add_entities(entities)
 
 
 class ScooterConnectionSensor(ScooterEntity, BinarySensorEntity):

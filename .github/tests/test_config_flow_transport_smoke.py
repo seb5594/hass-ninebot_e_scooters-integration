@@ -4,6 +4,7 @@ from pathlib import Path
 from custom_components.ninebot_e_scooters.helpers.discovery import is_scooter_advertisement, needs_explicit_model
 from custom_components.ninebot_e_scooters.helpers import sensor_groups
 from custom_components.ninebot_e_scooters.helpers.utilities import parse_app_key
+from custom_components.ninebot_e_scooters.models.profiles import AUTO_MODEL, configured_model
 src = Path(__file__).resolve().parents[2] / 'custom_components' / 'ninebot_e_scooters'
 parsed=parse_source((src/'config_flow.py').read_text())
 configs=[n for n in parsed.body if isinstance(n,(ast.FunctionDef,ast.ClassDef))]
@@ -64,10 +65,10 @@ namespace={'__name__':'fake_flow','__builtins__':__builtins__, 'Any':object,
     'ConfigFlowResult':object,'DOMAIN':'ninebot_e_scooters','CONF_ADDRESS':'address',
     'NUS_SERVICE_UUID':'6e400001-b5a3-f393-e0a9-e50e24dcca9e',
     'CONF_POLL_INTERVAL':'poll_interval','DEFAULT_POLL_INTERVAL':10,'MAX_POLL_INTERVAL':120,
-    'CONF_MODEL':'model','AUTO_MODEL':'Automatisch',
+    'CONF_MODEL':'model','AUTO_MODEL':AUTO_MODEL,'configured_model':configured_model,
     'CONF_PAIRING_PASSWORD':'pairing_password','parse_app_key':parse_app_key,
-    'CONFIGURABLE_MODELS':('Automatisch','Mi Electric Scooter 1S'),
-    'MODEL':'Mi Electric Scooter 1S',
+    'CONFIGURABLE_MODELS':(AUTO_MODEL,'Mi Electric Scooter 1S'),
+    'MODEL':'Mi Electric Scooter 1S','REPORT_URL':'https://example.invalid/report',
     'MIN_POLL_INTERVAL':5,'bluetooth':fake_bt,'async_request_active_scan':fake_bt.async_request_active_scan,
     'async_update_reload_and_abort':lambda *args, **kwargs: None,'vol':Vol,'secrets':secrets,
     'asyncio':asyncio,'re':re,'_LOGGER':logging.getLogger('test'),
@@ -78,7 +79,7 @@ namespace={'__name__':'fake_flow','__builtins__':__builtins__, 'Any':object,
     'OPTIONAL_SENSOR_GROUPS': sensor_groups.OPTIONAL_SENSOR_GROUPS,
     'sensor_groups_option': sensor_groups.sensor_groups_option,
     'SelectSelector': lambda config: config, 'SelectSelectorConfig': dict,
-    'SelectSelectorMode': types.SimpleNamespace(LIST='list'),
+    'SelectSelectorMode': types.SimpleNamespace(LIST='list', DROPDOWN='dropdown'),
     'is_scooter_advertisement': is_scooter_advertisement,
     'needs_explicit_model': needs_explicit_model,
     'identify_model': lambda serial, _name: types.SimpleNamespace(model='Mi Electric Scooter 1S' if serial.startswith('25700/') else None),
@@ -113,7 +114,7 @@ async def main():
     assert r['data_schema']['sensor_groups']['multiple'] is True
     r=await got.async_step_user({'address':'D8:9B:B1:50:DD:25'})
     assert r['type']=='entry' and r['data']['bluetooth_name']=='MIScooter5977'
-    assert r['options']=={'model':'Automatisch','sensor_groups':[]}
+    assert r['options']=={'model':AUTO_MODEL,'sensor_groups':[]}
     picked=Flow();picked.hass=FakeHass();picked.context={};picked.flow_id='fake-flow-id'
     await picked.async_step_user()
     r=await picked.async_step_user({'address':'D8:9B:B1:50:DD:25',

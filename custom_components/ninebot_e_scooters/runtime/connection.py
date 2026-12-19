@@ -17,6 +17,7 @@ from ..helpers.compat import (
     create_background_task,
     describe_unreachable_scooter,
 )
+from ..helpers.link_security import is_link_security_refusal, raise_link_security_issue
 from ..helpers.storage import snapshot
 from ..helpers.utilities import TIMEOUT_ERRORS
 from .errors import ScooterConnectionError
@@ -334,6 +335,14 @@ class ConnectionMixin:
                 "Scooter GATT failed after %.2fs (%s); BlueZ cooldown %.0fs",
                 duration, type(err).__name__, self._gatt_retry_cooldown,
             )
+            if (getattr(getattr(self, "transport_profile", None), "refuses_link_security", False)
+                    and is_link_security_refusal(err, bluez_path)):
+                _LOGGER.warning(
+                    "Scooter %s dropped the link while BlueZ set it up; it refuses the pairing "
+                    "BlueZ requests for its HID service. Use an ESPHome Bluetooth proxy or set "
+                    "LEAutoSecurity=false in /etc/bluetooth/input.conf", self.device_name,
+                )
+                raise_link_security_issue(self.hass, self.entry.entry_id, self.device_name)
             try:
                 if client is not None and client.is_connected:
                     await asyncio.wait_for(client.disconnect(), timeout=2.0)

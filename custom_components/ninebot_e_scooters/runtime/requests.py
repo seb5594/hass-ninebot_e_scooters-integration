@@ -197,9 +197,11 @@ class RequestsMixin:
             # The dashboard answers 0x5B/5C/5D from device 0x21 to phone
             # 0x3E. Do not misidentify a controller response as pairing ACK.
             return (packet.source == request.target and packet.target == request.source
-                    # 0x02 and 0x03 are the two family write opcodes.
+                    # 0x02 and 0x03 are the two family write opcodes. A write
+                    # reply carries the written index, or 0 for success as the
+                    # E2 Pro sends it; other indexes are error codes.
                     and (request.command not in (CMD_WRITE, CMD_WRITE_NO_REPLY)
-                         or packet.index == request.index))
+                         or packet.index in (request.index, 0)))
 
         # A late 0x5C01 may have already switched the crypto session key.
         # In that case DO NOT send another 0x5C; proceed directly to 0x5D.

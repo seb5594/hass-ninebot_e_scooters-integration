@@ -45,6 +45,8 @@ class ScooterData:
     battery_designed_capacity_ah: float | None = None
     battery_health_percent: int | None = None
     battery_manufacture_date: str | None = None
+    battery_capacity_delivered_ah: float | None = None
+    battery_energy_delivered_wh: int | None = None
     total_runtime_s: int | None = None
     total_ridetime_s: int | None = None
     work_mode: int | None = None
