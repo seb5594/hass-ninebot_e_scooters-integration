@@ -226,6 +226,8 @@ E2_PRO_REGISTERS = RegisterMap(
         RegisterSpec(DeviceId.ESC, 0xB9, ("trip_distance_m",), scale=10.0),
         RegisterSpec(DeviceId.ESC, 0xBA, ("uptime_s",)),
     ),
+    # Blocks of up to 16 words came back whole from the ESC and the battery board.
+    reads_whole_blocks=True,
     work_modes=("walk", "drive", "sport", "eco"),
     lock_registers=(0x70, 0x71),
 )

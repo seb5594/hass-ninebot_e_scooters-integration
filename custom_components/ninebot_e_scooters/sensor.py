@@ -29,7 +29,7 @@ from homeassistant.helpers.entity import EntityCategory
 from .helpers.compat import description_dataclass
 from .const import DOMAIN, REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
 from .coordinator import ScooterCoordinator
-from .entity import ScooterEntity, async_remove_entities
+from .entity import ScooterEntity, async_enable_entities, async_remove_entities
 from .protocols.data import ScooterData
 from .helpers.sensor_groups import (
     BATTERY_HEALTH,
@@ -470,6 +470,8 @@ async def async_setup_entry(
         (*OBSOLETE_SENSOR_KEYS,
          *(description.key for description in SENSORS if description.key not in wanted_keys)),
     )
+    if provided is not None:
+        async_enable_entities(hass, Platform.SENSOR, coordinator.address, wanted_keys)
     async_add_entities(ScooterSensor(coordinator, description) for description in wanted)
 
 

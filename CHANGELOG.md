@@ -21,6 +21,9 @@
 - **Lock the E2 Pro from Home Assistant.** The E2 Pro gets a lock entity. It only acts when
   a fresh reading shows the scooter standing still, and only reports success once the
   scooter's status shows the new state.
+- **Entities fill at once.** Registers that were never read are all fetched in the first
+  poll, within an 8-second budget, instead of one per poll, and the E2 Pro reads blocks of
+  words in one request. A new or restarted E2 Pro shows every value within seconds.
 - **No beeping in standby.** A few minutes after the last ride the E2 Pro goes to standby:
   Bluetooth stays on, but the controller stops answering. The integration keeps the
   connection open and asks every 30 seconds until the scooter wakes up, instead of logging
@@ -38,7 +41,8 @@
   the sensors their map can fill, all enabled by default, and only the controls their map
   can write. The manufacturer reference range, which only has a value for the 1S, is no
   longer created for them. Registry entries an earlier release created for any of these
-  are removed.
+  are removed, and sensors an earlier release created disabled are enabled again, unless
+  the user disabled them.
 - **Entities sorted by what they are for.** Battery level and power, charging, range,
   odometer, speed, average speed, trip distance, work mode and temperatures are sensors;
   voltage, current, capacity, charge cycles and counts, cell voltages, lifetime totals,

@@ -184,6 +184,43 @@ def test_first_pairing_reads_every_register_from_the_esc(runtime):  # noqa: F811
     asyncio.run(check())
 
 
+def test_the_first_poll_reads_every_register_in_blocks(runtime):  # noqa: F811
+    async def check():
+        scooter, _ = runtime("Ninebot E2 Pro")
+        answer_quickly(scooter)
+        simulated = e2_pro(stored_password=SAVED_PASSWORD)
+        await bring_into_range(scooter, SimulatedGattClient(simulated), NAME)
+
+        data = await poll(scooter)
+
+        assert data.serial == SERIAL.decode()
+        assert len(data.battery_cell_voltages) == 10
+        assert data.battery_energy_delivered_wh == 1258
+        reads = [request for request in simulated.requests if request.command == CMD_READ]
+        assert len(reads) == len(E2_PRO_REGISTERS.core) + len(E2_PRO_REGISTERS.optional)
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+def test_the_first_reads_stop_at_their_time_budget(runtime, monkeypatch):  # noqa: F811
+    async def check():
+        scooter, _ = runtime("Ninebot E2 Pro")
+        monkeypatch.setattr(sys.modules["custom_components.ninebot_e_scooters.runtime.ninebot"],
+                            "FIRST_READ_BUDGET", 0)
+        answer_quickly(scooter)
+        simulated = e2_pro(stored_password=SAVED_PASSWORD)
+        await bring_into_range(scooter, SimulatedGattClient(simulated), NAME)
+
+        await poll(scooter)
+        first = sum(request.command == CMD_READ for request in simulated.requests)
+        await poll(scooter)
+
+        assert first == len(E2_PRO_REGISTERS.core) + 1
+        assert sum(request.command == CMD_READ for request in simulated.requests) == 2 * first
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
 def test_stored_password_logs_in_without_the_power_button(runtime):  # noqa: F811
     async def check():
         scooter, _ = runtime("Ninebot E2 Pro")

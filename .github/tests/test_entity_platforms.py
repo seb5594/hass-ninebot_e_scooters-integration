@@ -65,15 +65,28 @@ class CoordinatorEntity(Entity):
         self.coordinator = coordinator
 
 
+class RegistryEntryDisabler:
+    INTEGRATION = "integration"
+    USER = "user"
+
+
 class EntityRegistry:
     def __init__(self):
         self.entities = {}
+        self.disabled_by = {}
         self.removed = []
 
-    def add(self, platform, unique_id):
+    def add(self, platform, unique_id, disabled_by=None):
         entity_id = f"{platform}.{unique_id.replace(':', '').lower()}"
         self.entities[(platform, unique_id)] = entity_id
+        self.disabled_by[entity_id] = disabled_by
         return entity_id
+
+    def async_get(self, entity_id):
+        return SimpleNamespace(disabled_by=self.disabled_by[entity_id])
+
+    def async_update_entity(self, entity_id, *, disabled_by):
+        self.disabled_by[entity_id] = disabled_by
 
     def async_get_entity_id(self, platform, domain, unique_id):
         assert domain == "ninebot_e_scooters"
@@ -95,7 +108,8 @@ def platforms(runtime, monkeypatch):  # noqa: F811
 
     registry = EntityRegistry()
     module("homeassistant.helpers.entity", Entity=Entity, EntityCategory=_Names("EntityCategory", (), {}))
-    entity_registry = module("homeassistant.helpers.entity_registry", async_get=lambda hass: registry)
+    entity_registry = module("homeassistant.helpers.entity_registry", async_get=lambda hass: registry,
+                             RegistryEntryDisabler=RegistryEntryDisabler)
     monkeypatch.setattr(sys.modules["homeassistant.helpers"], "entity_registry", entity_registry, raising=False)
     monkeypatch.setattr(sys.modules["homeassistant.helpers.update_coordinator"], "CoordinatorEntity",
                         CoordinatorEntity, raising=False)
@@ -197,6 +211,14 @@ def test_main_readings_are_sensors_and_details_are_diagnostics(platforms):
     assert primary == {"battery_percent", "battery_power", "odometer", "remaining_range", "speed",
                        "average_speed", "trip_distance", "work_mode", "battery_temperature_1",
                        "battery_temperature_2", "frame_temperature", "charging"}
+
+
+def test_cells_an_earlier_release_disabled_are_enabled_again(platforms):
+    cell = platforms.registry.add("sensor", f"{ADDRESS}_cell_1", RegistryEntryDisabler.INTEGRATION)
+    flags = platforms.registry.add("sensor", f"{ADDRESS}_error_flags", RegistryEntryDisabler.USER)
+    platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
+    assert platforms.registry.disabled_by[cell] is None
+    assert platforms.registry.disabled_by[flags] == RegistryEntryDisabler.USER
 
 
 def test_status_codes_start_hidden(platforms):
