@@ -1,6 +1,6 @@
 # Ninebot E-Scooters
 
-[🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md)
+[🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md) · [🇧🇷 Português](README.pt-BR.md) · [🇮🇹 Italiano](README.it.md)
 
 > [!IMPORTANT]
 > **Bisher ist nur 1 von 11 Modellgruppen auf echter Hardware geprüft.** Du besitzt ein anderes?
@@ -25,7 +25,7 @@ funktionierende Bluetooth-Sitzung und nutzt gespeicherte Schlüssel erneut.
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
 | Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
 | Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
-| Ninebot E2 Pro | 5A A5, BLE209/213 | Lesende Wortregister | Experimentell, noch ohne Rückmeldung · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot E2 Pro | 5A A5, Handshake am Dashboard, ESC-Register ([Notizen](E2_PRO_RESEARCH.md)) | Lesende Wortregister; lokales BlueZ braucht `LEAutoSecurity=false` oder einen aktiven ESPHome-Proxy | Protokoll auf Hardware gelesen, Integrationstest ausstehend · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
 | Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, PC-Adresse | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
 | Ninebot Max G2 / D18 / D28 / D38 | 5A A5, Ninebot-Seriendienst | Lesende Wortregister | Experimentell, noch ohne Rückmeldung · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
 | Ninebot F3 / F3 Pro / Max G3 | 5A A5, VCU-Platinennummern | Lesende VCU-Register | Experimentell, noch ohne Rückmeldung · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
@@ -37,7 +37,7 @@ Modellhinweise im Recherchekatalog bedeuten keine Unterstützung.
 
 Ninebot liest Akkustand, Strom, Spannung, Batterietemperaturen und Statuswort.
 Kilometerstand, Firmware, Fehler und Batteriegesundheit werden schrittweise abgefragt.
-Die aktuelle Geschwindigkeit, externe ES-Batterien und schreibende Ninebot-Steuerung
+Die aktuelle Geschwindigkeit (außer beim E2 Pro), externe ES-Batterien und schreibende Ninebot-Steuerung
 sind noch nicht implementiert. Fehlende Werte bleiben unbekannt.
 
 ### Ninebot F3, F3 Pro und Max G3
@@ -134,6 +134,18 @@ Schloss, Rücklicht, Rekuperation, Fahrmodus und Tempomat bleiben auf das bestä
 Xiaomi-1S-Profil begrenzt. Steuerungen benötigen aktuelle Stillstandstelemetrie und
 bestätigte Rücklesung. Bei Ninebot bleiben diese Steuerentitäten nicht verfügbar.
 
+### Ninebot E2 Pro mit BlueZ
+
+Der E2 Pro gibt sich zusätzlich als Bluetooth-Tastatur (HID) aus. BlueZ fordert daraufhin
+sofort eine Kopplung an, der Scooter lehnt ab und die Verbindung bricht ab. Die Integration
+zeigt dann einen Reparaturhinweis. Eine dieser Lösungen hilft:
+
+- ein ESPHome-Bluetooth-Proxy mit `active: true`, näher am Scooter als der Adapter; oder
+- auf dem Bluetooth-Host `LEAutoSecurity=false` im Abschnitt `[General]` von
+  `/etc/bluetooth/input.conf`, danach den Bluetooth-Dienst neu starten.
+
+Details in [E2_PRO_RESEARCH.md](E2_PRO_RESEARCH.md).
+
 ## Wenn die Verbindung hakt
 
 - Andere Bluetooth-Apps trennen, Scooter eingeschaltet und beim Pairing nahe am Adapter lassen.
@@ -174,6 +186,19 @@ Ein ausdrückliches Dankeschön an **ScooterHacking** für das Reverse Engineeri
 das [Wiki](https://wiki.scooterhacking.org/doku.php?id=nbdocs) und das ausführliche
 [Ninebot ES Scooter Protocol PDF](https://wiki.scooterhacking.org/lib/exe/fetch.php?media=ninebot_es_scooter_protocol_918.pdf).
 Diese Dokumentation bildet die wichtigste Protokollgrundlage des Projekts.
+
+## Danke sagen ☕
+
+Ich stecke viel Freizeit in diese Projekte, weil es mir wirklich Spaß macht, neue Ideen für
+Home Assistant in etwas Nützliches zu verwandeln und mit der Community zu teilen. Viele der
+Smart-Home-Gadgets, die ich kaufe, landen früher oder später hier – am liebsten lokal und ohne
+Cloud! So viel Spaß es macht, hinter jedem Projekt stecken trotzdem viel Zeit und Arbeit.
+
+Wenn dir eines meiner Projekte gefällt oder deinen Alltag ein bisschen leichter macht, würden
+mir ein GitHub-Stern ⭐, Feedback oder ein heißes Getränk für meine nächste schlaflose Nacht viel
+bedeuten. Jede Unterstützung motiviert mich, weitere Ideen umzusetzen!
+
+[![PayPal](https://img.shields.io/static/v1?label=Support&message=PayPal&color=0070BA&logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/seb5594) [![Buy me a beer](https://raw.githubusercontent.com/seb5594/Home-Assistant-Apps/473dc258f963096745aac327df54950eb9b59066/.github/assets/support-beer.svg)](https://buymeacoffee.com/seb5594)
 
 ## Lizenz
 

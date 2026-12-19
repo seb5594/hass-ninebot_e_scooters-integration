@@ -8,7 +8,8 @@ and width in at least one of
   ownbee/ninebot-ble, register.py at commit 1850351f (tested on an F series)
   Ninebot ES protocol PDF linked from the ScooterHacking wiki (nbdocs)
   https://nootnooot.codeberg.page/segway-ninebot-ble/devices/ (Max G2 commands)
-The trip distance is left out: the F series keeps it at 0xB9, the Max G2 at 0xB7.
+The trip distance is left out of the classic map: the F series keeps it at
+0xB9, the Max G2 at 0xB7.
 
 The generation with a vehicle control unit (F3, Max G3) answers on VCU 0x16
 and, where the pack has its own board, on battery 0x07. Index and width come
@@ -16,6 +17,9 @@ from the vendor command table of the F3; scales are the ones an F3 owner
 compared with the vendor app:
   https://nootnooot.codeberg.page/segway-ninebot-ble/devices/ekickscooter-f3/
   https://github.com/BobMcGlobus/ha-ninebot/issues/9
+
+The E2 Pro keeps the classic ESC layout but has no BMS on the bus; its map
+reads the pack values from the ESC. See docs/E2_PRO_RESEARCH.md.
 
 These definitions must never be passed to the Xiaomi 1S block decoder.
 """
@@ -80,32 +84,53 @@ class RegisterMap:
         """The register whose reply shows that the scooter serves this session."""
         return self.core[0]
 
+    @property
+    def provided_fields(self) -> frozenset[str]:
+        """Every ScooterData field one of these registers can fill."""
+        return frozenset(field for spec in (*self.core, *self.optional) for field in spec.fields)
+
+
+ESC_STATUS = RegisterSpec(DeviceId.ESC, 0x1D, ("status_flags", "is_lock_on"), encoding="status")
+ESC_SERIAL = RegisterSpec(DeviceId.ESC, 0x10, ("serial",), 7, "serial", static=True)
+ESC_FIRMWARE = RegisterSpec(DeviceId.ESC, 0x1A, ("firmware_version",), encoding="version", static=True)
+ESC_ERRORS = RegisterSpec(DeviceId.ESC, 0x1B, ("error_flags",))
+ESC_WARNINGS = RegisterSpec(DeviceId.ESC, 0x1C, ("warning_flags",))
+ESC_DISTANCE_LEFT = RegisterSpec(DeviceId.ESC, 0x25, ("distance_left_km",), scale=0.01)
+ESC_ODOMETER = RegisterSpec(DeviceId.ESC, 0x29, ("odometer_km",), 2, scale=0.001)
+ESC_TOTAL_RUNTIME = RegisterSpec(DeviceId.ESC, 0x32, ("total_runtime_s",), 2)
+ESC_TOTAL_RIDETIME = RegisterSpec(DeviceId.ESC, 0x34, ("total_ridetime_s",), 2)
+# S16 in the ES table; a parked scooter can be below freezing.
+ESC_FRAME_TEMPERATURE = RegisterSpec(DeviceId.ESC, 0x3E, ("frame_temperature_c",),
+                                     encoding="signed", scale=0.1)
+ESC_AVERAGE_SPEED = RegisterSpec(DeviceId.ESC, 0x65, ("speed_average_kmh",), scale=0.1)
+ESC_BLE_VERSION = RegisterSpec(DeviceId.ESC, 0x68, ("ble_version",), encoding="version", static=True)
+# 0 drive, 1 eco, 2 sport: the numbering the Xiaomi 1S uses as well.
+ESC_WORK_MODE = RegisterSpec(DeviceId.ESC, 0x75, ("work_mode",))
 
 # Do not read controller 0x17: it contains the Bluetooth password.
 CLASSIC_REGISTERS = RegisterMap(
     protocol_label="Ninebot chained crypto / word registers (read-only)",
     core=(
         RegisterSpec(DeviceId.BMS, 0x32, ("battery_percent",)),
-        RegisterSpec(DeviceId.ESC, 0x1D, ("status_flags", "is_lock_on"), encoding="status"),
+        ESC_STATUS,
         RegisterSpec(DeviceId.BMS, 0x33, ("battery_current_a",), encoding="signed", scale=0.01),
         RegisterSpec(DeviceId.BMS, 0x34, ("battery_voltage_v",), scale=0.01),
         RegisterSpec(DeviceId.BMS, 0x35, ("battery_temperature_1_c", "battery_temperature_2_c"),
                      encoding="temperatures"),
     ),
     optional=(
-        RegisterSpec(DeviceId.ESC, 0x10, ("serial",), 7, "serial", static=True),
-        RegisterSpec(DeviceId.ESC, 0x1A, ("firmware_version",), encoding="version", static=True),
-        RegisterSpec(DeviceId.ESC, 0x1B, ("error_flags",)),
-        RegisterSpec(DeviceId.ESC, 0x1C, ("warning_flags",)),
-        RegisterSpec(DeviceId.ESC, 0x25, ("distance_left_km",), scale=0.01),
-        RegisterSpec(DeviceId.ESC, 0x29, ("odometer_km",), 2, scale=0.001),
-        RegisterSpec(DeviceId.ESC, 0x32, ("total_runtime_s",), 2),
-        RegisterSpec(DeviceId.ESC, 0x34, ("total_ridetime_s",), 2),
-        RegisterSpec(DeviceId.ESC, 0x3E, ("frame_temperature_c",), scale=0.1),
-        RegisterSpec(DeviceId.ESC, 0x65, ("speed_average_kmh",), scale=0.1),
-        RegisterSpec(DeviceId.ESC, 0x68, ("ble_version",), encoding="version", static=True),
-        # 0 drive, 1 eco, 2 sport: the numbering the Xiaomi 1S uses as well.
-        RegisterSpec(DeviceId.ESC, 0x75, ("work_mode",)),
+        ESC_SERIAL,
+        ESC_FIRMWARE,
+        ESC_ERRORS,
+        ESC_WARNINGS,
+        ESC_DISTANCE_LEFT,
+        ESC_ODOMETER,
+        ESC_TOTAL_RUNTIME,
+        ESC_TOTAL_RIDETIME,
+        ESC_FRAME_TEMPERATURE,
+        ESC_AVERAGE_SPEED,
+        ESC_BLE_VERSION,
+        ESC_WORK_MODE,
         RegisterSpec(DeviceId.BMS, 0x17, ("bms_version",), encoding="version", static=True),
         RegisterSpec(DeviceId.BMS, 0x18, ("battery_designed_capacity_ah",), scale=0.001, static=True),
         RegisterSpec(DeviceId.BMS, 0x1B, ("battery_charge_cycles",)),
@@ -141,7 +166,41 @@ VCU_REGISTERS = RegisterMap(
     reads_whole_blocks=True,
 )
 
-REGISTER_MAPS = (CLASSIC_REGISTERS, VCU_REGISTERS)
+# The E2 Pro has no battery board on the bus (no answer from 0x22 to 0x25 or
+# the VCU addresses): the ESC reports the pack. Every entry was read on an
+# E2 Pro with ESC firmware 0x012B and compared with the ES table. The battery
+# temperature (0x3F) is left out: it read 11 next to a frame at 16.0 degrees,
+# which does not fit the 0.1 degree unit of the ES table.
+E2_PRO_REGISTERS = RegisterMap(
+    protocol_label="Ninebot chained crypto / E2 Pro ESC registers (read-only)",
+    core=(
+        RegisterSpec(DeviceId.ESC, 0x22, ("battery_percent",)),
+        ESC_STATUS,
+        # System voltage; with the motor idle it is the pack voltage.
+        RegisterSpec(DeviceId.ESC, 0x47, ("battery_voltage_v",), scale=0.01),
+        RegisterSpec(DeviceId.ESC, 0x26, ("speed_kmh",), encoding="signed", scale=0.1),
+    ),
+    optional=(
+        ESC_SERIAL,
+        ESC_FIRMWARE,
+        ESC_ERRORS,
+        ESC_WARNINGS,
+        ESC_DISTANCE_LEFT,
+        ESC_ODOMETER,
+        ESC_TOTAL_RUNTIME,
+        ESC_TOTAL_RIDETIME,
+        ESC_FRAME_TEMPERATURE,
+        ESC_AVERAGE_SPEED,
+        RegisterSpec(DeviceId.ESC, 0x67, ("bms_version",), encoding="version", static=True),
+        ESC_BLE_VERSION,
+        ESC_WORK_MODE,
+        # Quick block of the ES table: trip distance in 10 m, trip power-on time in s.
+        RegisterSpec(DeviceId.ESC, 0xB9, ("trip_distance_m",), scale=10.0),
+        RegisterSpec(DeviceId.ESC, 0xBA, ("uptime_s",)),
+    ),
+)
+
+REGISTER_MAPS = (CLASSIC_REGISTERS, VCU_REGISTERS, E2_PRO_REGISTERS)
 REGISTER_BY_ADDRESS = {
     (spec.target, spec.index): spec
     for register_map in REGISTER_MAPS

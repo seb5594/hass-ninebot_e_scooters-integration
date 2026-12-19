@@ -47,8 +47,9 @@ PROTOCOL_CANDIDATES: tuple[ProtocolCandidate, ...] = (
     # read over it, remain unimplemented, so this stays without a data
     # adapter regardless of whether Pairing itself succeeds.
     ProtocolCandidate("xiaomi_mi_ec", "55 AB", "ecdh_hkdf_aes_ccm", (), "to_be_verified"),
-    # F2, F2 Plus, F2 Pro, E2, E2 Plus and E2 Pro: the vendor device table
-    # lists them with XOR-obfuscated frames instead of the chained crypto.
+    # F2, F2 Plus, F2 Pro, E2 and E2 Plus: the vendor device table lists them
+    # with XOR-obfuscated frames instead of the chained crypto. The E2 Pro,
+    # listed the same way, uses the chained crypto on hardware.
     ProtocolCandidate("ninebot_f2_e2", "5A A5", "xor_obfuscation", (), "to_be_verified"),
     # GT1, GT2, P65 and P100S: same chained crypto, but two motors and an
     # unknown register layout.

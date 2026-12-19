@@ -19,6 +19,9 @@ from custom_components.ninebot_e_scooters.protocols.ninebot.packet import (
     CMD_PING,
     CMD_READ,
     CMD_READ_ACK,
+    CMD_WRITE,
+    CMD_WRITE_ACK,
+    CMD_WRITE_NO_REPLY,
     ENCRYPTED_FRAME_OVERHEAD,
     DeviceId,
     FrameOffset,
@@ -86,6 +89,7 @@ class SimulatedScooter:
         challenge: bytes = bytes(range(16)),
         pings_until_button_press: int = 0,
         stored_password: bytes | None = None,
+        applies_writes: bool = True,
     ) -> None:
         self.serial = serial
         self.requests: list[NinebotPacket] = []
@@ -100,6 +104,8 @@ class SimulatedScooter:
         self._pings_until_button_press = pings_until_button_press
         self._paired = False
         self._logged_in = False
+        # A scooter that ignores writes still acknowledges them.
+        self._applies_writes = applies_writes
 
     def commands(self) -> list[int]:
         """Opcodes of every request received so far."""
@@ -156,7 +162,20 @@ class SimulatedScooter:
                 return None  # A real scooter stays silent on registers it lacks.
             return NinebotPacket(request.target, self._host_id, self._read_reply_command,
                                  request.index, data)
+        if request.command in (CMD_WRITE, CMD_WRITE_NO_REPLY):
+            board = self._boards.get(request.target)
+            if board is None:
+                return None
+            if self._applies_writes:
+                board.store(request.index, request.data)
+            if request.command == CMD_WRITE_NO_REPLY:
+                return None
+            return NinebotPacket(request.target, self._host_id, CMD_WRITE_ACK, request.index, b"\x00")
         return None
+
+    def store(self, board: int, index: int, block: bytes) -> None:
+        """Change the scooter's state behind the integration's back, as riding would."""
+        self._boards[board].store(index, block)
 
     def _dashboard_reply(self, command: int, status: int, data: bytes = b"") -> NinebotPacket:
         return NinebotPacket(self._handshake_board, self._host_id, command, status, data)

@@ -113,6 +113,12 @@ def test_attempt_pairing_reports_ble129_and_dismisses_the_notice_on_success():
     assert ns["persistent_notification"].dismissed == ["ninebot_e_scooters_pair_flow-1"]
 
 
+def test_attempt_pairing_shows_no_notice_when_the_link_fails_before_the_button_is_needed():
+    ns, _client, _connect, _classic = _orchestration_namespace(classic_ok=False)
+    asyncio.run(ns["async_attempt_pairing"](object(), object(), "Scooter", "flow-5"))
+    assert ns["persistent_notification"].created == []
+
+
 def test_attempt_pairing_reports_no_protocol_when_the_classic_handshake_fails():
     ns, client, _connect, classic_calls = _orchestration_namespace(classic_ok=False)
     outcome = asyncio.run(ns["async_attempt_pairing"](object(), object(), "Scooter", "flow-2"))

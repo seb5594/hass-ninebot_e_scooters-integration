@@ -1,0 +1,38 @@
+# Ninebot E-Scooters (Home Assistant integration)
+
+> Local Bluetooth integration for Ninebot/Segway and Xiaomi e-scooters: encrypted 5A A5
+> (chained AES) and 55 AA protocols, read-only word registers for Ninebot families, verified
+> controls for the Xiaomi 1S. No cloud. Python, tested with Home Assistant doubles and an
+> encrypted scooter simulator.
+
+Code lives in `custom_components/ninebot_e_scooters/`; tests in `.github/tests/`. Start with
+AGENTS.md for commands, test fixtures, conventions and the checklist for adding a model.
+
+## Guides
+
+- [AGENTS.md](AGENTS.md): setup, checks, test architecture, conventions, adding a model, hardware safety
+- [README.md](README.md): supported models, installation, behaviour (also in de, pt-BR, it under docs/)
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): checks and how to reuse or add a model adapter
+- [docs/TESTING.md](docs/TESTING.md): what the suites prove and the hardware acceptance steps
+
+## Protocol
+
+- [docs/NINEBOT_ES_PROTOCOL.md](docs/NINEBOT_ES_PROTOCOL.md): frame layout, checksum, device IDs, commands, ES register tables, errata
+- [docs/PROTOCOL_SOURCES.md](docs/PROTOCOL_SOURCES.md): which public source each register and family rests on
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): coordinator mixins, sessions, polling, pairing
+- [docs/E2_PRO_RESEARCH.md](docs/E2_PRO_RESEARCH.md): reverse engineering of the E2 Pro on hardware, a template for new models
+
+## Code entry points
+
+- [models/profiles.py](custom_components/ninebot_e_scooters/models/profiles.py): model profiles and recognition
+- [models/transports.py](custom_components/ninebot_e_scooters/models/transports.py): per-family transport (UART, host, handshake board, register map)
+- [protocols/ninebot/registers.py](custom_components/ninebot_e_scooters/protocols/ninebot/registers.py): register maps per generation
+- [protocols/ninebot/crypto.py](custom_components/ninebot_e_scooters/protocols/ninebot/crypto.py): chained crypto
+- [sensor.py](custom_components/ninebot_e_scooters/sensor.py): sensors and the fields each one needs
+- [.github/tests/scooter_simulator.py](.github/tests/scooter_simulator.py): simulated encrypted scooter
+
+## Optional
+
+- [docs/tools/ble_register_probe.py](docs/tools/ble_register_probe.py): handshake and register dump over the HCI user channel, for new hardware
+- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md): how owners check a model and report it
+- [CHANGELOG.md](CHANGELOG.md): release history

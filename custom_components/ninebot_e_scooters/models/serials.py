@@ -25,6 +25,7 @@ FAMILY_E = "Ninebot E series"
 FAMILY_MAX = "Ninebot Max"
 FAMILY_F = "Ninebot F series"
 FAMILY_MAX_G2 = "Ninebot Max G2"
+FAMILY_E2 = "Ninebot E2 series"
 
 
 def _variants(family: str, models_by_letter: dict[str, str]) -> dict[str, tuple[str, str]]:
@@ -58,6 +59,9 @@ SERIAL_VARIANTS: dict[str, dict[str, tuple[str, str]]] = {
         "E": "F40", "V": "F40", "F": "F40E", "G": "F40D", "R": "F40A",
         "H": "F60", "M": "F60A",
     }),
+    # Read from an E2 Pro built in 2025. E2 and E2 Plus letters are unknown, and
+    # the product is not claimed for the family until they are.
+    "N2A": _variants(FAMILY_E2, {"D": "E2 Pro"}),
     # Y and T are sold as both G2E and G2D, so they name the family only.
     "01G": _variants(FAMILY_MAX_G2, {"X": "Max G2", "U": "Max G2", "Z": "Max G2D"}),
 }

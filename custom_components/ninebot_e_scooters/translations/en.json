@@ -276,6 +276,10 @@
     "scooter_feedback": {
       "title": "Does your {model} work?",
       "description": "Your {model} has delivered readings for a few days, but this model has not been verified on real hardware yet. Please [tell me in two minutes]({report_url}) how it works for you; \"everything works\" is just as useful as a problem report. You can dismiss this notice."
+    },
+    "bluez_link_security": {
+      "title": "{name} cannot stay connected through this Bluetooth adapter",
+      "description": "{name} also presents itself as a Bluetooth keyboard (HID). The Bluetooth stack of this host (BlueZ) asks it to pair as soon as it sees that, the scooter refuses, and the connection drops before any value is read.\n\nUse one of these:\n- Connect the scooter through an ESPHome Bluetooth proxy with `active: true` and place it closer to the scooter than this adapter.\n- On the host, set `LEAutoSecurity=false` in the `[General]` section of `/etc/bluetooth/input.conf` and restart the Bluetooth service.\n\nThis notice disappears after the first successful reading."
     }
   }
 }

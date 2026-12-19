@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..protocols.constants import AUTH_SERVICE_UUID
+from ..models.profiles import identify_model
 from ..models.serials import NINEBOT_SERIAL
 
 SCOOTER_NAME_PREFIXES = ("miscooter", "ninebot", "nbscooter", "segway")
@@ -59,5 +60,5 @@ def _has_scooter_name(name: object) -> bool:
 
 
 def needs_explicit_model(name: str) -> bool:
-    """A Ninebot Bluetooth name does not select its controller register map."""
-    return not name.casefold().startswith("miscooter")
+    """A Ninebot Bluetooth name does not select its controller register map, unless it names the model."""
+    return not name.casefold().startswith("miscooter") and identify_model(None, name).model is None

@@ -1,0 +1,216 @@
+# Ninebot E-Scooters
+
+[🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md) · [🇧🇷 Português](README.pt-BR.md) · [🇮🇹 Italiano](README.it.md)
+
+> [!IMPORTANT]
+> **Até agora só 1 de 11 grupos de modelos foi verificado em hardware real.** Você tem outro?
+> Então [conte em dois minutos se ele funciona](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml).
+> É um formulário curto, e um relato de que tudo funciona ajuda tanto quanto um relato de bug.
+
+Integração local do Home Assistant para patinetes elétricos Ninebot/Segway e modelos Xiaomi
+compatíveis. Não precisa de conta na nuvem.
+
+O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Os outros perfis são
+experimentais e precisam de retorno de quem tem o hardware. A integração mantém aberta uma
+sessão Bluetooth que funciona e reutiliza as chaves salvas.
+
+## Modelos e firmware
+
+| Modelo / família | Protocolo / firmware | Recursos | Status |
+| --- | --- | --- | --- |
+| Xiaomi 1S | 5A A5, BLE129 / DRV1.28 | Telemetria e controles protegidos | Dispositivo de referência |
+| Xiaomi Pro 2 / Essential | 5A A5, BLE129 | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20Mi%20Electric%20Scooter%20Pro%202) |
+| Xiaomi M365, display de quatro pontos | 55 AA sem criptografia | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20M365%20%28four-dot%20display%29) |
+| Xiaomi M365 Pro | 5A A5, BLE110/122 | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20M365%20Pro) |
+| Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
+| Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
+| Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
+| Ninebot E2 Pro | 5A A5, handshake no painel, registradores do ESC ([notas](E2_PRO_RESEARCH.md)) | Registradores somente leitura; com BlueZ local precisa de `LEAutoSecurity=false` ou de um proxy ESPHome ativo | Protocolo lido em hardware, teste da integração pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, endereço de PC | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
+| Ninebot Max G2 / D18 / D28 / D38 | 5A A5, serviço serial Ninebot | Registradores somente leitura | Experimental, ainda sem relato · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
+| Ninebot F3 / F3 Pro / Max G3 | 5A A5, numeração de placas VCU | Registradores VCU somente leitura | Experimental, ainda sem relato · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
+
+Essas versões de BLE vêm de implementações públicas. Elas não garantem compatibilidade com
+todas as variantes de região, painel ou firmware. Xiaomi BLE132 com 5A AB, Xiaomi 3/4 e as
+séries Ninebot F2, E2 e E2 Plus, ZT3, GT e P não são suportados. Anotações de modelos no
+catálogo de pesquisa não significam suporte.
+
+Os patinetes Ninebot informam nível de bateria, corrente, tensão, temperaturas da bateria e a
+palavra de status. Hodômetro, firmware, erros e saúde da bateria são consultados aos poucos.
+Velocidade atual (exceto no E2 Pro), baterias externas do ES e controles de escrita para
+Ninebot ainda não foram implementados. Valores ausentes ficam como desconhecidos.
+
+### Ninebot F3, F3 Pro e Max G3
+
+Esta geração numera as placas de outro jeito e guarda os valores numa unidade de controle do
+veículo (VCU). A integração lê nível de bateria, autonomia restante e hodômetro em toda
+consulta; temperatura, códigos de erro e, quando a bateria tem placa própria (F3), tensão,
+corrente, capacidade e ciclos de carga vêm aos poucos. Um patinete configurado como
+**Automático** é reconhecido pela placa que responde e aparece como "Ninebot F3 / Max G3".
+
+O patinete guarda **uma única** senha de sessão. Há dois jeitos de conectar:
+
+- **Parear com o botão liga/desliga.** O Home Assistant define a própria senha. Depois o app
+  Segway precisa ser pareado de novo, o que por sua vez substitui a senha do Home Assistant.
+  Donos relatam que esta geração muitas vezes ignora o toque no botão, então podem ser
+  necessárias várias tentativas.
+- **Usar a senha do app Segway.** Informe-a em **Configurar → Senha de pareamento**
+  (32 caracteres hexadecimais). O Home Assistant então entra como o app faz e os dois continuam
+  funcionando. A senha nunca sai do celular, então precisa ser lida de uma captura Bluetooth ou
+  de um backup do celular; [ha-ninebot](https://github.com/BobMcGlobus/ha-ninebot) e
+  [ha-segway-ninebot](https://github.com/camilo-sx/ha-segway-ninebot) publicam ferramentas para
+  isso.
+
+## Instalação
+
+Requisitos: **Home Assistant 2023.2 ou mais recente** e um adaptador Bluetooth ou um proxy
+Bluetooth ESPHome ativo. Desconecte outros apps do patinete antes da configuração. Versões
+anteriores à 2026.9 não conseguem pedir uma busca ativa avulsa nem reaproveitar o último
+anúncio visto; nesse caso a integração espera o próximo anúncio do patinete. O resto funciona
+igual.
+
+1. Instale pelo HACS ou pelo Marketplace (veja abaixo), ou manualmente pelo terminal do Home
+   Assistant (SSH ou app Terminal) com a versão desejada das
+   [releases](https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases):
+
+   ```bash
+   cd /config
+   mkdir -p custom_components/ninebot_e_scooters
+   wget -O /tmp/ninebot_e_scooters.zip \
+     https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases/download/v2026.11.11.1/ninebot_e_scooters.zip
+   unzip -o /tmp/ninebot_e_scooters.zip -d custom_components/ninebot_e_scooters
+   rm /tmp/ninebot_e_scooters.zip
+   ```
+
+   Troque `v2026.11.11.1` pela versão desejada e reinicie o Home Assistant.
+2. Vá em **Configurações → Dispositivos e serviços → Adicionar integração** e procure por
+   **Ninebot E-Scooters**. Ligue o patinete, selecione o modelo certo e marque os sensores
+   adicionais que quiser (veja abaixo).
+3. Aperte o botão liga/desliga uma vez, rapidamente, só quando o aviso de pareamento aparecer
+   no centro da tela.
+
+HACS e Marketplace: procure **Ninebot E-Scooters** no HACS (Home Assistant 2026.10 e
+anteriores) ou em **Configurações → Marketplace** (2026.11 e posteriores), ou use o botão
+**HACS · Marketplace** do README em inglês, e baixe; a release mais nova é instalada. Se a busca
+não encontrar, adicione antes, no mesmo lugar,
+`https://github.com/seb5594/hass-ninebot_e_scooters-integration` como repositório personalizado
+(categoria **Integration**). O `ninebot_e_scooters.zip` traz a integração direto na raiz do ZIP
+e serve tanto para o HACS quanto para a instalação manual.
+
+**Migrando do `xiaomi_scooter`:** o novo domínio técnico é `ninebot_e_scooters`. Não é uma
+atualização automática da entrada de configuração antiga. Faça antes um backup do Home
+Assistant, anote os IDs de entidade atuais e remova a integração antiga. Apague a pasta do
+componente antigo, instale o novo e configure o patinete de novo. O pareamento precisa ser
+confirmado outra vez. Depois confira os IDs de entidade e as automações. As duas integrações
+não podem se conectar ao mesmo patinete ao mesmo tempo. Não edite à mão os arquivos em
+`.storage`.
+
+Os patinetes são reconhecidos pelos dados do fabricante do módulo Bluetooth, então um patinete
+renomeado também é encontrado. Se nenhum dispositivo aparecer: procure de novo, ou informe o
+endereço Bluetooth e o nome Bluetooth anunciado exato. O nome faz parte da criptografia e pode
+ser diferente do nome que você deu ao dispositivo.
+
+## Conexão e valores
+
+O intervalo de consulta padrão é de dez segundos; as opções permitem de cinco a 120 segundos.
+Para um patinete parado, 20–30 segundos costuma bastar.
+
+Uma sessão que funciona fica aberta. Depois de uma interrupção, a próxima tentativa precisa de
+um novo anúncio Bluetooth. Uma sessão salva é conferida primeiro com uma leitura criptografada.
+Timeouts não substituem a chave do app. Falhas repetidas aumentam a pausa; um pareamento não
+confirmado é tentado de novo depois de no mínimo um minuto. Isso serve para reduzir reconexões
+desnecessárias. Sons de conexão disparados pelo firmware ainda podem acontecer.
+
+Nível de bateria, capacidade, tensão, corrente e potência, o hodômetro, a autonomia informada
+pelo patinete e a conexão são sempre criados. Os demais sensores vêm em grupos que começam
+desativados, porque quase não mudam com o patinete parado: dados de pilotagem (incluindo a
+estimativa de autonomia de referência), temperaturas, saúde da bateria, informações do
+dispositivo e códigos de status brutos. Marque-os na configuração ou depois em **Configurar**;
+desmarcar um grupo remove os sensores dele. O modelo e o firmware também aparecem na página do
+dispositivo.
+
+Os valores medidos trazem `last_live_telemetry` e `value_is_cached`. Depois de mais de dez
+minutos, valores antigos deixam de ser informados como disponíveis. A autonomia de referência
+do 1S é uma estimativa simples a partir da porcentagem da bateria.
+
+Trava, luz traseira, recuperação de energia, modo de pilotagem e controle de cruzeiro ficam
+restritos ao perfil confirmado do Xiaomi 1S. Os controles precisam de telemetria atual com o
+patinete parado e de confirmação por leitura. No Ninebot essas entidades de controle ficam
+indisponíveis.
+
+### Ninebot E2 Pro com BlueZ
+
+O E2 Pro também se apresenta como teclado Bluetooth (HID). O BlueZ pede pareamento assim que
+percebe isso, o patinete recusa e a conexão cai. A integração mostra um aviso de reparo quando
+isso acontece. Use uma destas opções:
+
+- um proxy Bluetooth ESPHome com `active: true`, mais perto do patinete do que o adaptador; ou
+- no host do Bluetooth, `LEAutoSecurity=false` na seção `[General]` de
+  `/etc/bluetooth/input.conf`, e depois reinicie o serviço Bluetooth.
+
+Detalhes em [E2_PRO_RESEARCH.md](E2_PRO_RESEARCH.md).
+
+## Quando a conexão trava
+
+- Desconecte outros apps Bluetooth; mantenha o patinete ligado e perto do adaptador durante o
+  pareamento.
+- Confira o nome Bluetooth exato, o modelo e o firmware.
+- Aperte o botão só depois do aviso e espere a pausa entre tentativas.
+- Não recarregue a integração várias vezes nem apague a chave salva.
+- Baixe o diagnóstico pelo menu da integração e informe modelo, BLE/DRV, adaptador/proxy e o
+  que aconteceu.
+
+Ative o log de depuração se precisar:
+
+```yaml
+logger:
+  logs:
+    custom_components.ninebot_e_scooters: debug
+```
+
+## Verificar a compatibilidade e ajudar
+
+1. Anote modelo, região e versão de BLE/DRV/BMS no app do fabricante.
+2. Escolha o perfil certo e, no começo, confira só a telemetria. Compare nível de bateria,
+   tensão, temperatura e hodômetro com o app do fabricante; use os apps um de cada vez.
+3. Teste um reinício do Home Assistant, um reinício do patinete e uma breve perda de alcance.
+4. [Crie um relato de modelo](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=model-support.yml):
+   inclua o resultado, firmware, adaptador/proxy e o diagnóstico sem dados pessoais.
+
+Um nome Bluetooth igual ou uma conexão GATT que funciona não provam compatibilidade de
+protocolo. Valores ausentes, pedidos de pareamento repetidos ou um frame diferente também são
+um retorno útil.
+
+[Procedimento de teste detalhado](COMPATIBILITY.md) ·
+[Desenvolvimento e modelos de relato](CONTRIBUTING.md) ·
+[Arquitetura](ARCHITECTURE.md) · [Guia de release](RELEASING.md) ·
+[Changelog](../CHANGELOG.md)
+
+## Agradecimentos
+
+Muito obrigado ao **ScooterHacking** pela engenharia reversa, pela
+[wiki](https://wiki.scooterhacking.org/doku.php?id=nbdocs) e pelo detalhado
+[Ninebot ES Scooter Protocol PDF](https://wiki.scooterhacking.org/lib/exe/fetch.php?media=ninebot_es_scooter_protocol_918.pdf)
+(transcrito em [NINEBOT_ES_PROTOCOL.md](NINEBOT_ES_PROTOCOL.md)). Essa documentação é a fonte
+de protocolo mais importante do projeto. A origem do código e as licenças de terceiros que se
+aplicam estão nas [notas de procedência](THIRD_PARTY.md).
+
+## Agradeça ☕
+
+Passo boa parte do meu tempo livre construindo estes projetos porque gosto de verdade de
+transformar novas ideias para o Home Assistant em algo útil e compartilhar com a comunidade.
+Muitos dos gadgets de casa inteligente que compro acabam aqui, mais cedo ou mais tarde – de
+preferência locais e sem nuvem! Por mais que eu goste, ainda há muito tempo e trabalho por trás
+de cada projeto.
+
+Se você gosta de um dos meus projetos ou ele deixa o seu dia a dia um pouco mais fácil, uma
+estrela no GitHub ⭐, um retorno ou uma bebida quente para a minha próxima noite em claro
+significariam muito para mim. Todo apoio me mantém motivado a tirar mais ideias do papel!
+
+[![PayPal](https://img.shields.io/static/v1?label=Support&message=PayPal&color=0070BA&logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/seb5594) [![Buy me a beer](https://raw.githubusercontent.com/seb5594/Home-Assistant-Apps/473dc258f963096745aac327df54950eb9b59066/.github/assets/support-beer.svg)](https://buymeacoffee.com/seb5594)
+
+## Licença
+
+O projeto é publicado sob a [Licença MIT](../LICENSE). Direitos de terceiros sobre material
+incorporado continuam valendo; veja a [decisão de licenciamento](LICENSING.md) e as
+[notas de procedência](THIRD_PARTY.md).

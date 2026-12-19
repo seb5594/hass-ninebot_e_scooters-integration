@@ -89,10 +89,13 @@ def test_verified_models_are_never_asked_and_lose_a_raised_invitation(registry):
 @pytest.mark.parametrize("readme, summary", [
     ("README.md", r"Only (\d+) of (\d+) model groups"),
     ("docs/README.de.md", r"nur (\d+) von (\d+) Modellgruppen"),
+    ("docs/README.pt-BR.md", r"só (\d+) de (\d+) grupos de modelos"),
+    ("docs/README.it.md", r"solo (\d+) di (\d+) gruppi di modelli"),
 ])
 def test_readme_count_matches_the_model_table(readme, summary):
     text = (REPO / readme).read_text()
     table_rows = re.findall(r"^\| (?!Modell|Model|---)[^|]+\|[^|]+\|[^|]+\|([^|]+)\|$", text, re.MULTILINE)
-    verified = sum(1 for status in table_rows if status.strip().startswith(("Reference device", "Referenzgerät")))
+    verified = sum(1 for status in table_rows if status.strip().startswith(
+        ("Reference device", "Referenzgerät", "Dispositivo de referência", "Dispositivo di riferimento")))
     announced = re.search(summary, text, re.IGNORECASE)
     assert announced and (int(announced[1]), int(announced[2])) == (verified, len(table_rows))

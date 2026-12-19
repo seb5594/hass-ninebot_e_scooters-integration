@@ -1,0 +1,285 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Selecione seu patinete Ninebot/Xiaomi",
+        "description": "O Home Assistant procura patinetes Ninebot e Xiaomi próximos usando a sua pilha Bluetooth integrada.",
+        "data": {
+          "address": "Patinete",
+          "model": "Modelo do patinete (automático se desconhecido)",
+          "sensor_groups": "Sensores adicionais"
+        },
+        "data_description": {
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções."
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Patinete Ninebot/Xiaomi encontrado",
+        "description": "Adicionar {name} ao Home Assistant? O modelo exato é detectado após a primeira sessão BLE bem-sucedida. Depois da configuração, [conte em dois minutos]({report_url}) se o seu patinete funciona. Isso decide quais modelos são marcados como verificados.",
+        "data": {
+          "model": "Modelo do patinete (automático se desconhecido)",
+          "sensor_groups": "Sensores adicionais"
+        },
+        "data_description": {
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar patinete Ninebot/Xiaomi",
+        "description": "Selecione o dispositivo Bluetooth a usar.",
+        "data": {
+          "address": "Patinete"
+        }
+      },
+      "init": {
+        "title": "Opções do patinete Ninebot/Xiaomi",
+        "description": "Escolha o intervalo de consulta e o perfil de modelo do patinete. A detecção automática precisa de um número de série completo conhecido. Os controles ficam desativados em variantes não verificadas.",
+        "data": {
+          "poll_interval": "Intervalo de consulta",
+          "model": "Modelo do patinete"
+        }
+      },
+      "retry_scan": {
+        "title": "Procurar novamente o patinete Ninebot/Xiaomi",
+        "description": "Nenhum patinete compatível está anunciando no momento. Envie o formulário vazio para procurar de novo. Só se a busca continuar sem sucesso, informe o endereço BLE exato e o nome anunciado. Erro do scanner: {scan_error}",
+        "data": {
+          "manual_address": "Endereço Bluetooth (opcional)",
+          "manual_name": "Nome Bluetooth exato (opcional)",
+          "model": "Modelo do patinete (automático se desconhecido)",
+          "sensor_groups": "Sensores adicionais"
+        },
+        "data_description": {
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções."
+        }
+      }
+    },
+    "progress": {
+      "pairing": "Aguardando a confirmação pelo botão liga/desliga do patinete. Um aviso com os passos exatos abre automaticamente; isso pode levar até um minuto."
+    },
+    "error": {
+      "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete.",
+      "invalid_address": "Endereço Bluetooth inválido",
+      "name_required": "Informe o nome Bluetooth anunciado exato",
+      "no_devices_found": "Nenhum patinete encontrado. Procure novamente.",
+      "model_required": "Selecione o modelo ou a série Ninebot antes de adicionar este dispositivo."
+    },
+    "abort": {
+      "no_devices_found": "Nenhum patinete Ninebot/Xiaomi compatível foi encontrado por perto.",
+      "already_configured": "Este patinete já está configurado.",
+      "not_supported": "O dispositivo Bluetooth encontrado não é um patinete Ninebot/Xiaomi compatível.",
+      "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_percent": {
+        "name": "Bateria"
+      },
+      "speed": {
+        "name": "Velocidade"
+      },
+      "average_speed": {
+        "name": "Velocidade média"
+      },
+      "odometer": {
+        "name": "Hodômetro"
+      },
+      "trip_distance": {
+        "name": "Distância da viagem"
+      },
+      "remaining_range": {
+        "name": "Autonomia restante informada pelo patinete"
+      },
+      "battery_voltage": {
+        "name": "Tensão da bateria"
+      },
+      "battery_current": {
+        "name": "Corrente da bateria"
+      },
+      "battery_power": {
+        "name": "Potência da bateria"
+      },
+      "battery_capacity": {
+        "name": "Capacidade da bateria"
+      },
+      "battery_temperature_1": {
+        "name": "Temperatura da bateria 1"
+      },
+      "battery_temperature_2": {
+        "name": "Temperatura da bateria 2"
+      },
+      "frame_temperature": {
+        "name": "Temperatura do quadro"
+      },
+      "uptime": {
+        "name": "Tempo ligado"
+      },
+      "total_runtime": {
+        "name": "Tempo total ligado"
+      },
+      "total_ridetime": {
+        "name": "Tempo total de pilotagem"
+      },
+      "cell_min_voltage": {
+        "name": "Tensão mínima de célula"
+      },
+      "cell_max_voltage": {
+        "name": "Tensão máxima de célula"
+      },
+      "cell_voltage_delta": {
+        "name": "Diferença de tensão entre células"
+      },
+      "firmware_version": {
+        "name": "Versão do firmware"
+      },
+      "bms_version": {
+        "name": "Versão do BMS"
+      },
+      "serial": {
+        "name": "Número de série"
+      },
+      "battery_manufacture_date": {
+        "name": "Data de fabricação da bateria"
+      },
+      "work_mode": {
+        "name": "Modo de condução",
+        "state": {
+          "drive": "Drive",
+          "eco": "Eco",
+          "sport": "Sport"
+        }
+      },
+      "error_flags": {
+        "name": "Flags de erro"
+      },
+      "warning_flags": {
+        "name": "Flags de aviso"
+      },
+      "status_flags": {
+        "name": "Flags de status"
+      },
+      "cell_1": {
+        "name": "Célula 1"
+      },
+      "cell_2": {
+        "name": "Célula 2"
+      },
+      "cell_3": {
+        "name": "Célula 3"
+      },
+      "cell_4": {
+        "name": "Célula 4"
+      },
+      "cell_5": {
+        "name": "Célula 5"
+      },
+      "cell_6": {
+        "name": "Célula 6"
+      },
+      "cell_7": {
+        "name": "Célula 7"
+      },
+      "cell_8": {
+        "name": "Célula 8"
+      },
+      "cell_9": {
+        "name": "Célula 9"
+      },
+      "cell_10": {
+        "name": "Célula 10"
+      },
+      "ble_version": {
+        "name": "Versão do BLE"
+      },
+      "bms_status_flags": {
+        "name": "Flags de status do BMS"
+      },
+      "battery_charge_cycles": {
+        "name": "Ciclos de carga"
+      },
+      "battery_charge_count": {
+        "name": "Número de cargas"
+      },
+      "battery_designed_capacity": {
+        "name": "Capacidade de projeto"
+      },
+      "battery_health_percent": {
+        "name": "Saúde da bateria"
+      },
+      "reference_range": {
+        "name": "Autonomia de referência do fabricante (estimativa)"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Conexão"
+      },
+      "charging": {
+        "name": "Carregando"
+      }
+    },
+    "switch": {
+      "tail_light": {
+        "name": "Luz traseira"
+      },
+      "cruise_control": {
+        "name": "Controle de cruzeiro"
+      }
+    },
+    "lock": {
+      "scooter_lock": {
+        "name": "Trava do patinete"
+      }
+    },
+    "select": {
+      "kers_level": {
+        "name": "Nível do KERS"
+      },
+      "ride_mode": {
+        "name": "Modo de pilotagem"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do patinete Ninebot/Xiaomi",
+        "description": "Escolha o intervalo de consulta, o rótulo do modelo do patinete e os sensores adicionais. As configurações não foram verificadas em todas as variantes.",
+        "data": {
+          "poll_interval": "Intervalo de consulta",
+          "model": "Modelo do patinete",
+          "sensor_groups": "Sensores adicionais",
+          "pairing_password": "Senha de pareamento do app do fabricante (opcional)"
+        },
+        "data_description": {
+          "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os sensores de um grupo desmarcado são removidos ao salvar.",
+          "pairing_password": "Só para um Ninebot F3 ou Max G3 já pareado com o app Segway: o patinete guarda uma única senha. Com a mesma senha que o app usa (32 caracteres hexadecimais), o Home Assistant entra sem desparear o app. Se ficar vazio, o Home Assistant pareia sozinho com um toque no botão liga/desliga, e depois o app precisa ser pareado de novo."
+        }
+      }
+    },
+    "error": {
+      "invalid_pairing_password": "A senha tem exatamente 32 caracteres hexadecimais (16 bytes)."
+    }
+  },
+  "selector": {
+    "sensor_groups": {
+      "options": {
+        "riding": "Pilotagem: velocidade, distância da viagem, modo de condução, tempo ligado, tempo total ligado/de pilotagem, estimativa de autonomia de referência",
+        "temperatures": "Temperaturas: bateria e quadro",
+        "battery_health": "Saúde da bateria: saúde, ciclos de carga, número de cargas, capacidade de projeto, tensões das células",
+        "device_info": "Informações do dispositivo: firmware, versões do BMS e do BLE, data da bateria, número de série",
+        "status_codes": "Códigos de status: registradores brutos de erro, aviso e status para relatórios de bug"
+      }
+    }
+  },
+  "issues": {
+    "scooter_feedback": {
+      "title": "Seu {model} funciona?",
+      "description": "Seu {model} vem enviando leituras há alguns dias, mas este modelo ainda não foi verificado em hardware real. [Conte em dois minutos]({report_url}) como ele funciona para você; \"tudo funciona\" é tão útil quanto um relato de problema. Você pode dispensar este aviso."
+    },
+    "bluez_link_security": {
+      "title": "{name} não consegue ficar conectado por este adaptador Bluetooth",
+      "description": "{name} também se apresenta como um teclado Bluetooth (HID). A pilha Bluetooth deste host (BlueZ) pede o pareamento assim que percebe isso, o patinete recusa e a conexão cai antes de qualquer leitura.\n\nUse uma destas opções:\n- Conecte o patinete por um proxy Bluetooth do ESPHome com `active: true` e deixe-o mais perto do patinete do que este adaptador.\n- No host, defina `LEAutoSecurity=false` na seção `[General]` de `/etc/bluetooth/input.conf` e reinicie o serviço Bluetooth.\n\nEste aviso desaparece após a primeira leitura bem-sucedida."
+    }
+  }
+}

@@ -144,13 +144,18 @@ const document = {
     close(){this.open=false;this.on_close?.();}
   };}
 };
-vm.runInNewContext(process.argv[1], {document, setInterval() {}, Promise});
+const timers = [];
+vm.runInNewContext(process.argv[1], {document, setInterval() {}, Promise,
+  setTimeout(callback) { timers.push(callback); return timers.length; }, clearTimeout() {}});
+const elapse = () => { while (timers.length) timers.shift()(); };
 const id="ninebot_e_scooters_pair_test";
 handler({type:"current", notifications:{[id]:{title:"Xiaomi Scooter – Pairing jetzt bestätigen"}}});
+elapse();
 assert.equal(opened,1);
 handler({type:"updated", notifications:{[id]:{title:"Xiaomi Scooter – Pairing nicht abgeschlossen"}}});
 assert.equal(currentDialog.open,false);
 handler({type:"updated", notifications:{[id]:{title:"Xiaomi Scooter – Gespeicherten Schlüssel bestätigen"}}});
+elapse();
 assert.equal(opened,2);
 handler({type:"removed", notifications:{[id]:{}}});
 assert.equal(currentDialog.open,false);

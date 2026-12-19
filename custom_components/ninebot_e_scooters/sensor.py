@@ -344,8 +344,44 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
 )
 
 
+# The ScooterData fields a sensor is computed from, where they differ from its key.
+SENSOR_FIELDS: dict[str, tuple[str, ...]] = {
+    "battery_capacity": ("battery_capacity_ah",),
+    "battery_voltage": ("battery_voltage_v",),
+    "battery_current": ("battery_current_a",),
+    "battery_power": ("battery_voltage_v", "battery_current_a"),
+    "odometer": ("odometer_km",),
+    "remaining_range": ("distance_left_km",),
+    "reference_range": ("battery_percent",),
+    "speed": ("speed_kmh",),
+    "average_speed": ("speed_average_kmh",),
+    "trip_distance": ("trip_distance_m",),
+    "uptime": ("uptime_s",),
+    "total_runtime": ("total_runtime_s",),
+    "total_ridetime": ("total_ridetime_s",),
+    "battery_temperature_1": ("battery_temperature_1_c",),
+    "battery_temperature_2": ("battery_temperature_2_c",),
+    "frame_temperature": ("frame_temperature_c",),
+    "battery_designed_capacity": ("battery_designed_capacity_ah",),
+    "cell_min_voltage": ("battery_cell_voltages",),
+    "cell_max_voltage": ("battery_cell_voltages",),
+    "cell_voltage_delta": ("battery_cell_voltages",),
+    **{f"cell_{index}": ("battery_cell_voltages",) for index in range(1, BATTERY_CELL_COUNT + 1)},
+}
+
+
+def sensor_fields(key: str) -> tuple[str, ...]:
+    """The ScooterData fields the sensor with this key reads."""
+    return SENSOR_FIELDS.get(key, (key,))
+
+
 def _is_switched_on(description: ScooterSensorDescription, groups: frozenset[str]) -> bool:
     return description.sensor_group is None or description.sensor_group in groups
+
+
+def _is_provided(description: ScooterSensorDescription, provided: frozenset[str] | None) -> bool:
+    """Whether the scooter's register map can fill the sensor; unknown maps keep it."""
+    return provided is None or provided.issuperset(sensor_fields(description.key))
 
 
 async def async_setup_entry(
@@ -353,20 +389,26 @@ async def async_setup_entry(
     entry,
     async_add_entities,
 ) -> None:
-    """Set up the always-on sensors and the optional groups the user switched on."""
+    """Set up the always-on sensors and the optional groups the user switched on.
+
+    A sensor the scooter's register map cannot fill is neither created nor
+    kept in the registry, so a scooter without a battery board shows no
+    battery current or cell voltages that would stay unknown forever.
+    """
     coordinator: ScooterCoordinator = entry.runtime_data
     groups = selected_sensor_groups(entry.options)
-    switched_off_keys = [
-        description.key for description in SENSORS if not _is_switched_on(description, groups)
+    provided = coordinator.provided_fields
+    wanted = [
+        description for description in SENSORS
+        if _is_switched_on(description, groups) and _is_provided(description, provided)
     ]
+    wanted_keys = {description.key for description in wanted}
     async_remove_entities(
-        hass, Platform.SENSOR, coordinator.address, (*OBSOLETE_SENSOR_KEYS, *switched_off_keys)
+        hass, Platform.SENSOR, coordinator.address,
+        (*OBSOLETE_SENSOR_KEYS,
+         *(description.key for description in SENSORS if description.key not in wanted_keys)),
     )
-    async_add_entities(
-        ScooterSensor(coordinator, description)
-        for description in SENSORS
-        if _is_switched_on(description, groups)
-    )
+    async_add_entities(ScooterSensor(coordinator, description) for description in wanted)
 
 
 class ScooterSensor(ScooterEntity, SensorEntity):

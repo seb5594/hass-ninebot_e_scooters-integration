@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.const import Platform
 from homeassistant.helpers.entity import EntityCategory
 from .const import RIDE_MODE_LABELS_1S
 from .coordinator import ScooterCoordinator
-from .entity import ScooterEntity
+from .entity import ScooterEntity, async_setup_controls
 
 KERS_LABELS = {0: "Schwach", 1: "Mittel", 2: "Stark"}
 KERS_VALUES = {label: number for number, label in KERS_LABELS.items()}
@@ -14,7 +15,9 @@ RIDE_MODE_VALUES_1S = {label: number for number, label in RIDE_MODE_LABELS_1S.it
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
-    async_add_entities([ScooterKersSelect(entry.runtime_data), ScooterRideModeSelect(entry.runtime_data)])
+    async_setup_controls(hass, entry.runtime_data, Platform.SELECT,
+                         [ScooterKersSelect(entry.runtime_data), ScooterRideModeSelect(entry.runtime_data)],
+                         async_add_entities)
 
 
 class ScooterKersSelect(ScooterEntity, SelectEntity):

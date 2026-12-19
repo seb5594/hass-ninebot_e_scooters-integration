@@ -276,6 +276,10 @@
     "scooter_feedback": {
       "title": "Funktioniert dein {model}?",
       "description": "Dein {model} liefert seit einigen Tagen Werte, dieses Modell ist aber noch nicht auf echter Hardware geprüft. Bitte [melde in zwei Minuten]({report_url}), wie es bei dir läuft; „alles funktioniert“ hilft genauso wie ein Fehlerbericht. Du kannst diesen Hinweis ausblenden."
+    },
+    "bluez_link_security": {
+      "title": "{name} bleibt über diesen Bluetooth-Adapter nicht verbunden",
+      "description": "{name} meldet sich zusätzlich als Bluetooth-Tastatur (HID). Der Bluetooth-Stack dieses Hosts (BlueZ) verlangt deshalb sofort ein Pairing, der Scooter lehnt es ab, und die Verbindung bricht ab, bevor ein Wert gelesen ist.\n\nEine der beiden Lösungen:\n- Den Scooter über einen ESPHome-Bluetooth-Proxy mit `active: true` verbinden, der näher am Scooter steht als dieser Adapter.\n- Auf dem Host im Abschnitt `[General]` von `/etc/bluetooth/input.conf` `LEAutoSecurity=false` setzen und den Bluetooth-Dienst neu starten.\n\nDieser Hinweis verschwindet nach dem ersten erfolgreichen Auslesen."
     }
   }
 }

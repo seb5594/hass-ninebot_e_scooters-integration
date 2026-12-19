@@ -179,8 +179,10 @@ async def async_attempt_pairing(hass: HomeAssistant, ble_device: Any, device_nam
     except (BleakError, *TIMEOUT_ERRORS) as err:
         return PairingOutcome(None, None, f"{type(err).__name__}: {err}")
 
+    # The notice opens only once the scooter asks for the button (see
+    # _async_attempt_classic_pairing): shown here, a connection that drops at
+    # once would make the power-button dialog flash and vanish.
     try:
-        _async_show_pairing_notice(hass, notification_id)
         try:
             await _async_attempt_classic_pairing(client, device_name, app_key, hass, notification_id)
             return PairingOutcome("ble129", app_key, None)

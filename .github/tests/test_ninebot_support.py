@@ -120,8 +120,10 @@ def test_ninebot_tables_are_ordered_and_never_read_controller_password():
         assert optional == sorted(optional)
     every_register = [spec for register_map in REGISTER_MAPS
                       for spec in (*register_map.core, *register_map.optional)]
-    # One lookup table decodes both generations, so no address may repeat.
-    assert len(REGISTER_BY_ADDRESS) == len(every_register)
+    # One lookup table decodes every map: an address shared by two maps must
+    # be the same register.
+    for spec in every_register:
+        assert REGISTER_BY_ADDRESS[(spec.target, spec.index)] == spec, hex(spec.index)
     assert all(spec.target != DeviceId.ESC or not (spec.index <= 0x17 < spec.index + spec.words)
                for spec in every_register)
 

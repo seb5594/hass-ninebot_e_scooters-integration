@@ -20,7 +20,7 @@
 </p>
 <!-- header:end -->
 
-[🇬🇧 English](README.md) · [🇩🇪 Deutsch](docs/README.de.md)
+[🇬🇧 English](README.md) · [🇩🇪 Deutsch](docs/README.de.md) · [🇧🇷 Português](docs/README.pt-BR.md) · [🇮🇹 Italiano](docs/README.it.md)
 
 > [!IMPORTANT]
 > **Only 1 of 11 model groups has been verified on real hardware so far.** Do you own another
@@ -45,7 +45,7 @@ alive and reuses stored keys.
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Read-only word registers | Experimental · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
 | Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Read-only word registers | Experimental · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
 | Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Read-only word registers | Experimental · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
-| Ninebot E2 Pro | 5A A5, BLE209/213 | Read-only word registers | Experimental, no report yet · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot E2 Pro | 5A A5, dashboard handshake, ESC registers ([notes](docs/E2_PRO_RESEARCH.md)) | Read-only word registers; local BlueZ needs `LEAutoSecurity=false` or an active ESPHome proxy | Protocol read on hardware, integration test pending · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
 | Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, PC address | Read-only word registers | Experimental · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
 | Ninebot Max G2 / D18 / D28 / D38 | 5A A5, Ninebot serial service | Read-only word registers | Experimental, no report yet · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
 | Ninebot F3 / F3 Pro / Max G3 | 5A A5, VCU board numbering | Read-only VCU registers | Experimental, no report yet · [report](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
@@ -55,8 +55,8 @@ every region, dashboard or firmware variant. Xiaomi BLE132 with 5A AB, Xiaomi 3/
 F2, E2 and E2 Plus, ZT3, GT and P series are not supported. Model notes in the research catalog do not mean support.
 
 Ninebot scooters report battery level, current, voltage, battery temperatures and the status
-word. Odometer, firmware, errors and battery health are queried step by step. Current speed,
-external ES batteries and write control for Ninebot are not implemented yet. Missing values stay
+word. Odometer, firmware, errors and battery health are queried step by step. Current speed (except
+on the E2 Pro), external ES batteries and write control for Ninebot are not implemented yet. Missing values stay
 unknown.
 
 ### Ninebot F3, F3 Pro and Max G3
@@ -149,6 +149,18 @@ the battery percentage.
 Lock, tail light, recuperation, ride mode and cruise control stay limited to the confirmed
 Xiaomi 1S profile. Controls need current standstill telemetry and confirmed read-back. For
 Ninebot these control entities stay unavailable.
+
+### Ninebot E2 Pro with BlueZ
+
+The E2 Pro also presents itself as a Bluetooth keyboard (HID). BlueZ asks it to pair as soon as
+it sees that, the scooter refuses and the connection drops. The integration then shows a repair
+notice. Use one of these:
+
+- an ESPHome Bluetooth proxy with `active: true`, closer to the scooter than the adapter; or
+- on the Bluetooth host, `LEAutoSecurity=false` in the `[General]` section of
+  `/etc/bluetooth/input.conf`, then restart the Bluetooth service.
+
+Details in [E2_PRO_RESEARCH.md](docs/E2_PRO_RESEARCH.md).
 
 ## When the connection hangs
 

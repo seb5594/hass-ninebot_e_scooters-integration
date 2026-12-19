@@ -20,6 +20,7 @@ from custom_components.ninebot_e_scooters.models.profiles import (
     M365_LEGACY,
     M365_PRO_CRYPTO,
     NINEBOT_E,
+    NINEBOT_E2_PRO,
     NINEBOT_ES,
     NINEBOT_F,
     NINEBOT_MAX,
@@ -223,6 +224,7 @@ def test_serial_prefixes_belong_to_exactly_one_xiaomi_model():
 FAMILY_PROTOCOLS = {
     "Ninebot ES": NINEBOT_ES, "Ninebot E series": NINEBOT_E, "Ninebot Max": NINEBOT_MAX,
     "Ninebot F series": NINEBOT_F, "Ninebot Max G2": NINEBOT_MAX_G2,
+    "Ninebot E2 series": NINEBOT_E2_PRO,
 }
 
 
@@ -272,9 +274,9 @@ def test_models_the_vendor_app_reaches_without_the_chained_crypto_are_not_offere
     assert model not in CONFIGURABLE_MODELS
 
 
-def test_e2_pro_is_read_with_the_e_series_registers():
+def test_e2_pro_has_its_own_read_only_family():
     profile = PROFILES_BY_NAME["Ninebot E2 Pro"]
-    assert profile.protocol == NINEBOT_E and not profile.writable_settings
+    assert profile.protocol == NINEBOT_E2_PRO and not profile.writable_settings
     assert "Ninebot E2 Pro" in CONFIGURABLE_MODELS
 
 

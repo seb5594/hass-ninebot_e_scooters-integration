@@ -26,6 +26,7 @@ from ..protocols.ninebot.packet import (
 )
 from ..protocols.xiaomi import ScooterData, ScooterMessage, apply_message
 from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet
+from ..helpers.link_security import clear_link_security_issue
 from ..helpers.storage import restore, snapshot
 from .errors import ScooterConnectionError
 from .constants import EXTRA_READ_REGISTERS, GATT_RETRY_COOLDOWN, STATIC_EXTRA_NAMES
@@ -242,6 +243,8 @@ class TelemetryMixin:
         self._last_telemetry_at = datetime.now(UTC)
         self._saved_snapshot = snapshot(self.address, data, self._last_telemetry_at)
         self._feedback_invitation.note_live_reading(self.display_model, self.has_hardware_tested_profile)
+        if getattr(self.transport_profile, "refuses_link_security", False):
+            clear_link_security_issue(self.hass, self.entry.entry_id)
         now = time.monotonic()
         if now - self._last_saved_at >= 60 or (
             self.data is not None

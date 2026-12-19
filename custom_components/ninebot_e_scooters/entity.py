@@ -28,6 +28,27 @@ def async_remove_entities(
             registry.async_remove(entity_id)
 
 
+def async_setup_controls(
+    hass: HomeAssistant,
+    coordinator: ScooterCoordinator,
+    platform: str,
+    entities: list,
+    async_add_entities,
+) -> None:
+    """Add write controls only for scooters whose protocol can carry them.
+
+    Families read through a word-register map are read-only, so their
+    controls would stay unavailable forever; they are dropped instead.
+    """
+    if coordinator.provided_fields is None:
+        async_add_entities(entities)
+        return
+    registry = entity_registry.async_get(hass)
+    for entity in entities:
+        if (entity_id := registry.async_get_entity_id(platform, DOMAIN, entity.unique_id)) is not None:
+            registry.async_remove(entity_id)
+
+
 class ScooterEntity(EntityNameFallback, CoordinatorEntity[ScooterCoordinator]):
     """Base class for scooter entities."""
 

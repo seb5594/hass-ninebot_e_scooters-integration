@@ -144,6 +144,12 @@ class DeviceMixin:
         profile = effective_profile(self.model, self._model_identification)
         return transport_for_family(profile.protocol) if profile is not None else None
 
+    @property
+    def provided_fields(self) -> frozenset[str] | None:
+        """Fields the selected register map can fill; None when it is not known in advance."""
+        registers = getattr(self.transport_profile, "registers", None)
+        return None if registers is None else registers.provided_fields
+
     def _sync_model_to_registry(self) -> None:
         """Update the HA device label only after a successful telemetry refresh."""
         if getattr(self, "_auto_model_pending", False) and self.detected_model:

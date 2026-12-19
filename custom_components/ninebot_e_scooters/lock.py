@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from homeassistant.components.lock import LockEntity
+from homeassistant.const import Platform
 from .coordinator import ScooterCoordinator
-from .entity import ScooterEntity
+from .entity import ScooterEntity, async_setup_controls
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
-    async_add_entities([ScooterLock(entry.runtime_data)])
+    async_setup_controls(hass, entry.runtime_data, Platform.LOCK,
+                         [ScooterLock(entry.runtime_data)], async_add_entities)
 
 
 class ScooterLock(ScooterEntity, LockEntity):

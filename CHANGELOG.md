@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+- **Ninebot E2 Pro support, read-only, tested on hardware.** The E2 Pro advertises as
+  `E2 Pro` plus four digits and is now recognised by that name or by its `N2AD` serial. It
+  uses the chained crypto with the handshake on the dashboard (0x21) and reads battery,
+  voltage, speed, status, odometer, range, run and ride time, frame temperature, firmware
+  and error registers from the ESC. It has no separate battery board. Reverse-engineering
+  notes are in [docs/E2_PRO_RESEARCH.md](docs/E2_PRO_RESEARCH.md).
+- **Only the entities a scooter can fill.** Sensors are created only when the scooter's
+  register map can read their value, so an E2 Pro no longer shows battery current, cell
+  voltages, battery health or a charging sensor that would stay unknown forever. Ninebot
+  families, which are read-only, no longer get lock, switch and select entities that could
+  never become available. Registry entries an earlier release created for them are removed.
+- The E2 Pro also reads its average speed (0x65), trip distance (0xB9) and trip power-on
+  time (0xBA) from the ESC.
+- **Delete a scooter from its device page.** The device page now offers Delete next to
+  Disable; deleting the scooter removes its config entry as well.
+- **The power-button dialog no longer flashes.** Setup used to raise the pairing notice
+  before the scooter asked for the button, and took it away as soon as a connection
+  dropped, so the dialog opened and closed at once. The notice now appears only while the
+  scooter waits for the button, and the dialog opens only for a notice that stays. The
+  dialog also follows the frontend language (English, German, Portuguese, Italian).
+- **Repair notice for BlueZ link security.** The E2 Pro exposes HID over GATT, and BlueZ
+  starts a pairing that the scooter refuses, which drops every connection. When that happens
+  a repair issue now explains the two fixes: an ESPHome Bluetooth proxy in active mode, or
+  `LEAutoSecurity=false` in BlueZ's `input.conf`. It clears itself on the first reading.
+- The ESC frame temperature (0x3E) is now decoded as signed, so temperatures below 0 °C no
+  longer show as about 6 500 °C.
+- **Brazilian Portuguese and Italian.** The integration's setup, options, entity names and
+  notices are now translated into Brazilian Portuguese (`pt-BR`) and Italian (`it`), and the
+  README is available in both languages. The German README gained the E2 Pro notes and the
+  support section it was missing.
+- For contributors: `AGENTS.md` and `llms.txt` guide AI agents and new contributors,
+  `docs/tools/ble_register_probe.py` reads a scooter's registers over the HCI user channel,
+  the simulator accepts writes, and new tests import the entity platforms, the controls and
+  the setup pairing for real (coverage 63 % → 75 %).
+- Added [docs/NINEBOT_ES_PROTOCOL.md](docs/NINEBOT_ES_PROTOCOL.md), a cleaned transcription
+  of the public Ninebot ES communication protocol with errata.
+
 ## 2026.12.10.1
 
 - **Extended Ninebot telemetry:** classic Ninebot scooters (ES, E, F, Max G30, Max G2) now report
