@@ -149,12 +149,12 @@ vm.runInNewContext(process.argv[1], {document, setInterval() {}, Promise,
   setTimeout(callback) { timers.push(callback); return timers.length; }, clearTimeout() {}});
 const elapse = () => { while (timers.length) timers.shift()(); };
 const id="ninebot_e_scooters_pair_test";
-handler({type:"current", notifications:{[id]:{title:"Xiaomi Scooter – Pairing jetzt bestätigen"}}});
+handler({type:"current", notifications:{[id]:{message:"<img src=\"/api/ninebot_e_scooters/power_button.gif\">"}}});
 elapse();
 assert.equal(opened,1);
-handler({type:"updated", notifications:{[id]:{title:"Xiaomi Scooter – Pairing nicht abgeschlossen"}}});
+handler({type:"updated", notifications:{[id]:{message:"Pairing not completed"}}});
 assert.equal(currentDialog.open,false);
-handler({type:"updated", notifications:{[id]:{title:"Xiaomi Scooter – Gespeicherten Schlüssel bestätigen"}}});
+handler({type:"updated", notifications:{[id]:{message:"Confirm the stored key <img src=\"/api/ninebot_e_scooters/power_button.gif\">"}}});
 elapse();
 assert.equal(opened,2);
 handler({type:"removed", notifications:{[id]:{}}});

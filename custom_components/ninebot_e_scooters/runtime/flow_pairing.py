@@ -23,6 +23,7 @@ from bleak_retry_connector import BleakClientWithServiceCache, establish_connect
 from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
+from ..helpers.notices import notice_text, power_button_image
 from ..helpers.utilities import TIMEOUT_ERRORS
 from ..protocols.gatt import find_uart_characteristics
 from ..protocols.ninebot.crypto import NinebotCrypto
@@ -85,11 +86,8 @@ def _async_show_pairing_notice(hass: HomeAssistant, notification_id: str) -> Non
     prefix and title, so its power-button dialog opens during this flow."""
     persistent_notification.async_create(
         hass,
-        "Bitte jetzt einmal kurz die Einschalttaste am Scooter drücken, um das Pairing "
-        "während der Einrichtung zu bestätigen. Lass den Scooter eingeschaltet.\n\n"
-        '<p align="center"><img alt="Animation: Einschalttaste am Scooter kurz drücken" '
-        'src="/api/ninebot_e_scooters/power_button.gif"></p>',
-        title="Ninebot/Xiaomi Scooter – Pairing jetzt bestätigen",
+        notice_text(hass, "flow_body") + power_button_image(hass),
+        title=notice_text(hass, "confirm_new_title"),
         notification_id=notification_id,
     )
 

@@ -1,7 +1,8 @@
 // Show active pairing requests in open Home Assistant frontend sessions.
 // The source is loaded by add_extra_js_url and needs no dashboard resource.
 const NOTICE_PREFIX = "ninebot_e_scooters_pair_";
-const BUTTON_TITLES = ["Pairing jetzt bestätigen", "Gespeicherten Schlüssel bestätigen"];
+// Notices come in the language of Home Assistant; only those that ask for
+// the power button carry its animation.
 const IMAGE_URL = "/api/ninebot_e_scooters/power_button.gif";
 // A notice that disappears sooner (a link that dropped before the scooter
 // asked for the button) never opens the dialog, so it cannot flash.
@@ -47,8 +48,8 @@ function texts() {
 }
 
 function currentPairingNotice() {
-  return [...notices.values()].find(({ notification_id: id, title }) =>
-    id?.startsWith(NOTICE_PREFIX) && BUTTON_TITLES.some((ending) => title?.includes(ending))
+  return [...notices.values()].find(({ notification_id: id, message }) =>
+    id?.startsWith(NOTICE_PREFIX) && message?.includes(IMAGE_URL)
   );
 }
 

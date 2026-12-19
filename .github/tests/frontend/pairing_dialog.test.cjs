@@ -6,6 +6,8 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
+const BUTTON_REQUEST = '<img src="/api/ninebot_e_scooters/power_button.gif">';
+
 function frontend(language) {
   const elements = [];
   const timers = new Map();
@@ -51,12 +53,12 @@ function frontend(language) {
       callback();
     }
   }
-  function notify(type, id, title = "Ninebot E-Scooters – Pairing jetzt bestätigen") {
-    receive({ type, notifications: { [id]: { notification_id: id, title } } });
+  function notify(type, id, message = BUTTON_REQUEST) {
+    receive({ type, notifications: { [id]: { notification_id: id, message } } });
     elapse();
   }
-  function notifyOnly(type, id, title = "Ninebot E-Scooters – Pairing jetzt bestätigen") {
-    receive({ type, notifications: { [id]: { notification_id: id, title } } });
+  function notifyOnly(type, id, message = BUTTON_REQUEST) {
+    receive({ type, notifications: { [id]: { notification_id: id, message } } });
   }
   return { elements, document, notify, notifyOnly, elapse, listeners };
 }
@@ -88,8 +90,8 @@ test("hidden screens wait until visible and acknowledgements suppress repeat pro
   dialog.children[3].click();
   view.notify("updated", id);
   assert.equal(dialog.open, false);
-  view.notify("updated", id, "Ninebot E-Scooters – Pairing nicht abgeschlossen");
-  view.notify("updated", id, "Ninebot E-Scooters – Gespeicherten Schlüssel bestätigen");
+  view.notify("updated", id, "The scooter did not complete the pairing.");
+  view.notify("updated", id, "Aperte o botão de power. " + BUTTON_REQUEST);
   assert.equal(dialog.open, true);
 });
 
