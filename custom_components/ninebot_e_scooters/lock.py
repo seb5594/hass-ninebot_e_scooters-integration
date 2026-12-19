@@ -14,6 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 class ScooterLock(ScooterEntity, LockEntity):
     _attr_translation_key = "scooter_lock"
+    control_field = "is_lock_on"
     _attr_icon = "mdi:scooter"
 
     def __init__(self, coordinator: ScooterCoordinator) -> None:

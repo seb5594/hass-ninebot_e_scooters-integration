@@ -37,16 +37,21 @@ def async_setup_controls(
 ) -> None:
     """Add write controls only for scooters whose protocol can carry them.
 
-    Families read through a word-register map are read-only, so their
-    controls would stay unavailable forever; they are dropped instead.
+    A family read through a word-register map gets only the controls its map
+    can write; the others would stay unavailable forever and are removed.
     """
     if coordinator.provided_fields is None:
         async_add_entities(entities)
         return
+    writable = coordinator.transport_profile.registers.writable_fields
     registry = entity_registry.async_get(hass)
     for entity in entities:
+        if entity.control_field in writable:
+            continue
         if (entity_id := registry.async_get_entity_id(platform, DOMAIN, entity.unique_id)) is not None:
             registry.async_remove(entity_id)
+    if kept := [entity for entity in entities if entity.control_field in writable]:
+        async_add_entities(kept)
 
 
 class ScooterEntity(EntityNameFallback, CoordinatorEntity[ScooterCoordinator]):

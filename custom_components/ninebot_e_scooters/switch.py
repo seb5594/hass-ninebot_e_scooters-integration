@@ -21,6 +21,7 @@ class ScooterSettingSwitch(ScooterEntity, SwitchEntity):
     def __init__(self, coordinator: ScooterCoordinator, key: str, field: str, action: str, icon: str) -> None:
         super().__init__(coordinator)
         self._field = field
+        self.control_field = field
         self._action = action
         self._attr_translation_key = key
         self._attr_unique_id = (

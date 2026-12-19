@@ -175,19 +175,28 @@ def test_every_sensor_names_fields_scooter_data_has(platforms):
 
 def test_e2_pro_gets_only_the_entities_its_registers_fill(platforms):
     for platform, unique_id in (("sensor", f"{ADDRESS}_reference_range"),
-                                ("lock", f"{ADDRESS}_scooter_lock_control"),
                                 ("switch", f"{ADDRESS}_tail_light"), ("select", f"{ADDRESS}_ride_mode_control")):
         platforms.registry.add(platform, unique_id)
     _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
     assert keys(added["sensor"]) == E2_PRO_SENSORS
     assert {entity.entity_description.key for entity in added["binary_sensor"]} == {"connected", "charging"}
-    assert "lock" not in added and "switch" not in added and "select" not in added
+    assert [entity.control_field for entity in added["lock"]] == ["is_lock_on"]
+    assert "switch" not in added and "select" not in added
     assert set(platforms.registry.removed) == set(platforms.registry.entities.values())
 
 
 def test_e2_pro_starts_with_every_sensor_enabled(platforms):
     _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
     assert all(entity.entity_description.entity_registry_enabled_default for entity in added["sensor"])
+
+
+def test_main_readings_are_sensors_and_details_are_diagnostics(platforms):
+    _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
+    primary = {entity.entity_description.key for platform in ("sensor", "binary_sensor")
+               for entity in added[platform] if entity.entity_description.entity_category is None}
+    assert primary == {"battery_percent", "battery_power", "odometer", "remaining_range", "speed",
+                       "average_speed", "trip_distance", "work_mode", "battery_temperature_1",
+                       "battery_temperature_2", "frame_temperature", "charging"}
 
 
 def test_status_codes_start_hidden(platforms):

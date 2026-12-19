@@ -163,7 +163,8 @@ def _reference_range_km(battery_percent: float | None, model: str) -> float | No
 
 
 SENSORS: tuple[ScooterSensorDescription, ...] = (
-    # Always on: what matters for a scooter parked at home.
+    # Always on: what matters for a scooter parked at home; the electrical
+    # details behind the percentage are diagnostics.
     _reading(
         key="battery_percent",
         device_class=SensorDeviceClass.BATTERY,
@@ -172,16 +173,19 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
     ),
     _reading(
         key="battery_capacity",
+        entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=AMPERE_HOURS,
         value_fn=lambda data: data.battery_capacity_ah,
     ),
     _reading(
         key="battery_voltage",
+        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.battery_voltage_v,
         **VOLTAGE_VOLTS,
     ),
     _reading(
         key="battery_current",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         value_fn=lambda data: data.battery_current_a,
@@ -221,7 +225,6 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
     _reading(
         key="average_speed",
         sensor_group=RIDING,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.speed_average_kmh,
         **SPEED_KILOMETERS_PER_HOUR,
     ),
@@ -279,7 +282,6 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
     _reading(
         key="frame_temperature",
         sensor_group=TEMPERATURES,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.frame_temperature_c,
         **TEMPERATURE_CELSIUS,
     ),
@@ -290,12 +292,12 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         value_fn=lambda data: data.battery_health_percent,
     ),
-    _sensor(
+    _diagnostic(
         key="battery_charge_cycles",
         sensor_group=BATTERY_HEALTH,
         value_fn=lambda data: data.battery_charge_cycles,
     ),
-    _sensor(
+    _diagnostic(
         key="battery_charge_count",
         sensor_group=BATTERY_HEALTH,
         state_class=SensorStateClass.TOTAL_INCREASING,

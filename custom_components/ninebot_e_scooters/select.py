@@ -22,6 +22,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 class ScooterKersSelect(ScooterEntity, SelectEntity):
     _attr_translation_key = "kers_level"
+    control_field = "kers_mode"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_icon = "mdi:car-brake-retarder"
     _attr_options = list(KERS_VALUES)
@@ -50,6 +51,7 @@ class ScooterRideModeSelect(ScooterEntity, SelectEntity):
     """Select a 1S riding mode after a fresh 0x75 reply in this BLE session."""
 
     _attr_translation_key = "ride_mode"
+    control_field = "work_mode"
     _attr_icon = "mdi:scooter"
     _attr_options = list(RIDE_MODE_VALUES_1S)
 

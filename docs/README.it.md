@@ -11,7 +11,7 @@ Integrazione locale di Home Assistant per monopattini elettrici Ninebot/Segway e
 compatibili. Nessun account cloud richiesto.
 
 Il dispositivo di riferimento è uno Xiaomi 1S con BLE 1.29 e DRV 1.28. Un Ninebot E2 Pro è
-verificato in sola lettura. Gli altri profili sono
+verificato su hardware, con il blocco come unico comando. Gli altri profili sono
 sperimentali e hanno bisogno di riscontri sull'hardware. L'integrazione tiene aperta una
 sessione Bluetooth funzionante e riutilizza le chiavi salvate.
 
@@ -26,7 +26,7 @@ sessione Bluetooth funzionante e riutilizza le chiavi salvate.
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
 | Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
 | Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
-| Ninebot E2 Pro | 5A A5, handshake sul cruscotto, registri dell'ESC e della batteria ([note](E2_PRO_RESEARCH.md)) | Registri in sola lettura; con BlueZ locale servono `LEAutoSecurity=false` o un proxy ESPHome attivo | Verificato su hardware, sola lettura · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot E2 Pro | 5A A5, handshake sul cruscotto, registri dell'ESC e della batteria ([note](E2_PRO_RESEARCH.md)) | Registri e blocco; con BlueZ locale servono `LEAutoSecurity=false` o un proxy ESPHome attivo | Verificato su hardware · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
 | Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, indirizzo PC | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
 | Ninebot Max G2 / D18 / D28 / D38 | 5A A5, servizio seriale Ninebot | Registri in sola lettura | Sperimentale, ancora nessuna segnalazione · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
 | Ninebot F3 / F3 Pro / Max G3 | 5A A5, numerazione delle schede VCU | Registri VCU in sola lettura | Sperimentale, ancora nessuna segnalazione · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
@@ -39,7 +39,7 @@ catalogo di ricerca non indicano supporto.
 I monopattini Ninebot riportano livello della batteria, corrente, tensione, temperature della
 batteria e la parola di stato. Contachilometri, firmware, errori e stato della batteria vengono
 letti un po' alla volta. Velocità attuale (tranne sull'E2 Pro), batterie esterne dell'ES e
-comandi in scrittura per Ninebot non sono ancora implementati. I valori mancanti restano
+comandi in scrittura per Ninebot (tranne il blocco dell'E2 Pro) non sono ancora implementati. I valori mancanti restano
 sconosciuti.
 
 ### Ninebot F3, F3 Pro e Max G3

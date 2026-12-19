@@ -25,6 +25,7 @@ from ..protocols.ninebot.packet import (
     make_read,
 )
 from ..protocols.xiaomi import ScooterData, ScooterMessage, apply_message
+from ..protocols.ninebot.registers import ESC_STATUS
 from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet
 from ..helpers.link_security import clear_link_security_issue
 from ..helpers.storage import restore, snapshot
@@ -157,6 +158,9 @@ class TelemetryMixin:
             if getattr(self, "_uses_ninebot", lambda: False)():
                 if apply_ninebot_packet(data, packet, registers):
                     decoded_count += 1
+                    if ((packet.source, packet.index) == (ESC_STATUS.target, ESC_STATUS.index)
+                            and data.is_lock_on is not None):
+                        self._setting_read_at["is_lock_on"] = datetime.now(UTC)
                     if packet.index == 0x10 and data.serial:
                         self._identify_serial(data.serial)
                 continue

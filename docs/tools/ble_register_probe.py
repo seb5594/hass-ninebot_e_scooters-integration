@@ -12,10 +12,14 @@ What it does, in order:
   2. 0x5B on the handshake board, then either log in with --password-file
      (0x5D, no button press) or pair (0x5C, short press of the power button)
      and save the new session password to --password-file with mode 0600;
-  3. probe which boards answer, then read every register 0x00-0xFF of the
-     boards given with --dump, 16 words at a time.
+  3. probe which boards answer;
+  4. for each --write INDEX=VALUE, write one ESC word with an acknowledged
+     write (0x02), but only while the speed register reads 0, then read it
+     back;
+  5. read every register 0x00-0xFF of the boards given with --dump, 16 words
+     at a time.
 
-Only reads are sent after the handshake. The dashboard (0x21) is never
+Without --write, only reads are sent after the handshake. The dashboard (0x21) is never
 dumped unless --dump names it: its "registers" are raw memory that holds the
 session password in clear text. Never publish a dump of it.
 
@@ -264,6 +268,25 @@ class Link:
         return frames
 
 
+ESC = 0x20
+SPEED_REGISTER = 0x26
+# Bit 0x0002 is set while the scooter is locked.
+STATUS_REGISTER = 0x1D
+# Serial and BLE pairing code: never written by this tool.
+PROTECTED_REGISTERS = range(0x10, 0x1A)
+
+
+def word(data: bytes | None) -> str:
+    return "none" if data is None else f"{int.from_bytes(data[:2], 'little'):#06x}"
+
+
+def write_request(text: str) -> tuple[int, int]:
+    index, value = (int(part, 0) for part in text.split("="))
+    if index in PROTECTED_REGISTERS or not 0 <= index <= 0xFF or not 0 <= value <= 0xFFFF:
+        raise argparse.ArgumentTypeError(f"refusing to write {text}")
+    return index, value
+
+
 def run(args: argparse.Namespace, crypto_module, packet_module) -> None:
     Packet = packet_module.NinebotPacket
     central = connect(args.address)
@@ -328,6 +351,24 @@ def run(args: argparse.Namespace, crypto_module, packet_module) -> None:
         log("boards that answer:", " ".join(f"{target:#04x}" for target in answering))
         if answering == [board]:
             log("only the dashboard answers: the scooter is switched off (its Bluetooth stays on in standby)")
+        for index, value in args.write:
+            if ESC not in answering:
+                log("ESC silent: switch the scooter on before writing")
+                break
+            speed = read(ESC, SPEED_REGISTER, 2)
+            if speed is None or int.from_bytes(speed[:2], "little", signed=True) != 0:
+                log("not writing: speed unknown or not zero")
+                break
+            before = read(ESC, index, 2)
+            link.send(Packet(host, ESC, args.write_command, index, value.to_bytes(2, "little")).pack())
+            frames = link.receive(1.5, lambda frame: frame[5] == 0x05 and frame[3] == ESC)
+            acks = [frame for frame in frames if frame[5] == 0x05 and frame[3] == ESC]
+            ack = f"idx {acks[-1][6]:#04x} data {acks[-1][7:].hex()}" if acks else "no ack"
+            time.sleep(0.5)
+            after = read(ESC, index, 2)
+            status = read(ESC, STATUS_REGISTER, 2)
+            log(f"write {index:#04x} = {value:#06x}: before {word(before)}, ack {ack}, "
+                f"after {word(after)}, status {word(status)}")
         for target in args.dump:
             if target not in answering:
                 continue
@@ -358,6 +399,10 @@ def main() -> None:
     parser.add_argument("--handshake-board", type=lambda value: int(value, 0), default=0x21)
     parser.add_argument("--dump", type=lambda value: int(value, 0), nargs="*", default=[0x20],
                         help="boards to read 0x00-0xFF of (default: ESC 0x20 only)")
+    parser.add_argument("--write", type=write_request, action="append", default=[],
+                        metavar="INDEX=VALUE", help="ESC word to write while stationary, e.g. 0x75=2")
+    parser.add_argument("--write-command", type=lambda value: int(value, 0), choices=(0x02, 0x03),
+                        default=0x02, help="0x02 acknowledged write (default), 0x03 write without reply")
     args = parser.parse_args()
     if args.package is None:
         args.package = Path(__file__).resolve().parents[2] / "custom_components" / "ninebot_e_scooters"

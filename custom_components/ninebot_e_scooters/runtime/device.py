@@ -105,7 +105,11 @@ class DeviceMixin:
 
     def supports_action(self, field: str) -> bool:
         """Gate every write by a vetted profile and any conflicting evidence."""
-        return not self._model_conflict and supports_write(self.model, self._model_identification, field)
+        if self._model_conflict:
+            return False
+        if (registers := getattr(self.transport_profile, "registers", None)) is not None:
+            return field in registers.writable_fields
+        return supports_write(self.model, self._model_identification, field)
 
     def _uses_legacy_m365(self) -> bool:
         """Select the four-dot 55 AA adapter only for an identified/selected M365."""

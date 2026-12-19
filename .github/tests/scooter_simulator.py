@@ -170,7 +170,8 @@ class SimulatedScooter:
                 board.store(request.index, request.data)
             if request.command == CMD_WRITE_NO_REPLY:
                 return None
-            return NinebotPacket(request.target, self._host_id, CMD_WRITE_ACK, request.index, b"\x00")
+            # Index 0 reports success, as an E2 Pro answers.
+            return NinebotPacket(request.target, self._host_id, CMD_WRITE_ACK, 0, b"")
         return None
 
     def store(self, board: int, index: int, block: bytes) -> None:

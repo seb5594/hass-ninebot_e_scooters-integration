@@ -83,6 +83,9 @@ class RegisterMap:
     reads_whole_blocks: bool = False
     # Ride mode names by register value; None keeps the Xiaomi 1S numbering.
     work_modes: tuple[str, ...] | None = None
+    # ESC registers that lock and unlock when 1 is written to them; None when
+    # writing them was not confirmed on this generation.
+    lock_registers: tuple[int, int] | None = None
 
     @property
     def session_probe(self) -> RegisterSpec:
@@ -93,6 +96,11 @@ class RegisterMap:
     def provided_fields(self) -> frozenset[str]:
         """Every ScooterData field one of these registers can fill."""
         return frozenset(field for spec in (*self.core, *self.optional) for field in spec.fields)
+
+    @property
+    def writable_fields(self) -> frozenset[str]:
+        """The ScooterData fields this generation can change."""
+        return frozenset(("is_lock_on",) if self.lock_registers is not None else ())
 
 
 ESC_STATUS = RegisterSpec(DeviceId.ESC, 0x1D, ("status_flags", "is_lock_on"), encoding="status")
@@ -109,7 +117,9 @@ ESC_FRAME_TEMPERATURE = RegisterSpec(DeviceId.ESC, 0x3E, ("frame_temperature_c",
                                      encoding="signed", scale=0.1)
 ESC_AVERAGE_SPEED = RegisterSpec(DeviceId.ESC, 0x65, ("speed_average_kmh",), scale=0.1)
 ESC_BLE_VERSION = RegisterSpec(DeviceId.ESC, 0x68, ("ble_version",), encoding="version", static=True)
-# The Xiaomi 1S counts 0 drive, 1 eco, 2 sport; the E2 Pro 0 walk, 1 drive, 2 sport.
+ESC_SPEED = RegisterSpec(DeviceId.ESC, 0x26, ("speed_kmh",), encoding="signed", scale=0.1)
+# The Xiaomi 1S counts 0 drive, 1 eco, 2 sport; the E2 Pro 0 walk, 1 drive,
+# 2 sport, 3 eco. The E2 Pro acknowledges a write here but keeps its mode.
 ESC_WORK_MODE = RegisterSpec(DeviceId.ESC, 0x75, ("work_mode",))
 
 # Do not read controller 0x17: it contains the Bluetooth password.
@@ -182,7 +192,7 @@ E2_PRO_REGISTERS = RegisterMap(
         ESC_STATUS,
         # System voltage; with the motor idle it is the pack voltage.
         RegisterSpec(DeviceId.ESC, 0x47, ("battery_voltage_v",), scale=0.01),
-        RegisterSpec(DeviceId.ESC, 0x26, ("speed_kmh",), encoding="signed", scale=0.1),
+        ESC_SPEED,
         # A double press of the power button changes it.
         ESC_WORK_MODE,
         RegisterSpec(DeviceId.VCU_BATTERY, 0x8D, ("battery_current_a",), encoding="signed", scale=0.01),
@@ -217,6 +227,7 @@ E2_PRO_REGISTERS = RegisterMap(
         RegisterSpec(DeviceId.ESC, 0xBA, ("uptime_s",)),
     ),
     work_modes=("walk", "drive", "sport", "eco"),
+    lock_registers=(0x70, 0x71),
 )
 
 REGISTER_MAPS = (CLASSIC_REGISTERS, VCU_REGISTERS, E2_PRO_REGISTERS)

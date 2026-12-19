@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.19.5
+
+- **Lock the E2 Pro from Home Assistant.** The E2 Pro gets a lock entity. It only acts when
+  a fresh reading shows the scooter standing still, and only reports success once the
+  scooter's status shows the new state. The work mode stays read-only: the scooter
+  acknowledges a written mode but keeps its own, so it only changes with the power button.
+- **Entities sorted by what they are for.** Average speed and frame temperature are now
+  sensors; voltage, current, remaining capacity, charge cycles, charge count and the
+  connection state moved to diagnostics.
+- The register probe tool can write one ESC word at a standstill (`--write INDEX=VALUE`),
+  never the serial or pairing code area.
+
 ## 2026.12.19.4
 
 - **E2 Pro work mode fixed.** The E2 Pro numbers its modes Walk (0), Drive (1), Sport (2) and

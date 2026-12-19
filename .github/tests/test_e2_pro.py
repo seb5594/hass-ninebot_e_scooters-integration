@@ -23,6 +23,7 @@ from custom_components.ninebot_e_scooters.protocols.data import ScooterData
 from custom_components.ninebot_e_scooters.protocols.ninebot.packet import (
     CMD_READ,
     CMD_READ_ACK,
+    CMD_WRITE,
     DeviceId,
     NinebotPacket,
 )
@@ -226,6 +227,80 @@ def test_standby_keeps_the_link_until_the_esc_wakes_up(runtime):  # noqa: F811
         assert simulated.commands().count(0x5B) == 1  # One login, so one beep.
         await scooter.async_shutdown()
     asyncio.run(check())
+
+
+class LockingE2Pro(SimulatedScooter):
+    """Sets the status word's lock bit on a 1 written to 0x70 and clears it on 0x71."""
+
+    def _answer(self, request):
+        reply = super()._answer(request)
+        if request.command == CMD_WRITE and request.target == DeviceId.ESC and self._applies_writes:
+            status = int.from_bytes(self._boards[DeviceId.ESC].read(0x1D, 2), "little")
+            if request.index == 0x70:
+                status |= 0x0002
+            elif request.index == 0x71:
+                status &= ~0x0002
+            self.store(DeviceId.ESC, 0x1D, words(status))
+        return reply
+
+
+async def connected_e2_pro(runtime, **options):  # noqa: F811
+    scooter, _ = runtime("Ninebot E2 Pro")
+    answer_quickly(scooter)
+    simulated = LockingE2Pro(NAME, SERIAL, E2_PRO_BOARDS, stored_password=SAVED_PASSWORD, **options)
+    await bring_into_range(scooter, SimulatedGattClient(simulated), NAME)
+    await poll(scooter)
+    return scooter, simulated
+
+
+def writes(simulated):
+    return [(request.index, request.data) for request in simulated.requests if request.command == CMD_WRITE]
+
+
+def test_e2_pro_locks_and_unlocks_at_a_standstill(runtime):  # noqa: F811
+    async def check():
+        scooter, simulated = await connected_e2_pro(runtime)
+        assert scooter.data.is_lock_on is False
+        assert scooter.setting_fresh("is_lock_on")
+
+        await scooter.async_set_lock(True)
+        assert scooter.data.is_lock_on is True
+        await scooter.async_set_lock(False)
+
+        assert scooter.data.is_lock_on is False
+        assert writes(simulated) == [(0x70, words(1)), (0x71, words(1))]
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+def test_e2_pro_is_never_locked_while_moving(runtime):  # noqa: F811
+    async def check():
+        scooter, simulated = await connected_e2_pro(runtime)
+        simulated.store(DeviceId.ESC, 0x26, words(120))  # 12 km/h since the last poll
+
+        with pytest.raises(Exception, match="moving"):
+            await scooter.async_set_lock(True)
+
+        assert writes(simulated) == []
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+def test_an_unconfirmed_lock_is_reported(runtime):  # noqa: F811
+    async def check():
+        scooter, simulated = await connected_e2_pro(runtime, applies_writes=False)
+
+        with pytest.raises(Exception, match="not confirmed"):
+            await scooter.async_set_lock(True)
+
+        assert scooter.data.is_lock_on is False
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+def test_e2_pro_keeps_the_ride_mode_read_only():
+    assert E2_PRO_REGISTERS.writable_fields == {"is_lock_on"}
+    assert CLASSIC_REGISTERS.writable_fields == frozenset()
 
 
 def test_a_reading_clears_the_bluez_notice(runtime, monkeypatch):  # noqa: F811

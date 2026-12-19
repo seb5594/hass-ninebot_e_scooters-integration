@@ -213,9 +213,25 @@ they were not checked while charging.
   press. A frame now counts as a replay only when its counter is not above
   the newest one received from the scooter.
 
+## Writes (2026-12-19, scooter switched on and parked)
+
+Acknowledged writes (`0x02`) to the ESC, each followed by a readback:
+
+| Index | Value | Reply | Effect |
+| --- | --- | --- | --- |
+| `0x70` | `1` | write reply, index `0` | locked: status `0x1D` became `0x0802`, the dashboard shows the lock |
+| `0x71` | `1` | write reply, index `0` | unlocked: status back to `0x0800` |
+| `0x75` | `2` | write reply, index `0` | ignored: the mode stayed `3` (Eco), also with `0x03` (no reply) |
+
+The write reply carries index `0` and no data, not the written index the ES
+document's example shows. A frame with an already used counter follows the
+lock and unlock replies; it is dropped as a replay. The work mode can only be
+changed with the power button; where the Segway app writes it, if it does,
+is unknown.
+
 ## Integration support
 
-What was added, read-only:
+What was added:
 
 - Model `Ninebot E2 Pro`, recognised by its advertised name (`E2 Pro` and
   four digits, `\x00` padding stripped) or by the serial prefix `N2AD`.
@@ -236,8 +252,11 @@ What was added, read-only:
 - On a local BlueZ adapter, a connection that drops right after connecting
   raises a repair issue (`bluez_link_security`) that explains the two fixes
   below. The first live reading removes it.
-- Only entities the map can fill are created. The E2 Pro gets no controls
-  and no manufacturer reference range; entries an earlier release created for
+- A lock entity writes `0x70`/`0x71`, only after a fresh read of the speed
+  `0x26` shows 0, and reports success only once the status word shows the
+  new state. The work mode stays a sensor.
+- Only entities the map can fill are created. The E2 Pro gets no other
+  controls and no manufacturer reference range; entries an earlier release created for
   them are removed from the registry.
 - The setup flow pairs it like the other chained-crypto scooters (`0x5B` and
   `0x5C` on `0x21`, `0x5D` with the serial); covered against the simulator in
@@ -292,3 +311,4 @@ again, which replaces it.
    the link in standby, and how much battery the held link costs.
 6. Where the battery board keeps the deep-discharge count the Segway app
    shows.
+7. How, if at all, the Segway app changes the work mode.

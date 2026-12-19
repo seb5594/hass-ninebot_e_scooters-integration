@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.const import Platform
+from homeassistant.helpers.entity import EntityCategory
 
 from .coordinator import ScooterCoordinator
 from .entity import ScooterEntity, async_remove_entities
@@ -21,6 +22,7 @@ CONNECTION = BinarySensorEntityDescription(
     key="connected",
     translation_key="connected",
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
+    entity_category=EntityCategory.DIAGNOSTIC,
 )
 
 CHARGING = BinarySensorEntityDescription(
