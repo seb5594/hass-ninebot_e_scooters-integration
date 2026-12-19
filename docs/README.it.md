@@ -3,14 +3,15 @@
 [🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md) · [🇧🇷 Português](README.pt-BR.md) · [🇮🇹 Italiano](README.it.md)
 
 > [!IMPORTANT]
-> **Finora solo 1 di 11 gruppi di modelli è stato verificato su hardware reale.** Ne hai un altro?
+> **Finora solo 2 di 11 gruppi di modelli sono stati verificati su hardware reale.** Ne hai un altro?
 > Allora [dimmi in due minuti se funziona](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml).
 > È un modulo breve, e una segnalazione che tutto funziona aiuta quanto una segnalazione di bug.
 
 Integrazione locale di Home Assistant per monopattini elettrici Ninebot/Segway e modelli Xiaomi
 compatibili. Nessun account cloud richiesto.
 
-Il dispositivo di riferimento è uno Xiaomi 1S con BLE 1.29 e DRV 1.28. Gli altri profili sono
+Il dispositivo di riferimento è uno Xiaomi 1S con BLE 1.29 e DRV 1.28. Un Ninebot E2 Pro è
+verificato in sola lettura. Gli altri profili sono
 sperimentali e hanno bisogno di riscontri sull'hardware. L'integrazione tiene aperta una
 sessione Bluetooth funzionante e riutilizza le chiavi salvate.
 
@@ -25,7 +26,7 @@ sessione Bluetooth funzionante e riutilizza le chiavi salvate.
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
 | Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
 | Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
-| Ninebot E2 Pro | 5A A5, handshake sul cruscotto, registri dell'ESC ([note](E2_PRO_RESEARCH.md)) | Registri in sola lettura; con BlueZ locale servono `LEAutoSecurity=false` o un proxy ESPHome attivo | Protocollo letto su hardware, test dell'integrazione in attesa · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot E2 Pro | 5A A5, handshake sul cruscotto, registri dell'ESC ([note](E2_PRO_RESEARCH.md)) | Registri in sola lettura; con BlueZ locale servono `LEAutoSecurity=false` o un proxy ESPHome attivo | Verificato su hardware, sola lettura · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
 | Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, indirizzo PC | Registri in sola lettura | Sperimentale · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
 | Ninebot Max G2 / D18 / D28 / D38 | 5A A5, servizio seriale Ninebot | Registri in sola lettura | Sperimentale, ancora nessuna segnalazione · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
 | Ninebot F3 / F3 Pro / Max G3 | 5A A5, numerazione delle schede VCU | Registri VCU in sola lettura | Sperimentale, ancora nessuna segnalazione · [segnala](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
@@ -126,7 +127,7 @@ riconnessioni inutili. I suoni di connessione emessi dal firmware possono comunq
 Livello della batteria, capacità, tensione, corrente e potenza, il contachilometri, l'autonomia
 indicata dal monopattino e la connessione vengono sempre creati. Gli altri sensori arrivano in
 gruppi che partono disattivati, perché cambiano poco con il monopattino fermo: dati di guida
-(inclusa la stima dell'autonomia di riferimento), temperature, stato della batteria,
+(inclusa la stima dell'autonomia di riferimento dell'1S), temperature, stato della batteria,
 informazioni sul dispositivo e codici di stato grezzi. Spuntali durante la configurazione o in
 seguito in **Configura**; togliendo la spunta a un gruppo i suoi sensori vengono rimossi. Modello
 e firmware compaiono anche nella pagina del dispositivo.
@@ -151,6 +152,11 @@ avviso di riparazione. Usa una di queste soluzioni:
   `/etc/bluetooth/input.conf`, poi riavvia il servizio Bluetooth.
 
 Dettagli in [E2_PRO_RESEARCH.md](E2_PRO_RESEARCH.md).
+
+In standby l'E2 Pro tiene acceso il Bluetooth, ma il suo controller smette di rispondere.
+L'integrazione allora tiene aperta la connessione e chiede di nuovo ogni 30 secondi, perché ogni
+nuova connessione fa suonare il monopattino. Gli ultimi valori restano visibili finché non si
+risveglia.
 
 ## Quando la connessione si blocca
 

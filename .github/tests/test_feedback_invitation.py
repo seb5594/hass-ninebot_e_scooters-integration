@@ -96,6 +96,7 @@ def test_readme_count_matches_the_model_table(readme, summary):
     text = (REPO / readme).read_text()
     table_rows = re.findall(r"^\| (?!Modell|Model|---)[^|]+\|[^|]+\|[^|]+\|([^|]+)\|$", text, re.MULTILINE)
     verified = sum(1 for status in table_rows if status.strip().startswith(
-        ("Reference device", "Referenzgerät", "Dispositivo de referência", "Dispositivo di riferimento")))
+        ("Reference device", "Referenzgerät", "Dispositivo de referência", "Dispositivo di riferimento",
+         "Verified on hardware", "Auf Hardware geprüft", "Verificado em hardware", "Verificato su hardware")))
     announced = re.search(summary, text, re.IGNORECASE)
     assert announced and (int(announced[1]), int(announced[2])) == (verified, len(table_rows))

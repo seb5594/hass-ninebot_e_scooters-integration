@@ -3,14 +3,15 @@
 [🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md) · [🇧🇷 Português](README.pt-BR.md) · [🇮🇹 Italiano](README.it.md)
 
 > [!IMPORTANT]
-> **Bisher ist nur 1 von 11 Modellgruppen auf echter Hardware geprüft.** Du besitzt ein anderes?
+> **Bisher sind nur 2 von 11 Modellgruppen auf echter Hardware geprüft.** Du besitzt ein anderes?
 > Dann [melde in zwei Minuten, ob es funktioniert](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml).
 > Es ist ein kurzes Formular, und eine Meldung „alles läuft“ hilft genauso wie ein Fehlerbericht.
 
 Lokale Home-Assistant-Integration für Ninebot/Segway E-Scooter
 und kompatible Xiaomi-Modelle. Kein Cloud-Konto erforderlich.
 
-Die Referenz ist ein Xiaomi 1S mit BLE 1.29 und DRV 1.28. Weitere Profile sind
+Die Referenz ist ein Xiaomi 1S mit BLE 1.29 und DRV 1.28. Ein Ninebot E2 Pro ist lesend
+geprüft. Weitere Profile sind
 experimentell und benötigen Hardware-Rückmeldungen. Die Integration behält eine
 funktionierende Bluetooth-Sitzung und nutzt gespeicherte Schlüssel erneut.
 
@@ -25,7 +26,7 @@ funktionierende Bluetooth-Sitzung und nutzt gespeicherte Schlüssel erneut.
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
 | Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
 | Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
-| Ninebot E2 Pro | 5A A5, Handshake am Dashboard, ESC-Register ([Notizen](E2_PRO_RESEARCH.md)) | Lesende Wortregister; lokales BlueZ braucht `LEAutoSecurity=false` oder einen aktiven ESPHome-Proxy | Protokoll auf Hardware gelesen, Integrationstest ausstehend · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot E2 Pro | 5A A5, Handshake am Dashboard, ESC-Register ([Notizen](E2_PRO_RESEARCH.md)) | Lesende Wortregister; lokales BlueZ braucht `LEAutoSecurity=false` oder einen aktiven ESPHome-Proxy | Auf Hardware geprüft, nur lesend · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
 | Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, PC-Adresse | Lesende Wortregister | Experimentell · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
 | Ninebot Max G2 / D18 / D28 / D38 | 5A A5, Ninebot-Seriendienst | Lesende Wortregister | Experimentell, noch ohne Rückmeldung · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
 | Ninebot F3 / F3 Pro / Max G3 | 5A A5, VCU-Platinennummern | Lesende VCU-Register | Experimentell, noch ohne Rückmeldung · [melden](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
@@ -121,7 +122,7 @@ Firmwaregesteuerte Verbindungstöne können trotzdem auftreten.
 Akkustand, Akkukapazität, -spannung, -strom und -leistung, Gesamtkilometer, die vom
 Scooter gemeldete Reichweite und Verbindung werden immer angelegt. Weitere Sensoren sind in
 Gruppen zusammengefasst und zunächst aus, weil sie sich bei einem abgestellten Scooter kaum
-ändern: Fahrdaten (inklusive Referenzreichweite),
+ändern: Fahrdaten (inklusive Referenzreichweite des 1S),
 Temperaturen, Akkuzustand, Geräteinformationen und Statuscodes als Rohwert. Sie lassen sich
 bei der Einrichtung oder später unter **Konfigurieren** ankreuzen; eine abgewählte Gruppe
 entfernt ihre Sensoren wieder. Modell und Firmware stehen zusätzlich auf der Geräteseite.
@@ -145,6 +146,10 @@ zeigt dann einen Reparaturhinweis. Eine dieser Lösungen hilft:
   `/etc/bluetooth/input.conf`, danach den Bluetooth-Dienst neu starten.
 
 Details in [E2_PRO_RESEARCH.md](E2_PRO_RESEARCH.md).
+
+Im Standby bleibt Bluetooth beim E2 Pro an, aber sein Controller antwortet nicht mehr. Die
+Integration hält dann die Verbindung offen und fragt alle 30 Sekunden erneut, weil jede neue
+Verbindung den Scooter piepen lässt. Die letzten Werte bleiben stehen, bis er aufwacht.
 
 ## Wenn die Verbindung hakt
 

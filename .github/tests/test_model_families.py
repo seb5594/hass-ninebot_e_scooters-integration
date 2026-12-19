@@ -205,10 +205,11 @@ def test_every_profile_names_a_known_family_and_names_are_unique():
     assert {profile.protocol for profile in PROFILES} == set(TRANSPORT_PROFILES)
 
 
-def test_only_the_reference_scooter_is_hardware_tested_and_writable():
+def test_only_the_1s_is_writable_and_the_e2_pro_is_tested_read_only():
     tested = [profile.name for profile in PROFILES if profile.hardware_tested]
     writable = [profile.name for profile in PROFILES if profile.writable_settings]
-    assert tested == writable == ["Mi Electric Scooter 1S"]
+    assert tested == ["Mi Electric Scooter 1S", "Ninebot E2 Pro"]
+    assert writable == ["Mi Electric Scooter 1S"]
     assert PROFILES_BY_NAME["Mi Electric Scooter 1S"].protocol == BLE129
 
 

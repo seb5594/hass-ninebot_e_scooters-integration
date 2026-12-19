@@ -3,14 +3,15 @@
 [🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md) · [🇧🇷 Português](README.pt-BR.md) · [🇮🇹 Italiano](README.it.md)
 
 > [!IMPORTANT]
-> **Até agora só 1 de 11 grupos de modelos foi verificado em hardware real.** Você tem outro?
+> **Até agora só 2 de 11 grupos de modelos foram verificados em hardware real.** Você tem outro?
 > Então [conte em dois minutos se ele funciona](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml).
 > É um formulário curto, e um relato de que tudo funciona ajuda tanto quanto um relato de bug.
 
 Integração local do Home Assistant para patinetes elétricos Ninebot/Segway e modelos Xiaomi
 compatíveis. Não precisa de conta na nuvem.
 
-O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Os outros perfis são
+O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Um Ninebot E2 Pro está
+verificado em modo somente leitura. Os outros perfis são
 experimentais e precisam de retorno de quem tem o hardware. A integração mantém aberta uma
 sessão Bluetooth que funciona e reutiliza as chaves salvas.
 
@@ -25,7 +26,7 @@ sessão Bluetooth que funciona e reutiliza as chaves salvas.
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |
 | Ninebot Max G30 / G30P / G30D / G30E / G30LP / G30LE / G30LD | 5A A5, BLE110/113/114 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G30%20family) |
 | Ninebot E22 / E25 / E45 | 5A A5, BLE209/213 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E22%20%2F%20E25%20%2F%20E45) |
-| Ninebot E2 Pro | 5A A5, handshake no painel, registradores do ESC ([notas](E2_PRO_RESEARCH.md)) | Registradores somente leitura; com BlueZ local precisa de `LEAutoSecurity=false` ou de um proxy ESPHome ativo | Protocolo lido em hardware, teste da integração pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
+| Ninebot E2 Pro | 5A A5, handshake no painel, registradores do ESC ([notas](E2_PRO_RESEARCH.md)) | Registradores somente leitura; com BlueZ local precisa de `LEAutoSecurity=false` ou de um proxy ESPHome ativo | Verificado em hardware, somente leitura · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20E2%20Pro) |
 | Ninebot F20 / F25 / F30 / F40 / F65 | 5A A5, BLE307, endereço de PC | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F20%20%2F%20F25%20%2F%20F30%20%2F%20F40) |
 | Ninebot Max G2 / D18 / D28 / D38 | 5A A5, serviço serial Ninebot | Registradores somente leitura | Experimental, ainda sem relato · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20Max%20G2%20%2F%20D18%20%2F%20D28%20%2F%20D38) |
 | Ninebot F3 / F3 Pro / Max G3 | 5A A5, numeração de placas VCU | Registradores VCU somente leitura | Experimental, ainda sem relato · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20F3%20%2F%20F3%20Pro%20%2F%20Max%20G3) |
@@ -124,7 +125,7 @@ desnecessárias. Sons de conexão disparados pelo firmware ainda podem acontecer
 Nível de bateria, capacidade, tensão, corrente e potência, o hodômetro, a autonomia informada
 pelo patinete e a conexão são sempre criados. Os demais sensores vêm em grupos que começam
 desativados, porque quase não mudam com o patinete parado: dados de pilotagem (incluindo a
-estimativa de autonomia de referência), temperaturas, saúde da bateria, informações do
+estimativa de autonomia de referência do 1S), temperaturas, saúde da bateria, informações do
 dispositivo e códigos de status brutos. Marque-os na configuração ou depois em **Configurar**;
 desmarcar um grupo remove os sensores dele. O modelo e o firmware também aparecem na página do
 dispositivo.
@@ -149,6 +150,10 @@ isso acontece. Use uma destas opções:
   `/etc/bluetooth/input.conf`, e depois reinicie o serviço Bluetooth.
 
 Detalhes em [E2_PRO_RESEARCH.md](E2_PRO_RESEARCH.md).
+
+Em standby, o E2 Pro mantém o Bluetooth ligado, mas o controlador para de responder. A
+integração então mantém a conexão aberta e pergunta de novo a cada 30 segundos, porque cada
+conexão nova faz o patinete apitar. Os últimos valores continuam aparecendo até ele acordar.
 
 ## Quando a conexão trava
 

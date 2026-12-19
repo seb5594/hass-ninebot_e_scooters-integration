@@ -75,9 +75,14 @@ def _ninebot_models(protocol: str, models: str, regional: str = "") -> tuple[Mod
     )
 
 
-def _ninebot_named(protocol: str, *names: str) -> tuple[ModelProfile, ...]:
+def _ninebot_named(
+    protocol: str, *names: str, hardware_tested: bool = False
+) -> tuple[ModelProfile, ...]:
     """Read-only profiles whose marketed name contains a space."""
-    return tuple(ModelProfile(f"Ninebot {name}", SEGWAY_NINEBOT, protocol) for name in names)
+    return tuple(
+        ModelProfile(f"Ninebot {name}", SEGWAY_NINEBOT, protocol, hardware_tested=hardware_tested)
+        for name in names
+    )
 
 
 # These serial prefixes identify a marketed model, not its current region or
@@ -117,11 +122,12 @@ PROFILES: tuple[ModelProfile, ...] = (
     # same chained crypto; nobody has reported a result with this integration.
     *_ninebot_named(NINEBOT_MAX_G2, "Max G2", "Max G2E", "Max G2D"),
     *_ninebot_named(NINEBOT_D, "D18", "D28", "D38"),
-    # Read on hardware (docs/E2_PRO_RESEARCH.md): chained crypto on the
-    # dashboard, ESC registers, no BMS. The vendor device table lists the
-    # others below without the chained crypto (see protocols/research.py),
-    # as it does the E2 Pro, so they stay named only until one is read.
-    *_ninebot_named(NINEBOT_E2_PRO, "E2 Pro"),
+    # Read through this integration on hardware (docs/E2_PRO_RESEARCH.md):
+    # chained crypto on the dashboard, ESC registers, no BMS. The vendor
+    # device table lists the others below without the chained crypto (see
+    # protocols/research.py), as it does the E2 Pro, so they stay named only
+    # until one is read.
+    *_ninebot_named(NINEBOT_E2_PRO, "E2 Pro", hardware_tested=True),
     *_ninebot_named(UNVERIFIED, "F2", "F2 Plus", "F2 Pro", "E2", "E2 Plus"),
     # Other projects read an F3, an F3 Pro and a Max G3 this way (see
     # docs/PROTOCOL_SOURCES.md); this integration has no report of its own yet.
