@@ -146,8 +146,7 @@ def _integration(monkeypatch):
 
 ALL_GROUPS = {"sensor_groups": ["riding", "temperatures", "battery_health", "device_info", "status_codes"]}
 E2_PRO_SENSORS = {
-    "battery_percent", "battery_voltage", "odometer", "remaining_range",
-    "reference_range", "speed", "average_speed", "trip_distance", "work_mode", "uptime",
+    "battery_percent", "battery_voltage", "odometer", "remaining_range", "speed", "average_speed", "trip_distance", "work_mode", "uptime",
     "total_runtime", "total_ridetime", "frame_temperature",
     "firmware_version", "bms_version", "ble_version", "serial",
     "error_flags", "warning_flags", "status_flags",
@@ -168,6 +167,7 @@ def test_every_sensor_names_fields_scooter_data_has(platforms):
 
 def test_e2_pro_gets_only_the_entities_its_esc_registers_fill(platforms):
     for platform, unique_id in (("sensor", f"{ADDRESS}_battery_current"), ("sensor", f"{ADDRESS}_cell_3"),
+                                ("sensor", f"{ADDRESS}_reference_range"),
                                 ("binary_sensor", f"{ADDRESS}_charging"), ("lock", f"{ADDRESS}_scooter_lock_control"),
                                 ("switch", f"{ADDRESS}_tail_light"), ("select", f"{ADDRESS}_ride_mode_control")):
         platforms.registry.add(platform, unique_id)
@@ -176,6 +176,18 @@ def test_e2_pro_gets_only_the_entities_its_esc_registers_fill(platforms):
     assert [entity.entity_description.key for entity in added["binary_sensor"]] == ["connected"]
     assert "lock" not in added and "switch" not in added and "select" not in added
     assert set(platforms.registry.removed) == set(platforms.registry.entities.values())
+
+
+def test_e2_pro_starts_with_every_sensor_enabled(platforms):
+    _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
+    assert all(entity.entity_description.entity_registry_enabled_default for entity in added["sensor"])
+
+
+def test_xiaomi_keeps_its_disabled_sensors(platforms):
+    _coordinator, added = platforms.set_up("Mi Electric Scooter 1S", ALL_GROUPS)
+    disabled = {entity.entity_description.key for entity in added["sensor"]
+                if not entity.entity_description.entity_registry_enabled_default}
+    assert {"remaining_range", "serial", "cell_1"} <= disabled
 
 
 def test_classic_ninebot_keeps_battery_board_values_and_drops_controls(platforms):

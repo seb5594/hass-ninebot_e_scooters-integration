@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Any, Callable
 
@@ -379,9 +380,24 @@ def _is_switched_on(description: ScooterSensorDescription, groups: frozenset[str
     return description.sensor_group is None or description.sensor_group in groups
 
 
-def _is_provided(description: ScooterSensorDescription, provided: frozenset[str] | None) -> bool:
+def _is_provided(
+    description: ScooterSensorDescription, provided: frozenset[str] | None, model: str
+) -> bool:
     """Whether the scooter's register map can fill the sensor; unknown maps keep it."""
-    return provided is None or provided.issuperset(sensor_fields(description.key))
+    if provided is None:
+        return True
+    if description.key == "reference_range" and model not in REFERENCE_RANGE_KM:
+        return False
+    return provided.issuperset(sensor_fields(description.key))
+
+
+def _shown(
+    description: ScooterSensorDescription, provided: frozenset[str] | None
+) -> ScooterSensorDescription:
+    """A register map keeps only what the scooter fills, so none of it starts disabled."""
+    if provided is None or description.entity_registry_enabled_default:
+        return description
+    return replace(description, entity_registry_enabled_default=True)
 
 
 async def async_setup_entry(
@@ -399,8 +415,9 @@ async def async_setup_entry(
     groups = selected_sensor_groups(entry.options)
     provided = coordinator.provided_fields
     wanted = [
-        description for description in SENSORS
-        if _is_switched_on(description, groups) and _is_provided(description, provided)
+        _shown(description, provided) for description in SENSORS
+        if _is_switched_on(description, groups)
+        and _is_provided(description, provided, coordinator.display_model)
     ]
     wanted_keys = {description.key for description in wanted}
     async_remove_entities(

@@ -13,6 +13,10 @@
   voltages, battery health or a charging sensor that would stay unknown forever. Ninebot
   families, which are read-only, no longer get lock, switch and select entities that could
   never become available. Registry entries an earlier release created for them are removed.
+- **Every E2 Pro sensor starts enabled.** A register map lists only what the scooter
+  fills, so remaining range and serial no longer start disabled. The manufacturer
+  reference range, which only has a value for the 1S, is no longer created for scooters
+  read through a register map, and an existing one is removed.
 - The E2 Pro also reads its average speed (0x65), trip distance (0xB9) and trip power-on
   time (0xBA) from the ESC.
 - **Delete a scooter from its device page.** The device page now offers Delete next to
