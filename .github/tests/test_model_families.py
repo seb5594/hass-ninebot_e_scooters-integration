@@ -159,7 +159,7 @@ def xiaomi_boards() -> dict:
     ("Mi Electric Scooter Essential", "MIScooter4321", b"25702/00012345"),
     ("Mi Electric Scooter Pro", "MIScooter4321", b"18832/00012345"),
 ])
-def test_untested_xiaomi_models_read_the_shared_blocks_and_stay_read_only(
+def test_other_xiaomi_models_read_the_shared_blocks_and_stay_read_only(
         runtime, model, name, serial):  # noqa: F811
     async def check():
         scooter, _ = runtime(model)
@@ -205,10 +205,10 @@ def test_every_profile_names_a_known_family_and_names_are_unique():
     assert {profile.protocol for profile in PROFILES} == set(TRANSPORT_PROFILES)
 
 
-def test_only_the_1s_is_writable_and_the_e2_pro_is_tested_read_only():
+def test_only_the_1s_is_writable_and_the_pro_2_and_e2_pro_are_tested_read_only():
     tested = [profile.name for profile in PROFILES if profile.hardware_tested]
     writable = [profile.name for profile in PROFILES if profile.writable_settings]
-    assert tested == ["Mi Electric Scooter 1S", "Ninebot E2 Pro"]
+    assert tested == ["Mi Electric Scooter 1S", "Mi Electric Scooter Pro 2", "Ninebot E2 Pro"]
     assert writable == ["Mi Electric Scooter 1S"]
     assert PROFILES_BY_NAME["Mi Electric Scooter 1S"].protocol == BLE129
 

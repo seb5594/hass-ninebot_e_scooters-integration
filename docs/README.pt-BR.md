@@ -3,15 +3,15 @@
 [🇬🇧 English](../README.md) · [🇩🇪 Deutsch](README.de.md) · [🇧🇷 Português](README.pt-BR.md) · [🇮🇹 Italiano](README.it.md)
 
 > [!IMPORTANT]
-> **Até agora só 2 de 11 grupos de modelos foram verificados em hardware real.** Você tem outro?
+> **Até agora só 3 de 12 grupos de modelos foram verificados em hardware real.** Você tem outro?
 > Então [conte em dois minutos se ele funciona](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml).
 > É um formulário curto, e um relato de que tudo funciona ajuda tanto quanto um relato de bug.
 
 Integração local do Home Assistant para patinetes elétricos Ninebot/Segway e modelos Xiaomi
 compatíveis. Não precisa de conta na nuvem.
 
-O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Um Ninebot E2 Pro está
-verificado em hardware, com a trava como único controle. Os outros perfis são
+O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Um Xiaomi Pro 2 (só telemetria) e um Ninebot E2 Pro (com a trava como único
+controle) também estão verificados em hardware. Os outros perfis são
 experimentais e precisam de retorno de quem tem o hardware. A integração mantém aberta uma
 sessão Bluetooth que funciona e reutiliza as chaves salvas.
 
@@ -20,7 +20,8 @@ sessão Bluetooth que funciona e reutiliza as chaves salvas.
 | Modelo / família | Protocolo / firmware | Recursos | Status |
 | --- | --- | --- | --- |
 | Xiaomi 1S | 5A A5, BLE129 / DRV1.28 | Telemetria e controles protegidos | Dispositivo de referência |
-| Xiaomi Pro 2 / Essential | 5A A5, BLE129 | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20Mi%20Electric%20Scooter%20Pro%202) |
+| Xiaomi Pro 2 | 5A A5, BLE129 | Telemetria | Verificado em hardware · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20Mi%20Electric%20Scooter%20Pro%202) |
+| Xiaomi Essential | 5A A5, BLE129 | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20Mi%20Electric%20Scooter%20Essential) |
 | Xiaomi M365, display de quatro pontos | 55 AA sem criptografia | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20M365%20%28four-dot%20display%29) |
 | Xiaomi M365 Pro | 5A A5, BLE110/122 | Telemetria | Teste em hardware pendente · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Xiaomi%20M365%20Pro) |
 | Ninebot ES1 / ES2 / ES3 / ES4 | 5A A5, BLE109/110 | Registradores somente leitura | Experimental · [relatar](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=scooter-report.yml&model=Ninebot%20ES1%20%2F%20ES2%20%2F%20ES3%20%2F%20ES4) |

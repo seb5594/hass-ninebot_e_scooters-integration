@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2026.12.21
 
+- **Xiaomi Pro 2 verified on hardware.** A Pro 2 has been read through this integration, so
+  the README lists it as verified and the invitation to report the model no longer appears
+  for it. It stays read-only. The Essential, which shares its profile layout, moves to its
+  own row and still waits for a hardware report.
 - **Ninebot E2 Pro support, tested on hardware.** The E2 Pro advertises as `E2 Pro` plus
   four digits and is recognised by that name or by its `N2AD` serial. It uses the chained
   crypto with the handshake on the dashboard (0x21). From the ESC it reads battery level,

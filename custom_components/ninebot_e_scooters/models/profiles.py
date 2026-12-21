@@ -93,7 +93,9 @@ def _ninebot_named(
 PROFILES: tuple[ModelProfile, ...] = (
     ModelProfile("Mi Electric Scooter 1S", XIAOMI, BLE129, ("25699", "25700"),
                  XIAOMI_1S_WRITABLE_SETTINGS, True),
-    ModelProfile("Mi Electric Scooter Pro 2", XIAOMI, BLE129, ("26354", "30371", "25701", "30372")),
+    # Read through this integration on hardware: telemetry only, writes stay off.
+    ModelProfile("Mi Electric Scooter Pro 2", XIAOMI, BLE129,
+                 ("26354", "30371", "25701", "30372"), hardware_tested=True),
     ModelProfile("Mi Electric Scooter Essential", XIAOMI, BLE129, ("25702", "25600")),
     ModelProfile("Mi Electric Scooter Pro", XIAOMI, M365_PRO_CRYPTO, ("18832", "21886")),
     ModelProfile("Mi Electric Scooter", XIAOMI, M365_LEGACY,
