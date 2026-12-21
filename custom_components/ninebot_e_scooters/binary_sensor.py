@@ -42,10 +42,11 @@ async def async_setup_entry(
     provided = coordinator.provided_fields
     # The charging state comes from the battery current, which not every scooter reports.
     reports_current = provided is None or "battery_current_a" in provided
-    async_remove_entities(
-        hass, Platform.BINARY_SENSOR, coordinator.address,
-        (*OBSOLETE_BINARY_SENSOR_KEYS, *(() if reports_current else (CHARGING.key,))),
-    )
+
+    # REMOVED: Keep an existing charging entity-registry entry when a model cannot provide it.
+    # A missing platform entity is safer than silently breaking its stored entity ID.
+    async_remove_entities(hass, Platform.BINARY_SENSOR, coordinator.address,
+                          OBSOLETE_BINARY_SENSOR_KEYS)
     entities: list[BinarySensorEntity] = [ScooterConnectionSensor(coordinator)]
     if reports_current:
         entities.append(ScooterChargingSensor(coordinator))

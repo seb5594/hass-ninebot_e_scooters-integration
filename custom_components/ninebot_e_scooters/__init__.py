@@ -279,20 +279,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
         entry.async_on_unload(_cancel_start_listener)
     return True
 
-
-async def async_remove_config_entry_device(
-    hass: HomeAssistant, entry: NinebotScooterConfigEntry, device_entry
-) -> bool:
-    """Offer Delete on the device page.
-
-    An entry holds exactly one scooter, so deleting the scooter's device deletes
-    the entry with it; any other device of the entry is a leftover and just goes.
-    """
-    address = entry.data["address"].upper()
-    if any(domain == DOMAIN and identifier.upper() == address
-           for domain, identifier in device_entry.identifiers):
-        hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
-    return True
+# REMOVED: Keep config-entry deletion separate from this model-support change.
+# It needs its own Home Assistant lifecycle test before it is introduced.
+#
+# async def async_remove_config_entry_device(
+#     hass: HomeAssistant, entry: NinebotScooterConfigEntry, device_entry
+# ) -> bool:
+#     """Offer Delete on the device page.
+#
+#     An entry holds exactly one scooter, so deleting the scooter's device deletes
+#     the entry with it; any other device of the entry is a leftover and just goes.
+#     """
+#     address = entry.data["address"].upper()
+#     if any(domain == DOMAIN and identifier.upper() == address
+#            for domain, identifier in device_entry.identifiers):
+#         hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
+#     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntry) -> None:

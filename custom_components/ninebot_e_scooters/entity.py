@@ -55,18 +55,14 @@ def async_setup_controls(
     """Add write controls only for scooters whose protocol can carry them.
 
     A family read through a word-register map gets only the controls its map
-    can write; the others would stay unavailable forever and are removed.
+    can write; existing entries for unsupported controls remain in the registry.
     """
     if coordinator.provided_fields is None:
         async_add_entities(entities)
         return
     writable = coordinator.transport_profile.registers.writable_fields
-    registry = entity_registry.async_get(hass)
-    for entity in entities:
-        if entity.control_field in writable:
-            continue
-        if (entity_id := registry.async_get_entity_id(platform, DOMAIN, entity.unique_id)) is not None:
-            registry.async_remove(entity_id)
+    # REMOVED: Do not delete existing control entries when a model does not expose a write field.
+    # Dashboards and automations can still reference those stable entity IDs.
     if kept := [entity for entity in entities if entity.control_field in writable]:
         async_add_entities(kept)
 

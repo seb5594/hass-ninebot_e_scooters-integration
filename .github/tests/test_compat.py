@@ -219,6 +219,16 @@ def test_description_dataclasses_are_frozen_exactly_when_home_assistant_freezes_
             item.key = "b"
 
 
+@pytest.mark.parametrize(("version", "expected"), [
+    ((2023, 2), {}),
+    ((2026, 9), {"suggested_display_precision": 1}),
+])
+def test_sensor_description_attributes_only_use_supported_fields(version, expected):
+    assert load_compat(version=version).sensor_description_attributes(
+        suggested_display_precision=1
+    ) == expected
+
+
 def entity_class(compat, module):
     return type("Entity", (compat.EntityNameFallback,), {"__module__": module, "_attr_translation_key": "battery_percent"})
 

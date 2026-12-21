@@ -26,7 +26,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity import EntityCategory
 
-from .helpers.compat import description_dataclass
+from .helpers.compat import description_dataclass, sensor_description_attributes
 from .const import DOMAIN, REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
 from .coordinator import ScooterCoordinator
 from .entity import ScooterEntity, async_enable_entities, async_remove_entities
@@ -70,14 +70,14 @@ TEMPERATURE_CELSIUS = {
 VOLTAGE_VOLTS = {
     "device_class": SensorDeviceClass.VOLTAGE,
     "native_unit_of_measurement": UnitOfElectricPotential.VOLT,
-    "suggested_display_precision": 1,
+    **sensor_description_attributes(suggested_display_precision=1),
 }
 # Lifetime counters run into thousands of hours; seconds are unreadable there.
 LIFETIME_HOURS = {
     "device_class": SensorDeviceClass.DURATION,
     "native_unit_of_measurement": UnitOfTime.SECONDS,
     "suggested_unit_of_measurement": UnitOfTime.HOURS,
-    "suggested_display_precision": 1,
+    **sensor_description_attributes(suggested_display_precision=1),
 }
 
 
@@ -247,7 +247,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
-        suggested_display_precision=0,
+        **sensor_description_attributes(suggested_display_precision=0),
         value_fn=lambda data: data.uptime_s,
     ),
     _reading(
@@ -314,7 +314,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         sensor_group=BATTERY_HEALTH,
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=AMPERE_HOURS,
-        suggested_display_precision=1,
+        **sensor_description_attributes(suggested_display_precision=1),
         value_fn=lambda data: data.battery_capacity_delivered_ah,
     ),
     _diagnostic(
@@ -324,7 +324,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=2,
+        **sensor_description_attributes(suggested_display_precision=2),
         value_fn=lambda data: data.battery_energy_delivered_wh,
     ),
     _reading(
@@ -465,11 +465,14 @@ async def async_setup_entry(
         and _is_provided(description, provided, coordinator.display_model)
     ]
     wanted_keys = {description.key for description in wanted}
-    async_remove_entities(
-        hass, Platform.SENSOR, coordinator.address,
-        (*OBSOLETE_SENSOR_KEYS,
-         *(description.key for description in SENSORS if description.key not in wanted_keys)),
-    )
+    switched_off_keys = [
+        description.key for description in SENSORS if not _is_switched_on(description, groups)
+    ]
+
+    # REMOVED: Do not delete registry entries merely because a model does not expose a field.
+    # Existing IDs may still be referenced by dashboards and automations.
+    async_remove_entities(hass, Platform.SENSOR, coordinator.address,
+                          (*OBSOLETE_SENSOR_KEYS, *switched_off_keys))
     if provided is not None:
         async_enable_entities(hass, Platform.SENSOR, coordinator.address, wanted_keys)
     async_add_entities(ScooterSensor(coordinator, description) for description in wanted)

@@ -8,7 +8,8 @@ cell voltages, and read-only families get no controls at all.
 import asyncio
 from dataclasses import dataclass, fields
 import importlib
-import importlib.util
+# REMOVED: The device deletion lifecycle test belongs to a separate change.
+# importlib.util
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
@@ -152,14 +153,15 @@ def platforms(runtime, monkeypatch):  # noqa: F811
     return SimpleNamespace(modules=loaded, registry=registry, set_up=set_up)
 
 
-def _integration(monkeypatch):
-    """Load the package __init__ itself, which the conftest leaves unexecuted."""
-    spec = importlib.util.spec_from_file_location(
-        PACKAGE, PACKAGE_PATH / "__init__.py", submodule_search_locations=[str(PACKAGE_PATH)])
-    package = importlib.util.module_from_spec(spec)
-    monkeypatch.setitem(sys.modules, PACKAGE, package)
-    spec.loader.exec_module(package)
-    return package
+# REMOVED: The device deletion lifecycle test belongs to a separate change.
+# def _integration(monkeypatch):
+#     """Load the package __init__ itself, which the conftest leaves unexecuted."""
+#     spec = importlib.util.spec_from_file_location(
+#         PACKAGE, PACKAGE_PATH / "__init__.py", submodule_search_locations=[str(PACKAGE_PATH)])
+#     package = importlib.util.module_from_spec(spec)
+#     monkeypatch.setitem(sys.modules, PACKAGE, package)
+#     spec.loader.exec_module(package)
+#     return package
 
 
 ALL_GROUPS = {"sensor_groups": ["riding", "temperatures", "battery_health", "device_info", "status_codes"]}
@@ -196,7 +198,9 @@ def test_e2_pro_gets_only_the_entities_its_registers_fill(platforms):
     assert {entity.entity_description.key for entity in added["binary_sensor"]} == {"connected", "charging"}
     assert [entity.control_field for entity in added["lock"]] == ["is_lock_on"]
     assert "switch" not in added and "select" not in added
-    assert set(platforms.registry.removed) == set(platforms.registry.entities.values())
+    # REMOVED: Unsupported model fields must not remove existing registry IDs.
+    # assert set(platforms.registry.removed) == set(platforms.registry.entities.values())
+    assert platforms.registry.removed == []
 
 
 def test_e2_pro_starts_with_every_sensor_enabled(platforms):
@@ -351,22 +355,23 @@ def test_controls_call_the_coordinator_and_reject_unknown_options(platforms):
     assert [value for name, value in calls[:4]] == [True, False, True, False]
 
 
-@pytest.mark.parametrize(("identifier", "removes_entry"), [
-    pytest.param(ADDRESS.lower(), True, id="the-scooter-itself"),
-    pytest.param("11:22:33:44:55:66", False, id="a-leftover-device"),
-])
-def test_deleting_a_device_from_its_page(platforms, monkeypatch, identifier, removes_entry):
-    integration = _integration(monkeypatch)
-    removed, scheduled = [], []
-
-    async def remove(entry_id):
-        removed.append(entry_id)
-
-    hass = SimpleNamespace(config_entries=SimpleNamespace(async_remove=remove),
-                           async_create_task=lambda coroutine: scheduled.append(coroutine))
-    entry = SimpleNamespace(entry_id="entry-1", data={"address": ADDRESS})
-    device = SimpleNamespace(identifiers={("ninebot_e_scooters", identifier)})
-    assert asyncio.run(integration.async_remove_config_entry_device(hass, entry, device)) is True
-    for coroutine in scheduled:
-        asyncio.run(coroutine)
-    assert removed == (["entry-1"] if removes_entry else [])
+# REMOVED: Keep config-entry deletion separate from this model-support change.
+# @pytest.mark.parametrize(("identifier", "removes_entry"), [
+#     pytest.param(ADDRESS.lower(), True, id="the-scooter-itself"),
+#     pytest.param("11:22:33:44:55:66", False, id="a-leftover-device"),
+# ])
+# def test_deleting_a_device_from_its_page(platforms, monkeypatch, identifier, removes_entry):
+#     integration = _integration(monkeypatch)
+#     removed, scheduled = [], []
+#
+#     async def remove(entry_id):
+#         removed.append(entry_id)
+#
+#     hass = SimpleNamespace(config_entries=SimpleNamespace(async_remove=remove),
+#                            async_create_task=lambda coroutine: scheduled.append(coroutine))
+#     entry = SimpleNamespace(entry_id="entry-1", data={"address": ADDRESS})
+#     device = SimpleNamespace(identifiers={("ninebot_e_scooters", identifier)})
+#     assert asyncio.run(integration.async_remove_config_entry_device(hass, entry, device)) is True
+#     for coroutine in scheduled:
+#         asyncio.run(coroutine)
+#     assert removed == (["entry-1"] if removes_entry else [])
