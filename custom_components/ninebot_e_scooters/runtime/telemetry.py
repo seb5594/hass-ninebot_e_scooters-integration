@@ -25,10 +25,17 @@ from ..protocols.ninebot.packet import (
     make_read,
 )
 from ..protocols.xiaomi import ScooterData, ScooterMessage, apply_message
+from ..protocols.ninebot.registers import ESC_STATUS
 from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet
+from ..helpers.link_security import clear_link_security_issue
 from ..helpers.storage import restore, snapshot
 from .errors import ScooterConnectionError
-from .constants import EXTRA_READ_REGISTERS, GATT_RETRY_COOLDOWN, STATIC_EXTRA_NAMES
+from .constants import (
+    EXTRA_READ_REGISTERS,
+    GATT_RETRY_COOLDOWN,
+    STANDBY_POLL_INTERVAL,
+    STATIC_EXTRA_NAMES,
+)
 import logging
 
 _LOGGER = logging.getLogger(__name__)
@@ -124,6 +131,13 @@ class TelemetryMixin:
                 f"{self._stage}: {type(err).__name__}: {err!r}"
             ) from err
 
+        if not replies and getattr(self.transport_profile, "esc_sleeps_in_standby", False):
+            self._stage = "scooter_standby"
+            self._retry_not_before = max(
+                self._retry_not_before, asyncio.get_running_loop().time() + STANDBY_POLL_INTERVAL)
+            _LOGGER.debug("Scooter ESC silent; keeping the link while it is in standby")
+            return self.data or ScooterData()
+
         if not replies:
             self._empty_read_count += 1
             self._last_error = "No telemetry reply in the authenticated session"
@@ -139,10 +153,14 @@ class TelemetryMixin:
         self._empty_read_count = 0
         data = replace(self.data, raw_packets=()) if self.data is not None else ScooterData()
         decoded_count = 0
+        registers = getattr(self.transport_profile, "registers", None)
         for packet in replies:
             if getattr(self, "_uses_ninebot", lambda: False)():
-                if apply_ninebot_packet(data, packet):
+                if apply_ninebot_packet(data, packet, registers):
                     decoded_count += 1
+                    if ((packet.source, packet.index) == (ESC_STATUS.target, ESC_STATUS.index)
+                            and data.is_lock_on is not None):
+                        self._setting_read_at["is_lock_on"] = datetime.now(UTC)
                     if packet.index == 0x10 and data.serial:
                         self._identify_serial(data.serial)
                 continue
@@ -242,6 +260,8 @@ class TelemetryMixin:
         self._last_telemetry_at = datetime.now(UTC)
         self._saved_snapshot = snapshot(self.address, data, self._last_telemetry_at)
         self._feedback_invitation.note_live_reading(self.display_model, self.has_hardware_tested_profile)
+        if getattr(self.transport_profile, "refuses_link_security", False):
+            clear_link_security_issue(self.hass, self.entry.entry_id)
         now = time.monotonic()
         if now - self._last_saved_at >= 60 or (
             self.data is not None

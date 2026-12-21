@@ -78,7 +78,7 @@ def test_button_notice_embeds_animated_gif_served_without_config_writes(reuse_st
             await run(state, reuse_stored_key=reuse_stored_key)
         assert len(notices.created) == 2  # Button guidance, then failure.
         message, title, _notice_id = notices.created[0]
-        assert f'<p align="center"><img alt="Animation: Einschalttaste am Scooter kurz drücken" src="{url}"></p>' in message
-        assert ("Gespeicherten Schlüssel" in title) is reuse_stored_key
+        assert f'<p align="center"><img alt="Animation: press the power button on the scooter briefly" src="{url}"></p>' in message
+        assert ("stored key" in title) is reuse_stored_key
 
     asyncio.run(check())

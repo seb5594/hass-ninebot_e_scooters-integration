@@ -15,6 +15,7 @@ from ..protocols.ninebot.packet import (
     CMD_WRITE_ACK,
     CMD_WRITE_NO_REPLY,
     SOURCE_PHONE,
+    DeviceId,
     TARGET_ESC,
     NinebotPacket,
     RegisterReadSize,
@@ -23,12 +24,16 @@ from ..protocols.ninebot.packet import (
     XIAOMI1S_KNOWN_LOCK_BYTES,
     make_read,
 )
+from ..protocols.ninebot.registers import ESC_SPEED, ESC_STATUS
+from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet
 from ..protocols.xiaomi import ScooterMessage, apply_message
 from .errors import ScooterConnectionError
 from .constants import MAX_ADVERTISEMENT_AGE
 import logging
 
 _LOGGER = logging.getLogger(__name__)
+
+LOCK_STATE_READS = 3
 
 
 class ControlsMixin:
@@ -132,6 +137,10 @@ class ControlsMixin:
 
     async def async_set_lock(self, locked: bool) -> None:
         """Legacy lock/unlock may reboot the controller."""
+        registers = getattr(getattr(self, "transport_profile", None), "registers", None)
+        if registers is not None and registers.lock_registers is not None:
+            await self._async_set_register_lock(locked)
+            return
         if not self.supports_action("is_lock_on"):
             raise ScooterConnectionError("Sperre für das erkannte Scooter-Modell nicht geprüft")
         if self.data is None or self.data.is_lock_on is None:
@@ -256,3 +265,41 @@ class ControlsMixin:
             Xiaomi1sEscRegister.WORK_MODE, mode, Xiaomi1sEscRegister.WORK_MODE,
             RegisterReadSize.WORD, "work_mode", mode,
         )
+
+    async def _async_set_register_lock(self, locked: bool) -> None:
+        """Lock or unlock through the ESC, only at a freshly read standstill."""
+        registers = self._register_map
+        if registers.lock_registers is None or not self.supports_action("is_lock_on"):
+            raise ScooterConnectionError("This scooter cannot be locked from Home Assistant")
+        if self.data is None or self.data.is_lock_on is None:
+            raise ScooterConnectionError("Lock state unknown")
+        if self.data.is_lock_on == locked:
+            return
+        async with self._command_lock:
+            if not self.setting_fresh("is_lock_on"):
+                raise ScooterConnectionError("Scooter not connected or switched off")
+            speed = await self._async_read_ninebot_block(ESC_SPEED)
+            moving = replace(self.data)
+            if (speed is None or not apply_ninebot_packet(moving, speed, registers)
+                    or moving.speed_kmh is None or abs(moving.speed_kmh) >= 0.01):
+                raise ScooterConnectionError("Scooter moving or speed unknown; lock not changed")
+            index = registers.lock_registers[0 if locked else 1]
+            _LOGGER.info("Scooter control write register 0x%02X", index)
+            ack = await self._async_crypto_request(
+                NinebotPacket(self._host_id, DeviceId.ESC, CMD_WRITE, index, (1).to_bytes(2, "little")),
+                expected_commands={CMD_WRITE_ACK},
+                timeout=1.5, accept_timeout=True, quiet_timeout=True,
+            )
+            if ack is None:
+                raise ScooterConnectionError("Scooter did not accept the lock command")
+            for attempt in range(LOCK_STATE_READS):
+                if attempt:
+                    await asyncio.sleep(0.3)
+                status = await self._async_read_ninebot_block(ESC_STATUS)
+                updated = replace(self.data)
+                if (status is not None and apply_ninebot_packet(updated, status, registers)
+                        and updated.is_lock_on == locked):
+                    self._setting_read_at["is_lock_on"] = datetime.now(UTC)
+                    self.async_set_updated_data(updated)
+                    return
+            raise ScooterConnectionError("Lock command sent, new state not confirmed")

@@ -10,3 +10,12 @@ ignore = ["E501", "W503"]
 [tool.pycodestyle]
 max-line-length = 100
 ignore = ["E501", "W503"]
+
+[tool.coverage.run]
+source = ["custom_components/ninebot_e_scooters"]
+branch = false
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+sort = "Cover"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Any, Callable
 
@@ -16,6 +17,7 @@ from homeassistant.const import (
     Platform,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
+    UnitOfEnergy,
     UnitOfLength,
     UnitOfPower,
     UnitOfSpeed,
@@ -24,10 +26,10 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity import EntityCategory
 
-from .helpers.compat import description_dataclass
+from .helpers.compat import description_dataclass, sensor_description_attributes
 from .const import DOMAIN, REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
 from .coordinator import ScooterCoordinator
-from .entity import ScooterEntity, async_remove_entities
+from .entity import ScooterEntity, async_enable_entities, async_remove_entities
 from .protocols.data import ScooterData
 from .helpers.sensor_groups import (
     BATTERY_HEALTH,
@@ -45,6 +47,8 @@ BATTERY_CELL_COUNT = 10
 OBSOLETE_SENSOR_KEYS = ("connection_status", "kers_mode", "detected_model", "last_telemetry")
 
 RIDE_MODE_STATES = {number: label.lower() for number, label in RIDE_MODE_LABELS_1S.items()}
+# Every name a register map can report; the E2 Pro has a walking mode.
+RIDE_MODE_OPTIONS = sorted({*RIDE_MODE_STATES.values(), "walk"})
 
 # Device class and unit pairs shared by several sensors.
 DISTANCE_KILOMETERS = {
@@ -66,6 +70,14 @@ TEMPERATURE_CELSIUS = {
 VOLTAGE_VOLTS = {
     "device_class": SensorDeviceClass.VOLTAGE,
     "native_unit_of_measurement": UnitOfElectricPotential.VOLT,
+    **sensor_description_attributes(suggested_display_precision=1),
+}
+# Lifetime counters run into thousands of hours; seconds are unreadable there.
+LIFETIME_HOURS = {
+    "device_class": SensorDeviceClass.DURATION,
+    "native_unit_of_measurement": UnitOfTime.SECONDS,
+    "suggested_unit_of_measurement": UnitOfTime.HOURS,
+    **sensor_description_attributes(suggested_display_precision=1),
 }
 
 
@@ -96,10 +108,15 @@ def _diagnostic(*, key: str, **attributes: Any) -> ScooterSensorDescription:
 
 
 def _status_code(key: str) -> ScooterSensorDescription:
-    """A raw 16-bit status register, printed as 0x0000 like service tools do."""
+    """A raw 16-bit status register, printed as 0x0000 like service tools do.
+
+    Hidden from dashboards, but its changes still reach the logbook, which
+    leaves out only sensors with a unit or a state class.
+    """
     return _diagnostic(
         key=key,
         sensor_group=STATUS_CODES,
+        entity_registry_visible_default=False,
         value_fn=lambda data: _as_hex_word(getattr(data, key)),
     )
 
@@ -129,6 +146,14 @@ def _manufacture_date(data: ScooterData) -> date | None:
     return date.fromisoformat(stored) if stored else None
 
 
+def _work_mode(value: int | None, transport: object) -> str | None:
+    """Name the ride mode with the numbering of the scooter's register map."""
+    names = getattr(getattr(transport, "registers", None), "work_modes", None)
+    if names is None:
+        return RIDE_MODE_STATES.get(value)
+    return names[value] if value is not None and 0 <= value < len(names) else None
+
+
 def _reference_range_km(battery_percent: float | None, model: str) -> float | None:
     """Scale the manufacturer's range for the model by the current charge."""
     maximum = REFERENCE_RANGE_KM.get(model)
@@ -138,7 +163,8 @@ def _reference_range_km(battery_percent: float | None, model: str) -> float | No
 
 
 SENSORS: tuple[ScooterSensorDescription, ...] = (
-    # Always on: what matters for a scooter parked at home.
+    # Always on: what matters for a scooter parked at home; the electrical
+    # details behind the percentage are diagnostics.
     _reading(
         key="battery_percent",
         device_class=SensorDeviceClass.BATTERY,
@@ -147,16 +173,19 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
     ),
     _reading(
         key="battery_capacity",
+        entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=AMPERE_HOURS,
         value_fn=lambda data: data.battery_capacity_ah,
     ),
     _reading(
         key="battery_voltage",
+        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.battery_voltage_v,
         **VOLTAGE_VOLTS,
     ),
     _reading(
         key="battery_current",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         value_fn=lambda data: data.battery_current_a,
@@ -196,7 +225,6 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
     _reading(
         key="average_speed",
         sensor_group=RIDING,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.speed_average_kmh,
         **SPEED_KILOMETERS_PER_HOUR,
     ),
@@ -210,8 +238,8 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         key="work_mode",
         sensor_group=RIDING,
         device_class=SensorDeviceClass.ENUM,
-        options=list(RIDE_MODE_STATES.values()),
-        value_fn=lambda data: RIDE_MODE_STATES.get(data.work_mode),
+        options=RIDE_MODE_OPTIONS,
+        # Computed from the register map in ScooterSensor.native_value.
     ),
     _reading(
         key="uptime",
@@ -219,6 +247,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
+        **sensor_description_attributes(suggested_display_precision=0),
         value_fn=lambda data: data.uptime_s,
     ),
     _reading(
@@ -226,18 +255,16 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         sensor_group=RIDING,
         entity_category=EntityCategory.DIAGNOSTIC,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.SECONDS,
         value_fn=lambda data: data.total_runtime_s,
+        **LIFETIME_HOURS,
     ),
     _reading(
         key="total_ridetime",
         sensor_group=RIDING,
         entity_category=EntityCategory.DIAGNOSTIC,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.SECONDS,
         value_fn=lambda data: data.total_ridetime_s,
+        **LIFETIME_HOURS,
     ),
     # Temperatures: room temperature while parked.
     _reading(
@@ -255,7 +282,6 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
     _reading(
         key="frame_temperature",
         sensor_group=TEMPERATURES,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.frame_temperature_c,
         **TEMPERATURE_CELSIUS,
     ),
@@ -266,12 +292,12 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         value_fn=lambda data: data.battery_health_percent,
     ),
-    _sensor(
+    _diagnostic(
         key="battery_charge_cycles",
         sensor_group=BATTERY_HEALTH,
         value_fn=lambda data: data.battery_charge_cycles,
     ),
-    _sensor(
+    _diagnostic(
         key="battery_charge_count",
         sensor_group=BATTERY_HEALTH,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -282,6 +308,24 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         sensor_group=BATTERY_HEALTH,
         native_unit_of_measurement=AMPERE_HOURS,
         value_fn=lambda data: data.battery_designed_capacity_ah,
+    ),
+    _diagnostic(
+        key="battery_capacity_delivered",
+        sensor_group=BATTERY_HEALTH,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=AMPERE_HOURS,
+        **sensor_description_attributes(suggested_display_precision=1),
+        value_fn=lambda data: data.battery_capacity_delivered_ah,
+    ),
+    _diagnostic(
+        key="battery_energy_delivered",
+        sensor_group=BATTERY_HEALTH,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        **sensor_description_attributes(suggested_display_precision=2),
+        value_fn=lambda data: data.battery_energy_delivered_wh,
     ),
     _reading(
         key="cell_min_voltage",
@@ -344,8 +388,61 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
 )
 
 
+# The ScooterData fields a sensor is computed from, where they differ from its key.
+SENSOR_FIELDS: dict[str, tuple[str, ...]] = {
+    "battery_capacity": ("battery_capacity_ah",),
+    "battery_voltage": ("battery_voltage_v",),
+    "battery_current": ("battery_current_a",),
+    "battery_power": ("battery_voltage_v", "battery_current_a"),
+    "odometer": ("odometer_km",),
+    "remaining_range": ("distance_left_km",),
+    "reference_range": ("battery_percent",),
+    "speed": ("speed_kmh",),
+    "average_speed": ("speed_average_kmh",),
+    "trip_distance": ("trip_distance_m",),
+    "uptime": ("uptime_s",),
+    "total_runtime": ("total_runtime_s",),
+    "total_ridetime": ("total_ridetime_s",),
+    "battery_temperature_1": ("battery_temperature_1_c",),
+    "battery_temperature_2": ("battery_temperature_2_c",),
+    "frame_temperature": ("frame_temperature_c",),
+    "battery_designed_capacity": ("battery_designed_capacity_ah",),
+    "battery_capacity_delivered": ("battery_capacity_delivered_ah",),
+    "battery_energy_delivered": ("battery_energy_delivered_wh",),
+    "cell_min_voltage": ("battery_cell_voltages",),
+    "cell_max_voltage": ("battery_cell_voltages",),
+    "cell_voltage_delta": ("battery_cell_voltages",),
+    **{f"cell_{index}": ("battery_cell_voltages",) for index in range(1, BATTERY_CELL_COUNT + 1)},
+}
+
+
+def sensor_fields(key: str) -> tuple[str, ...]:
+    """The ScooterData fields the sensor with this key reads."""
+    return SENSOR_FIELDS.get(key, (key,))
+
+
 def _is_switched_on(description: ScooterSensorDescription, groups: frozenset[str]) -> bool:
     return description.sensor_group is None or description.sensor_group in groups
+
+
+def _is_provided(
+    description: ScooterSensorDescription, provided: frozenset[str] | None, model: str
+) -> bool:
+    """Whether the scooter's register map can fill the sensor; unknown maps keep it."""
+    if provided is None:
+        return True
+    if description.key == "reference_range" and model not in REFERENCE_RANGE_KM:
+        return False
+    return provided.issuperset(sensor_fields(description.key))
+
+
+def _shown(
+    description: ScooterSensorDescription, provided: frozenset[str] | None
+) -> ScooterSensorDescription:
+    """A register map keeps only what the scooter fills, so none of it starts disabled."""
+    if provided is None or description.entity_registry_enabled_default:
+        return description
+    return replace(description, entity_registry_enabled_default=True)
 
 
 async def async_setup_entry(
@@ -353,20 +450,32 @@ async def async_setup_entry(
     entry,
     async_add_entities,
 ) -> None:
-    """Set up the always-on sensors and the optional groups the user switched on."""
+    """Set up the always-on sensors and the optional groups the user switched on.
+
+    A sensor the scooter's register map cannot fill is neither created nor
+    kept in the registry, so a scooter without a battery board shows no
+    battery current or cell voltages that would stay unknown forever.
+    """
     coordinator: ScooterCoordinator = entry.runtime_data
     groups = selected_sensor_groups(entry.options)
+    provided = coordinator.provided_fields
+    wanted = [
+        _shown(description, provided) for description in SENSORS
+        if _is_switched_on(description, groups)
+        and _is_provided(description, provided, coordinator.display_model)
+    ]
+    wanted_keys = {description.key for description in wanted}
     switched_off_keys = [
         description.key for description in SENSORS if not _is_switched_on(description, groups)
     ]
-    async_remove_entities(
-        hass, Platform.SENSOR, coordinator.address, (*OBSOLETE_SENSOR_KEYS, *switched_off_keys)
-    )
-    async_add_entities(
-        ScooterSensor(coordinator, description)
-        for description in SENSORS
-        if _is_switched_on(description, groups)
-    )
+
+    # REMOVED: Do not delete registry entries merely because a model does not expose a field.
+    # Existing IDs may still be referenced by dashboards and automations.
+    async_remove_entities(hass, Platform.SENSOR, coordinator.address,
+                          (*OBSOLETE_SENSOR_KEYS, *switched_off_keys))
+    if provided is not None:
+        async_enable_entities(hass, Platform.SENSOR, coordinator.address, wanted_keys)
+    async_add_entities(ScooterSensor(coordinator, description) for description in wanted)
 
 
 class ScooterSensor(ScooterEntity, SensorEntity):
@@ -414,4 +523,6 @@ class ScooterSensor(ScooterEntity, SensorEntity):
             return None
         if self.entity_description.key == "reference_range":
             return _reference_range_km(data.battery_percent, self.coordinator.display_model)
+        if self.entity_description.key == "work_mode":
+            return _work_mode(data.work_mode, self.coordinator.transport_profile)
         return self.entity_description.value_fn(data)

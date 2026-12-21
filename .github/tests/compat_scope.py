@@ -20,6 +20,7 @@ EXPORTED = (
     "clear_advertisement_history",
     "create_background_task",
     "describe_unreachable_scooter",
+    "sensor_description_attributes",
 )
 
 
@@ -41,6 +42,18 @@ def load_compat(bluetooth=None, static_path_config=None, version=(2026, 9),
         "homeassistant": _module("homeassistant"),
         "homeassistant.components": _module(
             "homeassistant.components", bluetooth=bluetooth or SimpleNamespace()
+        ),
+        "homeassistant.components.sensor": _module(
+            "homeassistant.components.sensor",
+            SensorEntityDescription=(
+                type("SensorEntityDescription", (), {
+                    "__init__": lambda self, key, suggested_display_precision=None: None,
+                })
+                if version >= (2024, 1)
+                else type("SensorEntityDescription", (), {
+                    "__init__": lambda self, key: None,
+                })
+            ),
         ),
         "homeassistant.components.http": _module(
             "homeassistant.components.http", StaticPathConfig=static_path_config

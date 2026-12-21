@@ -75,7 +75,8 @@ def runtime(monkeypatch):
     registry = module("homeassistant.helpers.device_registry", DeviceInfo=dict,
                       async_get=lambda hass: SimpleNamespace(async_get_device=lambda **kwargs: None))
     issues = module("homeassistant.helpers.issue_registry", async_create_issue=lambda *args, **kwargs: None,
-                    async_delete_issue=lambda *args, **kwargs: None, IssueSeverity=SimpleNamespace(WARNING="warning"))
+                    async_delete_issue=lambda *args, **kwargs: None,
+                    IssueSeverity=SimpleNamespace(WARNING="warning", ERROR="error"))
     module("homeassistant.helpers", device_registry=registry, issue_registry=issues)
     module("homeassistant.helpers.entity", Entity=type("Entity", (), {"_name_translation_key": None}))
     module("homeassistant.helpers.redact", async_redact_data=lambda data, keys: data)
@@ -84,7 +85,9 @@ def runtime(monkeypatch):
     # Reload only the HA-facing modules so every dependency uses these doubles.
     names = ["custom_components.ninebot_e_scooters.runtime." + name
              for name in ("errors", "device", "connection", "session", "requests", "telemetry", "controls")]
-    names.extend(("custom_components.ninebot_e_scooters.helpers.feedback", "custom_components.ninebot_e_scooters.coordinator"))
+    names.extend(("custom_components.ninebot_e_scooters.helpers.feedback",
+                  "custom_components.ninebot_e_scooters.helpers.link_security",
+                  "custom_components.ninebot_e_scooters.coordinator"))
     for name in names:
         monkeypatch.delitem(sys.modules, name, raising=False)
     implementation = importlib.import_module(names[-1])

@@ -16,7 +16,7 @@ from .helpers.feedback import FeedbackInvitation
 from .protocols.legacy import LegacyM365Link
 from .protocols.ninebot.crypto import NinebotCrypto
 from .protocols.ninebot.packet import DeviceId, NinebotPacket
-from .models.profiles import AUTO_MODEL, identify_model
+from .models.profiles import AUTO_MODEL, configured_model, identify_model
 from .helpers.sensor_groups import selected_sensor_groups
 from .protocols.xiaomi import ScooterData
 from .helpers.storage import storage_key
@@ -41,7 +41,7 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         """Initialize the coordinator."""
         self.address = address
         self.device_name = name
-        self.model = entry.options.get(CONF_MODEL, MODEL)
+        self.model = configured_model(entry.options.get(CONF_MODEL, MODEL))
         self._auto_model_pending = self.model == AUTO_MODEL
         self._model_identification = identify_model(None, name)
         self._model_conflict = False

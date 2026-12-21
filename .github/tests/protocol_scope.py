@@ -40,6 +40,16 @@ if UTILITIES_MODULE_NAME not in sys.modules:
 else:
     utilities = sys.modules[UTILITIES_MODULE_NAME]
 
+NOTICES_MODULE_NAME = "isolated_ninebot_notices_test_scope"
+if NOTICES_MODULE_NAME not in sys.modules:
+    notices_path = Path(__file__).resolve().parents[2] / "custom_components/ninebot_e_scooters/helpers/notices.py"
+    spec = importlib.util.spec_from_file_location(NOTICES_MODULE_NAME, notices_path)
+    notices = importlib.util.module_from_spec(spec)
+    sys.modules[NOTICES_MODULE_NAME] = notices
+    spec.loader.exec_module(notices)
+else:
+    notices = sys.modules[NOTICES_MODULE_NAME]
+
 
 PROTOCOL_SYMBOLS = (
     "BLE129_APP_KEY_LENGTH",
@@ -70,6 +80,8 @@ def add_utility_symbols(namespace: dict) -> dict:
     namespace.setdefault("TIMEOUT_ERRORS", utilities.TIMEOUT_ERRORS)
     namespace.setdefault("async_timeout", utilities.timeout)
     namespace.setdefault("UTC", utilities.UTC)
+    namespace.setdefault("notice_text", notices.notice_text)
+    namespace.setdefault("power_button_image", notices.power_button_image)
     return namespace
 
 

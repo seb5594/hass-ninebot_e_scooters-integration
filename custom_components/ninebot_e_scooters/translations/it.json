@@ -1,0 +1,304 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Seleziona il tuo monopattino Ninebot/Xiaomi",
+        "description": "Home Assistant cerca i monopattini Ninebot e Xiaomi nelle vicinanze con il suo stack Bluetooth integrato.",
+        "data": {
+          "address": "Monopattino",
+          "model": "Modello del monopattino (automatico se sconosciuto)",
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
+        },
+        "data_description": {
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Monopattino Ninebot/Xiaomi trovato",
+        "description": "Aggiungere {name} a Home Assistant? Il modello esatto viene rilevato dopo la prima sessione BLE riuscita. Dopo la configurazione, [dimmi in due minuti]({report_url}) se il tuo monopattino funziona. Serve a decidere quali modelli sono segnati come verificati.",
+        "data": {
+          "model": "Modello del monopattino (automatico se sconosciuto)",
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
+        },
+        "data_description": {
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigura il monopattino Ninebot/Xiaomi",
+        "description": "Seleziona il dispositivo Bluetooth da usare.",
+        "data": {
+          "address": "Monopattino"
+        }
+      },
+      "init": {
+        "title": "Opzioni del monopattino Ninebot/Xiaomi",
+        "description": "Scegli l'intervallo di lettura e il profilo del modello. Il rilevamento automatico richiede un numero di serie completo noto. I comandi restano disattivati sulle varianti non verificate.",
+        "data": {
+          "poll_interval": "Intervallo di lettura",
+          "model": "Modello del monopattino"
+        }
+      },
+      "retry_scan": {
+        "title": "Cerca di nuovo il monopattino Ninebot/Xiaomi",
+        "description": "Al momento nessun monopattino compatibile sta trasmettendo. Invia il modulo vuoto per cercare di nuovo. Solo se la ricerca continua a non riuscire, inserisci l'indirizzo BLE esatto e il nome trasmesso. Errore dello scanner: {scan_error}",
+        "data": {
+          "manual_address": "Indirizzo Bluetooth (facoltativo)",
+          "manual_name": "Nome Bluetooth esatto (facoltativo)",
+          "model": "Modello del monopattino (automatico se sconosciuto)",
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
+        },
+        "data_description": {
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
+        }
+      }
+    },
+    "progress": {
+      "pairing": "In attesa della conferma con il pulsante di accensione del monopattino. Si apre automaticamente un avviso con i passaggi esatti; può richiedere fino a un minuto."
+    },
+    "error": {
+      "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino.",
+      "invalid_address": "Indirizzo Bluetooth non valido",
+      "name_required": "Inserisci il nome Bluetooth trasmesso esatto",
+      "no_devices_found": "Nessun monopattino trovato. Cerca di nuovo.",
+      "model_required": "Seleziona il modello o la serie Ninebot prima di aggiungere questo dispositivo.",
+      "invalid_pairing_password": "La password è composta esattamente da 32 caratteri esadecimali (16 byte)."
+    },
+    "abort": {
+      "no_devices_found": "Nessun monopattino Ninebot/Xiaomi compatibile trovato nelle vicinanze.",
+      "already_configured": "Questo monopattino è già configurato.",
+      "not_supported": "Il dispositivo Bluetooth trovato non è un monopattino Ninebot/Xiaomi compatibile.",
+      "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_percent": {
+        "name": "Batteria"
+      },
+      "speed": {
+        "name": "Velocità"
+      },
+      "average_speed": {
+        "name": "Velocità media"
+      },
+      "odometer": {
+        "name": "Contachilometri"
+      },
+      "trip_distance": {
+        "name": "Distanza del viaggio"
+      },
+      "remaining_range": {
+        "name": "Autonomia residua indicata dal monopattino"
+      },
+      "battery_voltage": {
+        "name": "Tensione della batteria"
+      },
+      "battery_current": {
+        "name": "Corrente della batteria"
+      },
+      "battery_power": {
+        "name": "Potenza della batteria"
+      },
+      "battery_capacity": {
+        "name": "Capacità della batteria"
+      },
+      "battery_temperature_1": {
+        "name": "Temperatura della batteria 1"
+      },
+      "battery_temperature_2": {
+        "name": "Temperatura della batteria 2"
+      },
+      "frame_temperature": {
+        "name": "Temperatura del telaio"
+      },
+      "uptime": {
+        "name": "Tempo di accensione"
+      },
+      "total_runtime": {
+        "name": "Tempo totale di accensione"
+      },
+      "total_ridetime": {
+        "name": "Tempo totale di guida"
+      },
+      "cell_min_voltage": {
+        "name": "Tensione minima delle celle"
+      },
+      "cell_max_voltage": {
+        "name": "Tensione massima delle celle"
+      },
+      "cell_voltage_delta": {
+        "name": "Differenza di tensione tra le celle"
+      },
+      "firmware_version": {
+        "name": "Versione del firmware"
+      },
+      "bms_version": {
+        "name": "Versione del BMS"
+      },
+      "serial": {
+        "name": "Numero di serie"
+      },
+      "battery_manufacture_date": {
+        "name": "Data di produzione della batteria"
+      },
+      "work_mode": {
+        "name": "Modalità di guida",
+        "state": {
+          "drive": "Drive",
+          "eco": "Eco",
+          "sport": "Sport",
+          "walk": "Camminata"
+        }
+      },
+      "error_flags": {
+        "name": "Flag di errore"
+      },
+      "warning_flags": {
+        "name": "Flag di avviso"
+      },
+      "status_flags": {
+        "name": "Flag di stato"
+      },
+      "cell_1": {
+        "name": "Cella 1"
+      },
+      "cell_2": {
+        "name": "Cella 2"
+      },
+      "cell_3": {
+        "name": "Cella 3"
+      },
+      "cell_4": {
+        "name": "Cella 4"
+      },
+      "cell_5": {
+        "name": "Cella 5"
+      },
+      "cell_6": {
+        "name": "Cella 6"
+      },
+      "cell_7": {
+        "name": "Cella 7"
+      },
+      "cell_8": {
+        "name": "Cella 8"
+      },
+      "cell_9": {
+        "name": "Cella 9"
+      },
+      "cell_10": {
+        "name": "Cella 10"
+      },
+      "ble_version": {
+        "name": "Versione BLE"
+      },
+      "bms_status_flags": {
+        "name": "Flag di stato del BMS"
+      },
+      "battery_charge_cycles": {
+        "name": "Cicli di carica"
+      },
+      "battery_charge_count": {
+        "name": "Numero di ricariche"
+      },
+      "battery_designed_capacity": {
+        "name": "Capacità nominale"
+      },
+      "battery_capacity_delivered": {
+        "name": "Capacità erogata dalla batteria"
+      },
+      "battery_energy_delivered": {
+        "name": "Energia erogata dalla batteria"
+      },
+      "battery_health_percent": {
+        "name": "Stato di salute della batteria"
+      },
+      "reference_range": {
+        "name": "Autonomia di riferimento del produttore (stima)"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Connessione"
+      },
+      "charging": {
+        "name": "In carica"
+      }
+    },
+    "switch": {
+      "tail_light": {
+        "name": "Luce posteriore"
+      },
+      "cruise_control": {
+        "name": "Cruise control"
+      }
+    },
+    "lock": {
+      "scooter_lock": {
+        "name": "Blocco del monopattino"
+      }
+    },
+    "select": {
+      "kers_level": {
+        "name": "Livello KERS"
+      },
+      "ride_mode": {
+        "name": "Modalità di marcia"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni del monopattino Ninebot/Xiaomi",
+        "description": "Scegli l'intervallo di lettura, l'etichetta del modello e i sensori aggiuntivi. Le impostazioni non sono state verificate su tutte le varianti.",
+        "data": {
+          "poll_interval": "Intervallo di lettura",
+          "model": "Modello del monopattino",
+          "sensor_groups": "Sensori aggiuntivi",
+          "pairing_password": "Password del monopattino (facoltativa)"
+        },
+        "data_description": {
+          "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I sensori di un gruppo deselezionato vengono rimossi al salvataggio.",
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore (32 caratteri esadecimali) o quella usata prima da Home Assistant. Il monopattino memorizza una sola password; con quella dell'app Home Assistant accede senza dissociare l'app. Se resta vuota, Home Assistant si associa da solo con una pressione del pulsante di accensione e poi l'app va associata di nuovo."
+        }
+      }
+    },
+    "error": {
+      "invalid_pairing_password": "La password è composta esattamente da 32 caratteri esadecimali (16 byte)."
+    }
+  },
+  "selector": {
+    "sensor_groups": {
+      "options": {
+        "riding": "Guida: velocità, distanza del viaggio, modalità di guida, tempo di accensione, tempo totale di accensione/guida, stima dell'autonomia di riferimento",
+        "temperatures": "Temperature: batteria e telaio",
+        "battery_health": "Stato della batteria: salute, cicli di carica, numero di ricariche, capacità nominale, tensioni delle celle",
+        "device_info": "Informazioni sul dispositivo: firmware, versioni BMS e BLE, data della batteria, numero di serie",
+        "status_codes": "Codici di stato: registri grezzi di errore, avviso e stato per le segnalazioni di bug"
+      }
+    },
+    "model": {
+      "options": {
+        "auto": "Automatico"
+      }
+    }
+  },
+  "issues": {
+    "scooter_feedback": {
+      "title": "Il tuo {model} funziona?",
+      "description": "Il tuo {model} invia letture da alcuni giorni, ma questo modello non è ancora stato verificato su hardware reale. [Dimmi in due minuti]({report_url}) come funziona per te; \"funziona tutto\" è utile quanto una segnalazione di problema. Puoi ignorare questo avviso."
+    },
+    "bluez_link_security": {
+      "title": "{name} non riesce a restare connesso tramite questo adattatore Bluetooth",
+      "description": "{name} si presenta anche come tastiera Bluetooth (HID). Lo stack Bluetooth di questo host (BlueZ) chiede l'associazione appena lo rileva, il monopattino rifiuta e la connessione cade prima di leggere qualsiasi valore.\n\nUsa una di queste soluzioni:\n- Collega il monopattino tramite un proxy Bluetooth ESPHome con `active: true`, posizionato più vicino al monopattino di questo adattatore.\n- Sull'host, imposta `LEAutoSecurity=false` nella sezione `[General]` di `/etc/bluetooth/input.conf` e riavvia il servizio Bluetooth.\n\nQuesto avviso scompare dopo la prima lettura riuscita."
+    }
+  }
+}

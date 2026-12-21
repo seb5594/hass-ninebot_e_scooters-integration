@@ -57,6 +57,7 @@ __all__ = [
     "create_background_task",
     "describe_unreachable_scooter",
     "description_dataclass",
+    "sensor_description_attributes",
     "supports_progress_task",
 ]
 
@@ -68,6 +69,20 @@ LEGACY_BACKGROUND_TASKS: dict[str, set[asyncio.Task]] = {}
 description_dataclass = dataclass(
     frozen=(MAJOR_VERSION, MINOR_VERSION) >= (2024, 1), kw_only=True
 )
+
+
+def sensor_description_attributes(**attributes: Any) -> dict[str, Any]:
+    """Keep optional sensor-description fields compatible with older Home Assistant releases."""
+    try:
+        from homeassistant.components.sensor import SensorEntityDescription
+    except ImportError:
+        # Test doubles and very old builds may not expose the module at import time.
+        return attributes if (MAJOR_VERSION, MINOR_VERSION) >= (2023, 3) else {}
+    return {
+        name: value
+        for name, value in attributes.items()
+        if _accepts(SensorEntityDescription, name)
+    }
 
 
 def _accepts(function: Callable[..., Any], keyword: str) -> bool:

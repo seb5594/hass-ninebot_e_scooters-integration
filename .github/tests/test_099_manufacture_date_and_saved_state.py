@@ -2,7 +2,7 @@ from source_helpers import parse_source
 """Check BMS date decoding, cache boundaries and retained entity semantics."""
 
 from datetime import datetime
-from protocol_scope import UTC
+from protocol_scope import UTC, notices
 import asyncio
 import ast
 from pathlib import Path
@@ -84,12 +84,14 @@ def test_no_button_request_before_successful_5b_reply():
     scope = {
         "asyncio": asyncio,
         "persistent_notification": SimpleNamespace(async_create=lambda _hass, message, **kw: notes.append((message, kw))),
+        "notice_text": notices.notice_text,
     }
     exec(compile(ast.fix_missing_locations(unit), "<notice>", "exec"), scope)
 
     async def check():
         obj = SimpleNamespace(_last_transport_notice_at=0, _stage="ble129_init_5b",
-                              hass=object(), entry=SimpleNamespace(entry_id="test"))
+                              hass=SimpleNamespace(config=SimpleNamespace(language="de")),
+                              entry=SimpleNamespace(entry_id="test"))
         scope["_show_transport_notice"](obj)
         scope["_show_transport_notice"](obj)
         assert len(notes) == 1
