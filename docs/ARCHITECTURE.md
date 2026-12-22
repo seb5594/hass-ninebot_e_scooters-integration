@@ -63,6 +63,12 @@ names the board it is documented with; after complete silence a Ninebot session 
 other one, and an unidentified scooter is then recognized by the board that answered.
 Xiaomi sessions never leave 0x21.
 
+The reply to that challenge also says whether the scooter keeps a session password. If it
+does and the integration knows one, a Ninebot session logs in with 0x5D alone. 0x5C sets a
+password, and the scooter wants the power button for that, so it is only sent when the login
+was refused. Classic Ninebots without a stored password and Xiaomi scooters first try to read
+without a login, because some firmware allows it.
+
 Xiaomi blocks and Ninebot word registers have separate decoders. Word tables are
 ordered by target/index; byte-offset structures follow wire order. The Xiaomi
 optional read schedule retains its existing priority order to preserve which

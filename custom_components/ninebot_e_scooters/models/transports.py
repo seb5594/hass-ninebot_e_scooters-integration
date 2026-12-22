@@ -50,6 +50,9 @@ class TransportProfile:
     # The scooter keeps one session password. A host that knows it logs in
     # with 0x5D alone; sending 0x5C again would ask for the power button.
     resumes_with_password: bool = False
+    # Some firmware serves reads right after 0x5B or a repeated 0x5C, without
+    # a login. A session tries that before it asks for the power button.
+    may_resume_without_login: bool = True
     # The scooter also offers HID over GATT and refuses every pairing request.
     # BlueZ asks for one as soon as it sees HID, so a local adapter loses the
     # link at once; an ESPHome proxy never asks.
@@ -84,7 +87,7 @@ def _ninebot(
 ) -> TransportProfile:
     """A classic Ninebot family: ESC and BMS word registers, read-only."""
     return TransportProfile(family, documented_ble_versions, True, uart, host_id,
-                            CLASSIC_HANDSHAKE, CLASSIC_REGISTERS)
+                            CLASSIC_HANDSHAKE, CLASSIC_REGISTERS, resumes_with_password=True)
 
 
 # BLE versions are the ones ScooterHacking/NinebotCrypto lists per family. The
@@ -107,12 +110,14 @@ TRANSPORT_PROFILES: dict[str, TransportProfile] = {
         _ninebot(NINEBOT_D, uart=NINEBOT_UART),
         # F3 and Max G3 offer both serial services and answer on the Nordic one.
         TransportProfile(NINEBOT_VCU, (), True, NORDIC_UART, DeviceId.PHONE,
-                         VCU_HANDSHAKE, VCU_REGISTERS, resumes_with_password=True),
+                         VCU_HANDSHAKE, VCU_REGISTERS, resumes_with_password=True,
+                         may_resume_without_login=False),
         # Only the dashboard answers 0x5B; it reports a stored password and
         # accepts 0x5D under it without a new button press.
         TransportProfile(NINEBOT_E2_PRO, (), True, NORDIC_UART, DeviceId.PHONE,
                          (DeviceId.DASHBOARD,), E2_PRO_REGISTERS, resumes_with_password=True,
-                         refuses_link_security=True, esc_sleeps_in_standby=True),
+                         may_resume_without_login=False, refuses_link_security=True,
+                         esc_sleeps_in_standby=True),
     )
 }
 

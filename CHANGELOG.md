@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **No more button presses after the first pairing.** A Max G2 remembers the password Home
+  Assistant gave it, but the integration offered the same password again on every reconnect,
+  and the scooter answered by asking for the power button (or the headlight switch) each time.
+  Every Ninebot that reports a stored password is now logged in with it directly, the way the
+  Segway app does it. If the scooter has forgotten the password or knows another one, for
+  example after pairing with the app, the button request still appears once. (#42)
+
 ## 2026.12.21
 
 - **Xiaomi Pro 2 verified on hardware.** A Pro 2 has been read through this integration, so

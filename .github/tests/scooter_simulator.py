@@ -89,12 +89,17 @@ class SimulatedScooter:
         challenge: bytes = bytes(range(16)),
         pings_until_button_press: int = 0,
         stored_password: bytes | None = None,
+        answers_before_login: bool = False,
         applies_writes: bool = True,
     ) -> None:
         self.serial = serial
         self.requests: list[NinebotPacket] = []
         # The one session password the scooter keeps, as set by its last pairing.
         self.stored_password = stored_password
+        # A Xiaomi 1S serves registers right after 0x5B. A Max G2 ignores every
+        # board request until a 0x5D under the session password was accepted.
+        self._answers_before_login = answers_before_login
+        self._name = name
         self._crypto = DashboardCrypto(name, host_id=host_id, handshake_board=handshake_board)
         self._host_id = host_id
         self._handshake_board = handshake_board
@@ -110,6 +115,14 @@ class SimulatedScooter:
     def commands(self) -> list[int]:
         """Opcodes of every request received so far."""
         return [request.command for request in self.requests]
+
+    def accept_new_link(self) -> None:
+        """Start over as after a lost connection: only the stored password survives."""
+        self.requests.clear()
+        self._crypto = DashboardCrypto(
+            self._name, host_id=self._host_id, handshake_board=self._handshake_board)
+        self._paired = False
+        self._logged_in = False
 
     def receive(self, wire: bytes) -> bytes | None:
         """Take one encrypted request; return the encrypted reply, if any.
@@ -152,9 +165,12 @@ class SimulatedScooter:
             self._logged_in = True
             return self._dashboard_reply(CMD_PING, PairingStatus.CONFIRMED)
         if request.command == CMD_PAIR:
-            self._paired = request.data == self.serial
+            knows_password = self._logged_in or self._answers_before_login
+            self._paired = knows_password and request.data == self.serial
             status = PairingStatus.CONFIRMED if self._paired else PairingStatus.PENDING
             return self._dashboard_reply(CMD_PAIR, status)
+        if not (self._paired or self._answers_before_login):
+            return None
         if request.command == CMD_READ:
             board = self._boards.get(request.target)
             data = board.read(request.index, request.data[0]) if board is not None else None

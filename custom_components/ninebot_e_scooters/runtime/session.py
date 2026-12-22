@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 from bleak.exc import BleakError
 from homeassistant.components import persistent_notification
+from ..models.transports import TransportProfile
 from ..protocols.gatt import describe_characteristics, find_uart_characteristics
 from ..protocols.legacy import LegacyM365Link
 from ..protocols.ninebot.crypto import NinebotCrypto
@@ -20,6 +21,7 @@ from ..protocols.ninebot.packet import (
     CMD_READ_ACK,
     TARGET_ESC,
     DeviceId,
+    NinebotPacket,
     PairingStatus,
     RegisterReadSize,
     Xiaomi1sEscRegister,
@@ -289,13 +291,11 @@ class SessionMixin:
                 probe_request = make_read(probe.target, probe.index, RegisterReadSize.WORD)
                 probe_minimum = RegisterReadSize.WORD
 
-            if self._pairing_completed and getattr(transport, "resumes_with_password", False):
-                # This generation keeps one session password. A host that
-                # knows it logs in with 0x5D alone, as the vendor app does.
-                if not await self._async_login_with_stored_password(probe_request, probe_minimum):
-                    self._stage = "ble129_stored_key_confirmation"
-                    await self._async_pair_current_session(reuse_stored_key=True)
-                    self._authentication_mode = "stored_key_reconfirmed"
+            if (
+                self._pairing_completed
+                and getattr(transport, "resumes_with_password", False)
+                and await self._async_resume_with_password(transport, probe_request, probe_minimum)
+            ):
                 self._session_ready = True
                 self._control_session_started_at = datetime.now(UTC)
                 self._stage = "ble129_session_ready"
@@ -578,6 +578,26 @@ class SessionMixin:
         finally:
             if completed_in_this_attempt:
                 persistent_notification.async_dismiss(self.hass, notification_id)
+
+    async def _async_resume_with_password(
+        self, transport: TransportProfile, probe_request: NinebotPacket, probe_minimum: int,
+    ) -> bool:
+        """Log in to a scooter that keeps one session password, if it still knows ours.
+
+        A host that knows the password logs in with 0x5D alone, as the vendor
+        app does. Offering it again with 0x5C asks for the power button.
+
+        Returns False when the classic resume steps have to open the session.
+        """
+        if self._scooter_has_session_password or not transport.may_resume_without_login:
+            if await self._async_login_with_stored_password(probe_request, probe_minimum):
+                return True
+        if transport.may_resume_without_login:
+            return False
+        self._stage = "ble129_stored_key_confirmation"
+        await self._async_pair_current_session(reuse_stored_key=True)
+        self._authentication_mode = "stored_key_reconfirmed"
+        return True
 
     async def _async_login_with_stored_password(self, probe_request, probe_minimum: int) -> bool:
         """Log in with 0x5D under the stored password; False leaves the session unpaired.

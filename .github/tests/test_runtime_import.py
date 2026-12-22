@@ -95,9 +95,13 @@ def runtime(monkeypatch):
     hass = SimpleNamespace(state=state.running, config_entries=SimpleNamespace(
         async_update_entry=lambda entry, **kwargs: updates.append(kwargs)))
 
+    def create_background_task(hass, target, name, eager_start=True):
+        return asyncio.get_running_loop().create_task(target, name=name)
+
     def create(model):
         entry = SimpleNamespace(data={"app_key": "ab" * 16, "paired": True},
-                                options={"model": model}, entry_id="test")
+                                options={"model": model}, entry_id="test",
+                                async_create_background_task=create_background_task)
         return implementation.ScooterCoordinator(hass, entry, "AA:BB:CC:DD:EE:FF", "NBScooter1234"), updates
     return create
 
@@ -155,7 +159,8 @@ def test_saved_session_handles_fragmented_encrypted_gatt_without_new_pairing(run
     async def check():
         scooter, updates = runtime(model)
         scooter.device_name = name
-        simulated = SimulatedScooter(name, serial, boards, host_id=scooter._host_id, read_reply_command=1)
+        simulated = SimulatedScooter(name, serial, boards, host_id=scooter._host_id, read_reply_command=1,
+                                     answers_before_login=True)
         client = SimulatedGattClient(simulated)
 
         async def establish(device):

@@ -41,7 +41,7 @@ async def parked_scooter(runtime, *, applies_writes=True, model="Mi Electric Sco
     coordinator.device_name = NAME
     scooter = SimulatedScooter(NAME, SERIAL, {DeviceId.ESC: {0xB0: PARKED, **SETTINGS}},
                                host_id=coordinator._host_id, read_reply_command=1,
-                               applies_writes=applies_writes)
+                               answers_before_login=True, applies_writes=applies_writes)
     client = SimulatedGattClient(scooter)
 
     async def establish(_device):
