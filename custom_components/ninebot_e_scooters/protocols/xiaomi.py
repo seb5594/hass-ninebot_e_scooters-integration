@@ -396,7 +396,8 @@ def apply_message(data: ScooterData, message: ScooterMessage) -> bool:
             uptime_raw,
             temperature_raw,
         ) = struct.unpack_from(
-            "<HhHIhhh",
+            # m365py reads trip and uptime as signed; uptime turned negative after nine hours.
+            "<HhHIHHh",
             message.payload,
             Xiaomi1sFastTelemetry.VALUES_OFFSET,
         )

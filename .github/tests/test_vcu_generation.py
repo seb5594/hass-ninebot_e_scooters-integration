@@ -80,7 +80,7 @@ def test_app_password_logs_in_without_a_new_pairing(runtime):  # noqa: F811
         data = await poll(scooter, times=len(VCU_REGISTERS.optional))
         assert data.battery_voltage_v == pytest.approx(53.52)
         assert data.battery_current_a == pytest.approx(-1.5)
-        assert data.battery_power_w == pytest.approx(-80.28)
+        assert data.battery_power_w == -80.3
         assert data.battery_capacity_ah == pytest.approx(9.48)
         assert data.battery_charge_cycles == 12
         assert (data.battery_temperature_1_c, data.battery_temperature_2_c) == (25.0, None)

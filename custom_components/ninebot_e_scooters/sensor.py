@@ -72,6 +72,11 @@ VOLTAGE_VOLTS = {
     "native_unit_of_measurement": UnitOfElectricPotential.VOLT,
     **sensor_description_attributes(suggested_display_precision=1),
 }
+# Cells differ by millivolts; at one decimal their spread always reads 0.0 V.
+CELL_VOLTS = {
+    **VOLTAGE_VOLTS,
+    **sensor_description_attributes(suggested_display_precision=3),
+}
 # Lifetime counters run into thousands of hours; seconds are unreadable there.
 LIFETIME_HOURS = {
     "device_class": SensorDeviceClass.DURATION,
@@ -129,7 +134,7 @@ def _cell_voltage(index: int) -> ScooterSensorDescription:
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: _cell(data.battery_cell_voltages, index),
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     )
 
 
@@ -333,7 +338,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.battery_cell_min_v,
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     ),
     _reading(
         key="cell_max_voltage",
@@ -341,7 +346,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.battery_cell_max_v,
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     ),
     _reading(
         key="cell_voltage_delta",
@@ -349,7 +354,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.battery_cell_delta_v,
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     ),
     *(_cell_voltage(index) for index in range(1, BATTERY_CELL_COUNT + 1)),
     # Device information: versions and dates that only change with new hardware.

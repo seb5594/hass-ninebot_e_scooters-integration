@@ -34,6 +34,10 @@
   as `unanswered_registers`.
 - **Quieter logs.** Every radio frame wrote its own `info` line, about 15 per update. Those are
   `debug` lines now, so a log at `info` shows connections and problems only.
+- **Values you can read.** Cell voltages show millivolts; with one decimal the difference between
+  the cells was always 0.0 V. Readings no longer carry digits the scooter never sent, such as
+  30.200000000000003 km/h, and battery power is rounded to 0.1 W. The uptime of a Xiaomi scooter
+  no longer turns negative after nine hours, for example while it charges overnight.
 
 ## 2026.12.21
 

@@ -15,7 +15,7 @@ from custom_components.ninebot_e_scooters.protocols.data import ScooterData
 from custom_components.ninebot_e_scooters.protocols.ninebot.crypto import NinebotCrypto
 from custom_components.ninebot_e_scooters.protocols.ninebot.packet import CMD_INIT, CMD_PAIR, CMD_PING, CMD_READ_ACK, DeviceId, NinebotPacket
 from custom_components.ninebot_e_scooters.protocols.ninebot.registers import (
-    ADDRESSES_BY_MAP, CLASSIC_REGISTERS, REGISTER_BY_ADDRESS, REGISTER_MAPS, apply_packet,
+    ADDRESSES_BY_MAP, CLASSIC_REGISTERS, REGISTER_BY_ADDRESS, REGISTER_MAPS, VCU_REGISTERS, apply_packet,
 )
 from custom_components.ninebot_e_scooters.runtime.ninebot import BoardWatch, NinebotMixin
 from custom_components.ninebot_e_scooters.helpers.utilities import ConnectionBackoff, parse_app_key
@@ -102,6 +102,26 @@ def test_word_register_decoding(source, index, raw, field, expected):
     data = ScooterData()
     assert apply_packet(data, NinebotPacket(source, DeviceId.PHONE, CMD_READ_ACK, index, raw))
     assert getattr(data, field) == expected
+
+
+@pytest.mark.parametrize("source,index,raw,field,shown", [
+    (DeviceId.ESC, 0x65, (302).to_bytes(2, "little"), "speed_average_kmh", "30.2"),
+    (DeviceId.BMS, 0x34, (301).to_bytes(2, "little"), "battery_voltage_v", "3.01"),
+    (DeviceId.ESC, 0x29, (344).to_bytes(4, "little"), "odometer_km", "0.344"),
+])
+def test_scaled_values_have_no_more_digits_than_the_register(source, index, raw, field, shown):
+    """302 * 0.1 is 30.200000000000003, and Home Assistant would show and record it like that."""
+    data = ScooterData()
+    assert apply_packet(data, NinebotPacket(source, DeviceId.PHONE, CMD_READ_ACK, index, raw))
+    assert str(getattr(data, field)) == shown
+
+
+def test_no_current_has_no_sign():
+    """The F3 counts charging as positive, so its zero is multiplied by a negative scale."""
+    data = ScooterData()
+    idle = NinebotPacket(DeviceId.VCU_BATTERY, DeviceId.PHONE, CMD_READ_ACK, 0x8D, bytes(2))
+    assert apply_packet(data, idle, VCU_REGISTERS)
+    assert str(data.battery_current_a) == "0.0"
 
 
 def test_wrong_source_destination_and_incomplete_words_do_not_update_data():

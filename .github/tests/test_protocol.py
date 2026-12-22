@@ -100,6 +100,25 @@ def test_motor_info_mapping_matches_m365py_layout() -> None:
     assert data.frame_temperature_c == 28.0
 
 
+def test_a_long_day_does_not_turn_uptime_and_trip_negative() -> None:
+    """Both are unsigned: nine hours of charging already pass the signed range."""
+    import struct
+
+    payload = bytes(8) + struct.pack("<HhHIHHh", 80, 0, 0, 1000, 40_000, 36_000, -15)
+    data = ScooterData()
+    assert apply_message(data, protocol.ScooterMessage(
+        direction=0x20, read_write=0x01, attribute=0xB0, payload=payload.ljust(32, b"\x00")))
+    assert (data.trip_distance_m, data.uptime_s) == (40_000, 36_000)
+    assert data.frame_temperature_c == -1.5
+
+
+def test_derived_battery_values_stay_readable() -> None:
+    data = ScooterData(battery_voltage_v=36.92, battery_current_a=-0.07,
+                       battery_cell_voltages=(3.692, 3.671, 3.688))
+    assert data.battery_power_w == -2.6
+    assert data.battery_cell_delta_v == 0.021
+
+
 def test_battery_info_current_scales_by_100_not_10() -> None:
     import struct
 

@@ -306,6 +306,16 @@ def test_sensor_values_attributes_and_availability(platforms):
         entity.native_value  # every value function copes with a partly known scooter
 
 
+def test_cell_voltages_show_millivolts(platforms):
+    """Healthy cells differ by a few millivolts, which one decimal would show as 0.0 V."""
+    precision = {description.key: description.suggested_display_precision
+                 for description in platforms.modules["sensor"].SENSORS}
+    cells = {key for key in precision if key.startswith("cell_")}
+    assert len(cells) == 13
+    assert {precision[key] for key in cells} == {3}
+    assert precision["battery_voltage"] == 1
+
+
 def test_a_live_reading_keeps_its_attributes_from_poll_to_poll(platforms):
     """Home Assistant records a sensor again as soon as one of its attributes changes."""
     coordinator, added = platforms.set_up("Ninebot Max G2")
