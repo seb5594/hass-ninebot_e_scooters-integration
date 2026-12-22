@@ -74,6 +74,8 @@ async def live_scooter(hass, hass_storage, request):
                                stored_password=bytes.fromhex(PASSWORD))
     client = SimulatedGattClient(scooter)
     answer_quickly(entry.runtime_data)
+    async with entry.runtime_data._command_lock:
+        pass  # Setup may still be looking for a link left open by an earlier run.
     await bring_into_range(entry.runtime_data, client, NAME)
     for _ in range(2):
         await entry.runtime_data.async_refresh()
