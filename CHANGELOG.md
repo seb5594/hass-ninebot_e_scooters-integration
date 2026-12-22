@@ -38,6 +38,9 @@
   the cells was always 0.0 V. Readings no longer carry digits the scooter never sent, such as
   30.200000000000003 km/h, and battery power is rounded to 0.1 W. The uptime of a Xiaomi scooter
   no longer turns negative after nine hours, for example while it charges overnight.
+- **No endless charging.** A scooter that went out of reach while it was charging stayed
+  "charging" until the next connection, however long that took. After ten minutes without a
+  reading the state becomes unknown.
 
 ## 2026.12.21
 

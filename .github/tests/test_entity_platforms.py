@@ -352,11 +352,25 @@ def test_charging_and_connection_follow_the_session(platforms):
     assert not charging.available and charging.is_on is None
     coordinator._session_ready = True
     coordinator._client = SimpleNamespace(is_connected=True)
+    coordinator._last_telemetry_at = datetime.now(UTC)
     coordinator.data = sensor.ScooterData(battery_current_a=-1.5)
     assert connected.is_on is True
     assert charging.available and charging.is_on is True
     coordinator.data = sensor.ScooterData(battery_current_a=0.4)
     assert charging.is_on is False
+
+
+@pytest.mark.parametrize(("current", "state"), [
+    pytest.param(-1.5, None, id="out-of-reach-since-charging"),
+    pytest.param(0.0, False, id="parked"),
+])
+def test_an_old_reading_no_longer_claims_that_the_scooter_charges(platforms, current, state):
+    """It may have been unplugged long ago, and nobody would be told that charging ended."""
+    coordinator, added = platforms.set_up("Mi Electric Scooter 1S")
+    _connected, charging = added["binary_sensor"]
+    coordinator._last_telemetry_at = datetime.now(UTC) - timedelta(minutes=11)
+    coordinator.data = platforms.modules["sensor"].ScooterData(battery_current_a=current)
+    assert charging.is_on is state
 
 
 def test_controls_call_the_coordinator_and_reject_unknown_options(platforms):
