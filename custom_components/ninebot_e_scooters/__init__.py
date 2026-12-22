@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover
 from homeassistant.components import bluetooth
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.loader import async_get_integration
@@ -125,6 +125,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
         # so it has to be a module-level function rather than a closure.
         entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
+    async def _release_scooter(_event) -> None:
+        """Hang up with Home Assistant; BlueZ would keep the link open without it."""
+        await coordinator.async_shutdown()
+
+    entry.async_on_unload(hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _release_scooter))
+
     bluetooth_activated = False
     refresh_task: asyncio.Task | None = None
     last_waiting_log = 0.0
@@ -227,6 +233,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
                 coordinator._client is not None and coordinator._client.is_connected
             ) or coordinator._pending_ble_device is not None or coordinator._command_lock.locked():
                 return
+            await coordinator.async_close_stale_link()
             try:
                 await async_request_active_scan(hass, duration=4.0)
             except Exception:

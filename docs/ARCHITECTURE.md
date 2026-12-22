@@ -53,6 +53,11 @@ reads hold that lock. Shutdown wakes a pending waiter, acquires the same lock
 and releases the original client. Notification callbacks bind to that exact
 client so old-client traffic cannot mutate a replacement session.
 
+The link does not outlive Home Assistant. The coordinator shuts down on the stop event as it
+does on unload, and before the first scan it closes a connection BlueZ still holds from a run
+that ended without either: a connected scooter does not advertise, and nothing else would tell
+that it is there. Readings are written every 15 minutes at most, and at once on shutdown.
+
 Only modules Home Assistant loads by name stay at the top level. The compatibility
 imports of earlier releases (`protocol.py`, `ninebot_crypto.py` and others) are gone;
 nothing outside the integration used them.

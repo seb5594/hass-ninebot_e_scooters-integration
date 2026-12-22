@@ -19,6 +19,13 @@
   remembered values, when `value_is_cached` is `true`. Templates that need the time of a live
   reading can use `last_reported` of the state instead. Values of a scooter in standby count as
   cached after ten minutes.
+- **The scooter comes back after a restart.** With a local Bluetooth adapter the connection
+  stayed open when Home Assistant stopped, and a connected scooter does not advertise, so the
+  next start could wait for it in vain. The scooter is now released when Home Assistant stops,
+  and a connection left over from a crash is closed before the first scan.
+- **Fewer writes to the SD card.** The last readings were saved every minute while the scooter
+  was connected. They are now written every 15 minutes at most, and still at once when Home
+  Assistant stops or the integration is reloaded.
 
 ## 2026.12.21
 

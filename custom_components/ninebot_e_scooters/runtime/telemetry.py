@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from datetime import datetime
-import time
+from typing import Any
 from homeassistant.components import persistent_notification
 from homeassistant.core import CoreState
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -35,6 +35,7 @@ from .constants import (
     GATT_RETRY_COOLDOWN,
     STANDBY_POLL_INTERVAL,
     STATIC_EXTRA_NAMES,
+    TELEMETRY_SAVE_DELAY,
 )
 import logging
 
@@ -55,7 +56,6 @@ class TelemetryMixin:
             return
         if data is None:
             return
-        self._saved_snapshot = payload
         self._last_telemetry_at = last_read_at
         if data.serial:
             self._identify_serial(data.serial)
@@ -258,20 +258,27 @@ class TelemetryMixin:
             self.hass, f"ninebot_e_scooters_connection_{self.entry.entry_id}"
         )
         self._last_telemetry_at = datetime.now(UTC)
-        self._saved_snapshot = snapshot(self.address, data, self._last_telemetry_at)
         self._feedback_invitation.note_live_reading(self.display_model, self.has_hardware_tested_profile)
         if getattr(self.transport_profile, "refuses_link_security", False):
             clear_link_security_issue(self.hass, self.entry.entry_id)
-        now = time.monotonic()
-        if now - self._last_saved_at >= 60 or (
-            self.data is not None
-            and self.data.battery_health_percent is None
-            and data.battery_health_percent is not None
-        ):
-            self._last_saved_at = now
-            self._telemetry_store.async_delay_save(lambda: self._saved_snapshot, 1)
         self._sync_model_to_registry()
+        self._save_readings_later()
         return data
+
+    def _save_readings_later(self) -> None:
+        """Have the newest readings written within the save delay.
+
+        One request covers all polls until then; repeating it would only push the
+        write back. Home Assistant also writes what is pending when it stops.
+        """
+        if not self._save_pending:
+            self._save_pending = True
+            self._telemetry_store.async_delay_save(self._readings_to_save, TELEMETRY_SAVE_DELAY)
+
+    def _readings_to_save(self) -> dict[str, Any]:
+        """Collect the readings at the moment they are written."""
+        self._save_pending = False
+        return snapshot(self.address, self.data, self._last_telemetry_at)
 
     @staticmethod
     def _legacy_as_packet(message: ScooterMessage) -> NinebotPacket:

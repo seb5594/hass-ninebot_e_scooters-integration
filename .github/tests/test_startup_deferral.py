@@ -100,20 +100,18 @@ class Entry:
 
 
 class Bus:
+    """One listener per event; removing it twice is an error, as in Home Assistant."""
+
     def __init__(self):
-        self.started_callback = None
+        self.listeners = {}
 
     def async_listen(self, event_name, cb):
-        self.started_callback = cb
-        self.registered = True
-        self.remove_calls = 0
+        self.listeners[event_name] = cb
 
         def unsubscribe():
-            if not self.registered:
+            if event_name not in self.listeners:
                 raise ValueError("list.remove(x): x not in list")
-            self.registered = False
-            self.remove_calls += 1
-            self.started_callback = None
+            del self.listeners[event_name]
         return unsubscribe
 
 
@@ -127,6 +125,7 @@ async def _test():
         "CoreState": CoreState,
         "bluetooth": bt,
         "EVENT_HOMEASSISTANT_STARTED": "homeassistant_started",
+        "EVENT_HOMEASSISTANT_STOP": "homeassistant_stop",
         "callback": lambda fn: fn,
         "asyncio": asyncio,
         "_LOGGER": SimpleNamespace(info=lambda *a, **kw: None),
@@ -149,7 +148,7 @@ async def _test():
     assert entry.tasks == []
     assert bt.clear_calls == []
     assert bt.callback is None  # No callback or scan registration during boot.
-    assert hass.bus.started_callback is not None
+    assert set(hass.bus.listeners) == {"homeassistant_started", "homeassistant_stop"}
     dev = object()
     info = SimpleNamespace(address=entry.data["address"], connectable=True, device=dev)
     # There is no Bluetooth callback available while HA is starting.
@@ -157,13 +156,11 @@ async def _test():
     assert entry.tasks == []
 
     hass.state = CoreState.running
-    hass.bus.started_callback(None)
-    assert hass.bus.registered is False
-    assert hass.bus.remove_calls == 1
+    hass.bus.listeners["homeassistant_started"](None)
+    assert set(hass.bus.listeners) == {"homeassistant_stop"}
     for unload in entry.unload_callbacks:
-        unload()
-        unload()   # teardown is idempotent even if HA consumed the event
-    assert hass.bus.remove_calls == 1
+        unload()   # also when the start event has already removed its listener
+    assert hass.bus.listeners == {}
     assert entry.tasks == [("ninebot_e_scooters_immediate_scan_entry1", False)]
     assert bt.clear_calls == [entry.data["address"]]
     assert bt.callback is not None

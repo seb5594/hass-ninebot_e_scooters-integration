@@ -32,8 +32,8 @@ def runtime(monkeypatch):
         def __init__(self, *args, **kwargs):
             self.saved = None
 
-        def async_delay_save(self, callback, delay):
-            self.saved = callback()
+        def async_delay_save(self, data_func, delay):
+            self.pending = data_func
 
         async def async_save(self, data):
             self.saved = data
@@ -58,8 +58,12 @@ def runtime(monkeypatch):
 
     module("bleak", BleakClient=object)
     module("bleak.exc", BleakError=BleakError)
+    async def no_stale_link(address):
+        return None
+
     module("bleak_retry_connector", BleakClientWithServiceCache=object,
-           BleakOutOfConnectionSlotsError=BleakError, establish_connection=no_connect)
+           BleakOutOfConnectionSlotsError=BleakError, establish_connection=no_connect,
+           get_device=no_stale_link, close_stale_connections=no_connect)
     module("homeassistant", __path__=[])
     module("homeassistant.const", MAJOR_VERSION=2026, MINOR_VERSION=9, Platform=SimpleNamespace(
         SENSOR="sensor", BINARY_SENSOR="binary_sensor", SWITCH="switch", LOCK="lock", SELECT="select"))

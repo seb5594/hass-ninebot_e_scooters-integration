@@ -90,8 +90,7 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._last_telemetry_at: datetime | None = None
         self._telemetry_store = Store(hass, 1, storage_key(address), private=True)
         self._feedback_invitation = FeedbackInvitation(hass, entry.entry_id, address)
-        self._saved_snapshot: dict[str, Any] | None = None
-        self._last_saved_at = 0.0
+        self._save_pending = False
         self._last_speed_at: datetime | None = None
         self._setting_read_at: dict[str, datetime] = {}
         self._next_setting_read_at: dict[str, float] = {}
