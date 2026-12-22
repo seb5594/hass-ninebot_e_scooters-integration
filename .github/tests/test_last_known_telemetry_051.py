@@ -33,12 +33,15 @@ def test_cache_only_after_verified_telemetry_and_expires_after_ten_minutes():
 
 def test_stale_when_disconnected_even_if_coordinator_reports_success():
     stale = method("coordinator.py", "ScooterCoordinator", "telemetry_stale")
-    state = SimpleNamespace(_last_telemetry_at=datetime.now(UTC), last_update_success=True, _session_ready=True)
+    state = SimpleNamespace(telemetry_cache_valid=True, last_update_success=True, _session_ready=True)
     assert stale(state) is False
     state._session_ready = False
     assert stale(state) is True
     state._session_ready = True
     state.last_update_success = False
+    assert stale(state) is True
+    state.last_update_success = True
+    state.telemetry_cache_valid = False
     assert stale(state) is True
 
 

@@ -7,6 +7,7 @@ cell voltages, and read-only families get no controls at all.
 
 import asyncio
 from dataclasses import dataclass, fields
+from datetime import datetime, timedelta
 import importlib
 # REMOVED: The device deletion lifecycle test belongs to a separate change.
 # importlib.util
@@ -17,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from protocol_scope import UTC
 from test_runtime_import import runtime  # noqa: F401  (fixture)
 
 PACKAGE = "custom_components.ninebot_e_scooters"
@@ -302,6 +304,34 @@ def test_sensor_values_attributes_and_availability(platforms):
     for entity in added["sensor"]:
         assert entity.unique_id == f"{ADDRESS}_{entity.entity_description.key}"
         entity.native_value  # every value function copes with a partly known scooter
+
+
+def test_a_live_reading_keeps_its_attributes_from_poll_to_poll(platforms):
+    """Home Assistant records a sensor again as soon as one of its attributes changes."""
+    coordinator, added = platforms.set_up("Ninebot Max G2")
+    battery = next(entity for entity in added["sensor"] if entity.entity_description.key == "battery_percent")
+    coordinator.data = platforms.modules["sensor"].ScooterData(battery_percent=80)
+    coordinator._session_ready = coordinator.last_update_success = True
+
+    now = datetime.now(UTC)
+    coordinator._last_telemetry_at = now - timedelta(seconds=10)
+    earlier = battery.extra_state_attributes
+    coordinator._last_telemetry_at = now
+    assert battery.extra_state_attributes == earlier == {"value_is_cached": False}
+
+
+@pytest.mark.parametrize(("session_ready", "age"), [
+    pytest.param(False, timedelta(seconds=10), id="link-lost"),
+    pytest.param(True, timedelta(minutes=11), id="scooter-in-standby"),
+])
+def test_a_remembered_reading_says_when_it_was_taken(platforms, session_ready, age):
+    coordinator, added = platforms.set_up("Ninebot E2 Pro")
+    battery = next(entity for entity in added["sensor"] if entity.entity_description.key == "battery_percent")
+    coordinator.data = platforms.modules["sensor"].ScooterData(battery_percent=80)
+    coordinator._session_ready, coordinator.last_update_success = session_ready, True
+    coordinator._last_telemetry_at = datetime.now(UTC) - age
+    assert battery.extra_state_attributes == {
+        "value_is_cached": True, "last_live_telemetry": coordinator._last_telemetry_at.isoformat()}
 
 
 def test_charging_and_connection_follow_the_session(platforms):

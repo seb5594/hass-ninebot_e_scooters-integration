@@ -178,9 +178,13 @@ class DeviceMixin:
 
     @property
     def telemetry_stale(self) -> bool:
-        """True unless a completed telemetry read and BLE session are current."""
+        """True unless a completed telemetry read and BLE session are current.
+
+        In standby a scooter keeps its session but answers no read, so the age
+        of the last answer counts as well.
+        """
         return (
-            self._last_telemetry_at is None
+            not self.telemetry_cache_valid
             or not self.last_update_success
             or not self._session_ready
         )

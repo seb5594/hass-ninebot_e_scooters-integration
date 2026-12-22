@@ -7,6 +7,8 @@ not know fails here exactly as it would on a user's installation.
 """
 
 from contextlib import ExitStack
+from pathlib import Path
+import sys
 from types import SimpleNamespace
 from unittest.mock import create_autospec, patch
 
@@ -19,6 +21,9 @@ from homeassistant.components.frontend import add_extra_js_url  # noqa: E402
 from homeassistant.components.http import HomeAssistantHTTP  # noqa: E402
 
 from real_scooter import ADDRESS, NAME  # noqa: E402
+
+# The simulated scooter lives with the regular suite.
+sys.path.append(str(Path(__file__).parents[1] / "tests"))
 
 BLUETOOTH_FUNCTIONS = (
     "async_register_callback",

@@ -506,14 +506,17 @@ class ScooterSensor(ScooterEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
-        """Mark restored or disconnected readings with their actual sample time."""
+        """Mark remembered readings and tell when they were taken.
+
+        A live reading gets no time stamp: Home Assistant records a sensor again
+        whenever an attribute changes, and that would be on every single poll.
+        """
         last_read = self.coordinator._last_telemetry_at
         if last_read is None:
             return None
-        return {
-            "last_live_telemetry": last_read.isoformat(),
-            "value_is_cached": self.coordinator.telemetry_stale,
-        }
+        if not self.coordinator.telemetry_stale:
+            return {"value_is_cached": False}
+        return {"value_is_cached": True, "last_live_telemetry": last_read.isoformat()}
 
     @property
     def native_value(self):

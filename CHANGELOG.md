@@ -12,6 +12,13 @@
   preparing it ended in "unknown error". The scooter is now added all the same and pairs as soon
   as it is back in range. While waiting for the button, the dialog asks the scooter once a second
   instead of as fast as it answers; the flood could swallow the confirmation.
+- **A parked scooter no longer fills the database.** Every sensor carried the time of the last
+  poll as an attribute, so Home Assistant recorded all of them again on every poll. At the
+  default interval that was about 60,000 rows a day for a connected scooter, and more than 200,000
+  with all sensor groups, even if no value changed. `last_live_telemetry` now appears only next to
+  remembered values, when `value_is_cached` is `true`. Templates that need the time of a live
+  reading can use `last_reported` of the state instead. Values of a scooter in standby count as
+  cached after ten minutes.
 
 ## 2026.12.21
 

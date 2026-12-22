@@ -120,8 +120,10 @@ L'intervallo di lettura predefinito è di dieci secondi; le opzioni consentono d
 secondi. Per un monopattino fermo spesso bastano 20–30 secondi.
 
 Una sessione funzionante resta aperta. Dopo un'interruzione il tentativo successivo ha bisogno
-di un nuovo annuncio Bluetooth. Una sessione salvata viene prima verificata con una lettura
-cifrata. I timeout non sostituiscono la chiave dell'app. Errori ripetuti allungano la pausa;
+di un nuovo annuncio Bluetooth. Un Ninebot che ricorda ancora la password della prima
+associazione effettua l'accesso con quella, senza premere il pulsante di accensione. Le altre
+sessioni salvate vengono prima verificate con una lettura cifrata. I timeout non sostituiscono
+la chiave dell'app. Errori ripetuti allungano la pausa;
 un'associazione non confermata viene ritentata non prima di un minuto. Serve a ridurre le
 riconnessioni inutili. I suoni di connessione emessi dal firmware possono comunque capitare.
 
@@ -133,14 +135,15 @@ informazioni sul dispositivo e codici di stato grezzi. Spuntali durante la confi
 seguito in **Configura**; togliendo la spunta a un gruppo i suoi sensori vengono rimossi. Modello
 e firmware compaiono anche nella pagina del dispositivo.
 
-I valori misurati riportano `last_live_telemetry` e `value_is_cached`. Dopo più di dieci minuti
-i valori vecchi non vengono più indicati come disponibili. L'autonomia di riferimento dell'1S è
+Ogni valore misurato riporta `value_is_cached`, che è `false` finché il monopattino è connesso.
+Quando la connessione si interrompe, gli ultimi valori restano visibili: `value_is_cached` diventa
+`true` e `last_live_telemetry` indica quando sono stati letti. L'autonomia di riferimento dell'1S è
 una stima semplice basata sulla percentuale della batteria.
 
 Blocco, luce posteriore, recupero di energia, modalità di marcia e cruise control restano
-limitati al profilo confermato dello Xiaomi 1S. I comandi richiedono telemetria attuale a
-monopattino fermo e una conferma tramite rilettura. Per Ninebot queste entità di comando restano
-non disponibili.
+limitati al profilo confermato dello Xiaomi 1S. Anche il Ninebot E2 Pro può essere bloccato e
+sbloccato; tutti gli altri modelli Ninebot sono in sola lettura e non hanno comandi. I comandi
+richiedono telemetria attuale a monopattino fermo e una conferma tramite rilettura.
 
 ### Ninebot E2 Pro con BlueZ
 
