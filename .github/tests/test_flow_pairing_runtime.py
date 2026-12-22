@@ -7,6 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from custom_components.ninebot_e_scooters.protocols.ninebot.packet import CMD_PING
+
 from scooter_simulator import SimulatedGattClient, SimulatedScooter
 from test_e2_pro import E2_PRO_BOARDS, NAME, SERIAL
 from test_runtime_import import runtime  # noqa: F401  (fixture)
@@ -33,6 +35,7 @@ def flow_pairing(runtime, monkeypatch):  # noqa: F811
     notices = Notices()
     monkeypatch.setattr(module, "persistent_notification", notices)
     monkeypatch.setattr(module, "PAIRING_RETRY_PAUSE", 0)
+    monkeypatch.setattr(module, "PAIRING_RETRY_INTERVAL", 0)
     monkeypatch.setattr(module, "PAIRING_REPLY_TIMEOUT", 0.05)
     monkeypatch.setattr(module, "PAIRING_TIMEOUT", 1.0)
 
@@ -84,4 +87,38 @@ def test_a_connection_that_fails_reports_why(flow_pairing):
     bleak_error = sys.modules["bleak.exc"].BleakError
     outcome = flow_pairing.attempt(bleak_error("failed to discover services, device disconnected"))
     assert outcome.protocol is None and "device disconnected" in outcome.error
+    assert flow_pairing.notices.created == []
+
+
+def test_the_button_request_is_repeated_at_a_calm_pace(flow_pairing, monkeypatch):
+    """The scooter answers 0x5C at once; asking again right away floods the link."""
+    monkeypatch.setattr(flow_pairing.module, "PAIRING_RETRY_INTERVAL", 0.25)
+    scooter = SimulatedScooter(NAME, SERIAL, E2_PRO_BOARDS, pings_until_button_press=10_000)
+    flow_pairing.attempt(SimulatedGattClient(scooter))
+    assert scooter.commands().count(CMD_PING) <= 4, "one request per interval in a one-second window"
+
+
+class DropsWhileSubscribing(SimulatedGattClient):
+    """A link that breaks after connecting, as with a proxy at the edge of its range."""
+
+    async def start_notify(self, *args, **kwargs):
+        raise sys.modules["bleak.exc"].BleakError("Not connected")
+
+
+class NeverConnects(SimulatedGattClient):
+    is_connected = False
+
+
+@pytest.mark.parametrize("link", [DropsWhileSubscribing, NeverConnects])
+def test_a_link_lost_during_setup_still_adds_the_scooter(flow_pairing, monkeypatch, link):
+    """The flow falls back to pairing later; it must not end in "unknown error"."""
+    client = link(SimulatedScooter(NAME, SERIAL, E2_PRO_BOARDS))
+
+    async def establish_connection(*_args, **_kwargs):
+        return client
+
+    monkeypatch.setattr(flow_pairing.module, "establish_connection", establish_connection)
+    outcome = asyncio.run(
+        flow_pairing.module.async_attempt_pairing(None, object(), NAME, "flow-1"))
+    assert outcome.protocol is None and outcome.error
     assert flow_pairing.notices.created == []

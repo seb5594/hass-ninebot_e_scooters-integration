@@ -39,7 +39,13 @@ from ..protocols.ninebot.packet import (
     make_pair,
     make_ping,
 )
-from .constants import DIRECT_GATT_TIMEOUT, PAIRING_REPLY_TIMEOUT, PAIRING_RETRY_PAUSE, PAIRING_TIMEOUT
+from .constants import (
+    DIRECT_GATT_TIMEOUT,
+    PAIRING_REPLY_TIMEOUT,
+    PAIRING_RETRY_INTERVAL,
+    PAIRING_RETRY_PAUSE,
+    PAIRING_TIMEOUT,
+)
 from .errors import ScooterConnectionError
 from .requests import RequestsMixin
 
@@ -103,6 +109,15 @@ async def _async_connect(ble_device: Any, device_name: str) -> BleakClient:
     return client
 
 
+async def _async_disconnect(client: BleakClient) -> None:
+    """Hang up; a link that is already broken needs no further attention."""
+    try:
+        if client.is_connected:
+            await client.disconnect()
+    except (BleakError, *TIMEOUT_ERRORS):
+        pass
+
+
 async def _async_attempt_classic_pairing(
     client: BleakClient, device_name: str, app_key: bytes, hass: HomeAssistant, notification_id: str,
 ) -> None:
@@ -130,10 +145,14 @@ async def _async_attempt_classic_pairing(
         raise ScooterConnectionError("BLE129 0x5B unanswered or malformed; not a classic Ninebot/Xiaomi scooter")
     pairing_serial = init_response.data[BLE129_APP_KEY_LENGTH:BLE129_INIT_REPLY_LENGTH]
 
-    deadline = asyncio.get_running_loop().time() + PAIRING_TIMEOUT
+    clock = asyncio.get_running_loop().time
+    deadline = clock() + PAIRING_TIMEOUT
     notice_shown = False
     confirmed = False
-    while asyncio.get_running_loop().time() < deadline:
+    while clock() < deadline:
+        # The scooter answers "not yet" at once. Asking again right away floods
+        # the link, and the 0x5D that follows the button press went unanswered.
+        next_request_at = clock() + PAIRING_RETRY_INTERVAL
         response = await session._async_crypto_request(
             make_ping(app_key), expected_commands={CMD_PING}, timeout=PAIRING_REPLY_TIMEOUT,
             accept_timeout=True, quiet_timeout=True,
@@ -144,7 +163,7 @@ async def _async_attempt_classic_pairing(
         if not notice_shown:
             notice_shown = True
             _async_show_pairing_notice(hass, notification_id)
-        await asyncio.sleep(PAIRING_RETRY_PAUSE)
+        await asyncio.sleep(max(PAIRING_RETRY_PAUSE, next_request_at - clock()))
     if not confirmed:
         raise ScooterConnectionError("BLE129 pairing timed out waiting for the power-button confirmation")
 
@@ -172,24 +191,19 @@ async def async_attempt_pairing(hass: HomeAssistant, ble_device: Any, device_nam
         # A discovered service_info can carry no BLEDevice (not connectable,
         # or the advertisement has already expired); nothing to connect to.
         return PairingOutcome(None, None, "no connectable Bluetooth device was available")
+    client: BleakClient | None = None
     try:
         client = await _async_connect(ble_device, device_name)
-    except (BleakError, *TIMEOUT_ERRORS) as err:
+        # The notice opens only once the scooter asks for the button (see
+        # _async_attempt_classic_pairing): shown here, a connection that drops
+        # at once would make the power-button dialog flash and vanish.
+        await _async_attempt_classic_pairing(client, device_name, app_key, hass, notification_id)
+        return PairingOutcome("ble129", app_key, None)
+    except (ScooterConnectionError, BleakError, *TIMEOUT_ERRORS) as err:
+        # A link can break at any step. Whatever escaped from here would end
+        # the config flow with "unknown error" instead of adding the scooter.
         return PairingOutcome(None, None, f"{type(err).__name__}: {err}")
-
-    # The notice opens only once the scooter asks for the button (see
-    # _async_attempt_classic_pairing): shown here, a connection that drops at
-    # once would make the power-button dialog flash and vanish.
-    try:
-        try:
-            await _async_attempt_classic_pairing(client, device_name, app_key, hass, notification_id)
-            return PairingOutcome("ble129", app_key, None)
-        except ScooterConnectionError as classic_error:
-            return PairingOutcome(None, None, str(classic_error))
     finally:
         persistent_notification.async_dismiss(hass, notification_id)
-        try:
-            if client.is_connected:
-                await client.disconnect()
-        except (BleakError, *TIMEOUT_ERRORS):
-            pass
+        if client is not None:
+            await _async_disconnect(client)

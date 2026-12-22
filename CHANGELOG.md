@@ -8,6 +8,10 @@
   Every Ninebot that reports a stored password is now logged in with it directly, the way the
   Segway app does it. If the scooter has forgotten the password or knows another one, for
   example after pairing with the app, the button request still appears once. (#42)
+- **Setup copes with a shaky connection.** A link that broke while the setup dialog was still
+  preparing it ended in "unknown error". The scooter is now added all the same and pairs as soon
+  as it is back in range. While waiting for the button, the dialog asks the scooter once a second
+  instead of as fast as it answers; the flood could swallow the confirmation.
 
 ## 2026.12.21
 

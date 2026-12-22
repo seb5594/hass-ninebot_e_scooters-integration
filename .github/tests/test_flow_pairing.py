@@ -19,7 +19,7 @@ from source_helpers import parse_source
 
 SRC = Path(__file__).resolve().parents[2] / "custom_components/ninebot_e_scooters/runtime/flow_pairing.py"
 TREE = parse_source(SRC.read_text())
-NAMES = ("PairingOutcome", "_async_show_pairing_notice", "async_attempt_pairing")
+NAMES = ("PairingOutcome", "_async_show_pairing_notice", "_async_disconnect", "async_attempt_pairing")
 NODES = {
     node.name: node for node in TREE.body
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name in NAMES
