@@ -55,7 +55,6 @@ __all__ = [
     "async_request_active_scan",
     "clear_advertisement_history",
     "create_background_task",
-    "describe_unreachable_scooter",
     "description_dataclass",
     "error_translation",
     "sensor_description_attributes",
@@ -194,16 +193,6 @@ def clear_advertisement_history(hass: HomeAssistant, address: str) -> None:
     clear = getattr(bluetooth, "async_clear_advertisement_history", None)
     if clear is not None:
         clear(hass, address)
-
-
-def describe_unreachable_scooter(hass: HomeAssistant, address: str) -> str:
-    """Explain why no Bluetooth path to the scooter exists, as precisely as possible."""
-    diagnose = getattr(bluetooth, "async_address_reachability_diagnostics", None)
-    intent = getattr(bluetooth, "BluetoothReachabilityIntent", None)
-    if diagnose is not None and intent is not None:
-        return str(diagnose(hass, address, intent.CONNECTION))
-    scanners = bluetooth.async_scanner_count(hass, connectable=True)
-    return f"{scanners} connectable Bluetooth scanner(s) available, none has seen {address}"
 
 
 def async_register_scooter_callback(

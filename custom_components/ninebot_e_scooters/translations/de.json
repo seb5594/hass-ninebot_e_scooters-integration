@@ -40,14 +40,6 @@
           "pairing_password": "Nur wenn der Scooter schon ein Passwort kennt: das der Hersteller-App oder das, das Home Assistant vorher benutzt hat (32 Hex-Zeichen). Home Assistant meldet sich dann damit an, ohne Tastendruck und ohne die App zu entkoppeln. Leer lassen, um per kurzem Druck auf die Einschalttaste zu koppeln."
         }
       },
-      "init": {
-        "title": "Ninebot/Xiaomi Scooter Optionen",
-        "description": "Abfrageintervall und Scooter-Modell wählen. Automatische Erkennung braucht eine bekannte vollständige Seriennummer. Bei ungeprüften Modellen bleiben Steuerfunktionen deaktiviert.",
-        "data": {
-          "poll_interval": "Abfrageintervall",
-          "model": "Scooter-Modell"
-        }
-      },
       "retry_scan": {
         "title": "Ninebot/Xiaomi Scooter erneut suchen",
         "description": "Gerade sendet kein passender Scooter. Leeres Formular absenden, um erneut zu suchen. Nur falls das nicht klappt: Bluetooth-MAC und exakten Bluetooth-Namen eingeben. Scannerfehler: {scan_error}",

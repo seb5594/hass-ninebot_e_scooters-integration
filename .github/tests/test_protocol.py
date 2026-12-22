@@ -34,7 +34,7 @@ package.__path__ = [str(PACKAGE_PATH)]
 sys.modules["custom_components.ninebot_e_scooters"] = package
 
 const = load_module("const")
-wire = load_module("protocols.constants")
+packets = load_module("protocols.ninebot.packet")
 protocol = load_module("protocols.xiaomi")
 
 PacketParser = protocol.PacketParser
@@ -43,8 +43,8 @@ ScooterData = protocol.ScooterData
 apply_message = protocol.apply_message
 parse_message = protocol.parse_message
 
-MOTOR_TO_MASTER = wire.MOTOR_TO_MASTER
-READ = wire.READ
+MOTOR_TO_MASTER = packets.LegacyM365Reply.ESC
+READ = packets.PacketOpcode.READ
 
 
 def test_packet_roundtrip() -> None:

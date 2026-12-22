@@ -66,7 +66,6 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
 
         self._pairing_completed = bool(entry.data.get("paired", False))
         self._pairing_failed = False  # retained for older diagnostics; transient timeouts never set it
-        self._last_pairing_notice_at = 0.0
         self._last_transport_notice_at = 0.0
         self._transport_failures = 0
         self._command_lock = asyncio.Lock()

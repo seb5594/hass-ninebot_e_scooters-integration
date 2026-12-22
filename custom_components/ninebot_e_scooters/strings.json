@@ -40,14 +40,6 @@
           "pairing_password": "Only if the scooter already knows a password: the one of the vendor app, or the one Home Assistant used before (32 hex characters). Home Assistant then logs in with it, without a power-button press and without unpairing the app. Leave empty to pair with a short press of the power button."
         }
       },
-      "init": {
-        "title": "Ninebot/Xiaomi scooter options",
-        "description": "Choose the polling interval and scooter model profile. Automatic detection needs a known full serial number. Controls remain disabled on unverified variants.",
-        "data": {
-          "poll_interval": "Polling interval",
-          "model": "Scooter model"
-        }
-      },
       "retry_scan": {
         "title": "Rescan for Ninebot/Xiaomi scooter",
         "description": "No matching scooter is currently advertising. Submit the empty form to rescan. Only if scanning remains unsuccessful, enter the exact BLE address and advertised name. Scanner error: {scan_error}",

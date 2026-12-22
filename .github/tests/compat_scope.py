@@ -18,7 +18,6 @@ EXPORTED = (
     "async_request_active_scan",
     "clear_advertisement_history",
     "create_background_task",
-    "describe_unreachable_scooter",
     "sensor_description_attributes",
 )
 

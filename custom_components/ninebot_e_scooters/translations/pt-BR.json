@@ -40,14 +40,6 @@
           "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
       },
-      "init": {
-        "title": "Opções do patinete Ninebot/Xiaomi",
-        "description": "Escolha o intervalo de consulta e o perfil de modelo do patinete. A detecção automática precisa de um número de série completo conhecido. Os controles ficam desativados em variantes não verificadas.",
-        "data": {
-          "poll_interval": "Intervalo de consulta",
-          "model": "Modelo do patinete"
-        }
-      },
       "retry_scan": {
         "title": "Procurar novamente o patinete Ninebot/Xiaomi",
         "description": "Nenhum patinete compatível está anunciando no momento. Envie o formulário vazio para procurar de novo. Só se a busca continuar sem sucesso, informe o endereço BLE exato e o nome anunciado. Erro do scanner: {scan_error}",

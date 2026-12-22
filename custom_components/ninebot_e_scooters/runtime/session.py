@@ -520,7 +520,6 @@ class SessionMixin:
                         break
                 if not show_notice:
                     show_notice = True
-                    self._last_pairing_notice_at = asyncio.get_running_loop().time()
                     _LOGGER.info(
                         "Scooter BLE129 0x5C requires physical confirmation "
                         "(saved_key=%s, window=%.0fs)", reuse_stored_key, wait_seconds,

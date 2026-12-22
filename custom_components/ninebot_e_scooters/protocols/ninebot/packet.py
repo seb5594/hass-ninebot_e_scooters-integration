@@ -144,19 +144,6 @@ class Xiaomi1sBmsRegister(IntEnum):
     VERSION_STANDARD = 0x67
 
 
-class Xiaomi1sTelemetryOffset(IntEnum):
-    """Byte offsets from the start of the 1S 0xB0 payload, in wire order."""
-
-    LOCK = 4
-    BATTERY_PERCENT = 8
-    SPEED = 10
-    AVERAGE_SPEED = 12
-    ODOMETER = 14
-    TRIP_DISTANCE = 18
-    UPTIME = 20
-    TEMPERATURE = 22
-
-
 class Xiaomi1sDashboardRegister(IntEnum):
     """Version index observed on some dashboard replies."""
 
@@ -183,11 +170,9 @@ XIAOMI1S_KNOWN_LOCK_BYTES = frozenset((
 ))
 
 SOURCE_PHONE = DeviceId.PHONE.value
-SOURCE_PC = DeviceId.PC.value
 
 TARGET_ESC = DeviceId.ESC.value
 TARGET_BLE = DeviceId.DASHBOARD.value
-TARGET_BMS = DeviceId.BMS.value
 
 CMD_READ = PacketOpcode.READ.value
 CMD_WRITE = PacketOpcode.WRITE.value

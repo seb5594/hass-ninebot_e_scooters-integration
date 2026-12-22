@@ -94,13 +94,6 @@ def test_active_scan_and_history_reset_delegate_where_available():
     assert bluetooth.scans == [{"duration": 4.0}] and bluetooth.cleared == ["AA:BB"]
 
 
-def test_unreachable_scooter_is_explained_with_or_without_reachability_diagnostics():
-    assert "diagnostics for AA:BB (connection)" in load_compat(FullBluetooth()).describe_unreachable_scooter(
-        object(), "AA:BB")
-    assert load_compat(OldBluetooth()).describe_unreachable_scooter(object(), "AA:BB") == (
-        "1 connectable Bluetooth scanner(s) available, none has seen AA:BB")
-
-
 @dataclass
 class StaticPath:
     url_path: str

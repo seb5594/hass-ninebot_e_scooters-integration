@@ -27,7 +27,7 @@ from homeassistant.const import (
 from homeassistant.helpers.entity import EntityCategory
 
 from .helpers.compat import description_dataclass, sensor_description_attributes
-from .const import DOMAIN, REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
+from .const import REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
 from .coordinator import ScooterCoordinator
 from .entity import ScooterEntity, async_enable_entities, async_remove_entities
 from .protocols.data import ScooterData

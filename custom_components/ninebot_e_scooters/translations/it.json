@@ -40,14 +40,6 @@
           "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
       },
-      "init": {
-        "title": "Opzioni del monopattino Ninebot/Xiaomi",
-        "description": "Scegli l'intervallo di lettura e il profilo del modello. Il rilevamento automatico richiede un numero di serie completo noto. I comandi restano disattivati sulle varianti non verificate.",
-        "data": {
-          "poll_interval": "Intervallo di lettura",
-          "model": "Modello del monopattino"
-        }
-      },
       "retry_scan": {
         "title": "Cerca di nuovo il monopattino Ninebot/Xiaomi",
         "description": "Al momento nessun monopattino compatibile sta trasmettendo. Invia il modulo vuoto per cercare di nuovo. Solo se la ricerca continua a non riuscire, inserisci l'indirizzo BLE esatto e il nome trasmesso. Errore dello scanner: {scan_error}",

@@ -12,16 +12,13 @@ from bleak_retry_connector import (
     establish_connection,
     get_device,
 )
-from homeassistant.components import bluetooth
 from ..helpers.compat import (
     async_request_active_scan,
     clear_advertisement_history,
     create_background_task,
-    describe_unreachable_scooter,
 )
 from ..helpers.link_security import is_link_security_refusal, raise_link_security_issue
 from ..helpers.utilities import TIMEOUT_ERRORS
-from .errors import ScooterConnectionError
 from .constants import (
     DIRECT_GATT_TIMEOUT,
     GATT_CLEANUP_COOLDOWN,
@@ -137,41 +134,6 @@ class ConnectionMixin:
             self._async_rearm_after_cooldown(),
             f"ninebot_e_scooters_rearm_{self.entry.entry_id}",
         )
-
-    async def async_test_gatt_connection(self) -> None:
-        """Verify that the scooter accepts a basic GATT connection."""
-        ble_device = bluetooth.async_ble_device_from_address(
-            self.hass,
-            self.address,
-            connectable=True,
-        )
-        if ble_device is None:
-            await async_request_active_scan(self.hass)
-            for _ in range(6):
-                await asyncio.sleep(0.5)
-                ble_device = bluetooth.async_ble_device_from_address(
-                    self.hass,
-                    self.address,
-                    connectable=True,
-                )
-                if ble_device is not None:
-                    break
-        if ble_device is None:
-            raise ScooterConnectionError(
-                "Home Assistant has no currently reachable Bluetooth path: "
-                f"{describe_unreachable_scooter(self.hass, self.address)}"
-            )
-        client = await self._async_establish_client(ble_device)
-        try:
-            self._last_services = tuple(
-                str(service.uuid).lower()
-                for service in client.services
-            )
-        except BleakError as err:
-            raise ScooterConnectionError(f"GATT connection failed: {err}") from err
-        finally:
-            if client.is_connected:
-                await client.disconnect()
 
     async def async_close_stale_link(self) -> None:
         """Hang up a connection that an earlier Home Assistant run left open.
