@@ -50,6 +50,9 @@
   with an earlier release correct themselves.
 - **A typo no longer selects another scooter.** With several scooters in range, a mistyped
   password brought the setup form back with the first one selected.
+- **Browser tabs rest.** The script behind the pairing dialog kept looking for its connection
+  once a second in every open Home Assistant tab. It stops as soon as it is connected. On releases
+  before 2023.6, which cannot answer it, it sent a request to the server every second.
 - **Diagnostics keep more to themselves.** The diagnostics file hides the scooter's address, name
   and serial number, but an error message in it could still show the name, which ends with digits
   of the serial number, the address the way Linux writes it, or the address of a Bluetooth proxy.

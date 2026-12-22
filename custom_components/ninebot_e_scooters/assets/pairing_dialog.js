@@ -34,8 +34,7 @@ const TEXTS = {
   },
 };
 
-let subscribedConnection;
-let unsubscribe;
+let subscribing = false;
 let notices = new Map();
 let dialog;
 let dismissedNotice;
@@ -112,29 +111,26 @@ function handleNotificationStream(event) {
   refreshDialog();
 }
 
-function findFrontendConnection() {
-  return document.querySelector("home-assistant")?.hass?.connection;
-}
-
 function subscribeWhenReady() {
-  if (!document.body) return;
-  const connection = findFrontendConnection();
-  if (!connection || connection === subscribedConnection || connection.connected === false) return;
-  unsubscribe?.();
-  subscribedConnection = connection;
-  void connection.subscribeMessage(
+  const connection = document.querySelector("home-assistant")?.hass?.connection;
+  if (!document.body || !connection || connection.connected === false || subscribing) return;
+  subscribing = true;
+  connection.subscribeMessage(
     handleNotificationStream,
     { type: "persistent_notification/subscribe" }
-  ).then((stop) => {
-    if (subscribedConnection === connection) unsubscribe = stop;
-    else stop();
-  }).catch(() => {
-    if (subscribedConnection === connection) subscribedConnection = undefined;
+  ).then(stopWaiting, (error) => {
+    subscribing = false;
+    // Releases before 2023.6 have no such stream; the notice has to do without the dialog.
+    if (error?.code === "unknown_command") stopWaiting();
   });
 }
 
+function stopWaiting() {
+  clearInterval(waiting);
+}
+
 document.addEventListener("visibilitychange", refreshDialog);
-// Frontend startup and WebSocket reconnect are asynchronous; checking the
-// local DOM does not contact the scooter or cause another Bluetooth beep.
-setInterval(subscribeWhenReady, 1000);
+// This script may run before the frontend is connected, so it looks once a second
+// until then. The connection renews its subscriptions by itself after a reconnect.
+const waiting = setInterval(subscribeWhenReady, 1000);
 subscribeWhenReady();
