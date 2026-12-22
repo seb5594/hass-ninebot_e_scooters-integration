@@ -17,6 +17,7 @@ from homeassistant.const import (  # noqa: E402
     EVENT_STATE_CHANGED,
 )
 from homeassistant.core import callback  # noqa: E402
+from homeassistant.helpers import device_registry  # noqa: E402
 from homeassistant.helpers.storage import Store  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
 from pytest_homeassistant_custom_component.common import (  # noqa: E402
@@ -30,6 +31,7 @@ from custom_components.ninebot_e_scooters.const import (  # noqa: E402
     DOMAIN,
 )
 from custom_components.ninebot_e_scooters.helpers.storage import storage_key  # noqa: E402
+from custom_components.ninebot_e_scooters.models.profiles import AUTO_MODEL  # noqa: E402
 from custom_components.ninebot_e_scooters.protocols.ninebot.packet import DeviceId  # noqa: E402
 from custom_components.ninebot_e_scooters.runtime import connection  # noqa: E402
 from custom_components.ninebot_e_scooters.runtime.constants import TELEMETRY_SAVE_DELAY  # noqa: E402
@@ -51,20 +53,20 @@ PARKED_MAX_G2 = {
 }
 
 
-def add_scooter(hass) -> MockConfigEntry:
+def add_scooter(hass, model="Ninebot Max G2") -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=ADDRESS, title=NAME,
         data={CONF_ADDRESS: ADDRESS, "bluetooth_name": NAME, "app_key": PASSWORD, "paired": True},
-        options={CONF_MODEL: "Ninebot Max G2", CONF_POLL_INTERVAL: 10},
+        options={CONF_MODEL: model, CONF_POLL_INTERVAL: 10},
     )
     entry.add_to_hass(hass)
     return entry
 
 
 @pytest.fixture
-async def live_scooter(hass, hass_storage):
+async def live_scooter(hass, hass_storage, request):
     """A Max G2 that answered its first polls; the link double comes along."""
-    entry = add_scooter(hass)
+    entry = add_scooter(hass, *getattr(request, "param", ()))
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
@@ -97,6 +99,15 @@ async def test_a_parked_scooter_adds_nothing_to_the_recorder(hass, live_scooter)
         await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert changed == []
+
+
+@pytest.mark.parametrize("live_scooter", [(AUTO_MODEL,)], indirect=True)
+async def test_the_device_page_names_the_recognised_model(hass, live_scooter):
+    """The serial number gives the model away as soon as the scooter answers."""
+    entry, _client = live_scooter
+    (device,) = device_registry.async_entries_for_config_entry(device_registry.async_get(hass), entry.entry_id)
+    assert (device.manufacturer, device.model) == ("Segway-Ninebot", "Ninebot Max G2")
+    assert entry.options[CONF_MODEL] == "Ninebot Max G2"
 
 
 async def test_readings_are_written_once_in_a_while(hass, hass_storage, live_scooter):

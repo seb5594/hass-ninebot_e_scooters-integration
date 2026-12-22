@@ -41,6 +41,8 @@
 - **No endless charging.** A scooter that went out of reach while it was charging stayed
   "charging" until the next connection, however long that took. After ten minutes without a
   reading the state becomes unknown.
+- **Ready for Home Assistant 2027.8.** Current releases logged a warning after every start,
+  because the integration looked up its device in a way that will stop working then.
 
 ## 2026.12.21
 

@@ -77,7 +77,7 @@ def runtime(monkeypatch):
     module("homeassistant.core", CoreState=state, HomeAssistant=object)
     module("homeassistant.exceptions", HomeAssistantError=HAError)
     registry = module("homeassistant.helpers.device_registry", DeviceInfo=dict,
-                      async_get=lambda hass: SimpleNamespace(async_get_device=lambda **kwargs: None))
+                      async_get=lambda hass: None, async_entries_for_config_entry=lambda registry, entry_id: [])
     issues = module("homeassistant.helpers.issue_registry", async_create_issue=lambda *args, **kwargs: None,
                     async_delete_issue=lambda *args, **kwargs: None,
                     IssueSeverity=SimpleNamespace(WARNING="warning", ERROR="error"))

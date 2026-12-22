@@ -19,6 +19,7 @@ pytest.importorskip("pytest_homeassistant_custom_component")
 from homeassistant.components import bluetooth  # noqa: E402
 from homeassistant.components.frontend import add_extra_js_url  # noqa: E402
 from homeassistant.components.http import HomeAssistantHTTP  # noqa: E402
+from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 
 from real_scooter import ADDRESS, NAME  # noqa: E402
 
@@ -71,3 +72,25 @@ def bluetooth_api(scooter_advertisement):
         doubles["async_last_service_info"].return_value = None
         doubles["async_ble_device_from_address"].return_value = None
         yield SimpleNamespace(**doubles)
+
+
+@pytest.fixture(autouse=True)
+async def unload_entries(hass, bluetooth_api):
+    """Every test leaves without a scooter, so it also shows that unloading works.
+
+    The hass fixture would unload what is left as well, but from 2026.12 on too late:
+    parts of Home Assistant that unloading needs have been reset by then.
+    """
+    yield
+    for entry in hass.config_entries.async_entries():
+        # A test that replaced the setup by a double has nothing to unload.
+        if entry.state is ConfigEntryState.LOADED and hasattr(entry, "runtime_data"):
+            assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.fixture(autouse=True)
+def nothing_to_report(caplog):
+    """Home Assistant asks users to report outdated calls; they should never have to."""
+    yield
+    logged = [*caplog.get_records("setup"), *caplog.get_records("call")]
+    assert not [record.getMessage() for record in logged if "Detected that" in record.getMessage()]

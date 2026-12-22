@@ -85,12 +85,15 @@ def test_verified_model_updates_ha_device_metadata_without_changing_entry():
     node = next(node for node in cls.body
                 if isinstance(node, ast.FunctionDef) and node.name == "_sync_model_to_registry")
     registry_updates = []
-    device = SimpleNamespace(id="stable-device-id", model=const.MODEL)
+    domain = "ninebot_e_scooters"
+    replaced = SimpleNamespace(id="replaced-device-id", identifiers={(domain, "CC:DD")}, model="Mi Electric Scooter")
+    device = SimpleNamespace(id="stable-device-id", identifiers={(domain, "AA:BB")}, model=const.MODEL)
     registry = SimpleNamespace(
-        async_get_device=lambda *, identifiers: device if identifiers == {("ninebot_e_scooters", "AA:BB")} else None,
         async_update_device=lambda *args, **kwargs: registry_updates.append((args, kwargs)),
     )
-    scope = dict(device_registry=SimpleNamespace(async_get=lambda _hass: registry),
+    scope = dict(device_registry=SimpleNamespace(
+                     async_get=lambda _hass: registry,
+                     async_entries_for_config_entry=lambda _registry, entry_id: {"entry": [replaced, device]}[entry_id]),
                  DOMAIN="ninebot_e_scooters", MANUFACTURER="Xiaomi",
                  _LOGGER=logging.getLogger("scooter-test"))
     module = ast.Module(body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0),
@@ -99,6 +102,7 @@ def test_verified_model_updates_ha_device_metadata_without_changing_entry():
     sync = scope["_sync_model_to_registry"]
     obj = SimpleNamespace(display_model="Mi Electric Scooter Pro 2", model=const.MODEL,
                           address="AA:BB", hass=object(), _registered_model=None,
+                          entry=SimpleNamespace(entry_id="entry"),
                           _model_identification=profiles.identify_model("25701/00015977"))
     sync(obj)
     sync(obj)
@@ -114,14 +118,14 @@ def test_new_auto_config_entry_persists_the_verified_model_without_reload():
     tree = parse_source((PACKAGE_PATH / "coordinator.py").read_text())
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ScooterCoordinator")
     sync = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "_sync_model_to_registry")
-    scope = dict(device_registry=SimpleNamespace(async_get=lambda _hass: SimpleNamespace(
-                     async_get_device=lambda **_kw: None)),
+    scope = dict(device_registry=SimpleNamespace(
+                     async_get=lambda _hass: None, async_entries_for_config_entry=lambda *_args: []),
                  CONF_MODEL="model", DOMAIN="ninebot_e_scooters", MANUFACTURER="Xiaomi",
                  _LOGGER=logging.getLogger("scooter-test"))
     exec(compile(ast.fix_missing_locations(ast.Module(body=[sync], type_ignores=[])),
                  "<auto-model>", "exec"), scope)
     updates = []
-    entry = SimpleNamespace(options={"model": profiles.AUTO_MODEL})
+    entry = SimpleNamespace(options={"model": profiles.AUTO_MODEL}, entry_id="entry")
     hass = SimpleNamespace(config_entries=SimpleNamespace(
         async_update_entry=lambda actual, **kw: updates.append((actual, kw))))
     obj = SimpleNamespace(_auto_model_pending=True, detected_model=const.MODEL,
