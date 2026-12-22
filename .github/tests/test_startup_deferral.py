@@ -131,6 +131,7 @@ async def _test():
         "_LOGGER": SimpleNamespace(info=lambda *a, **kw: None),
         "async_track_time_interval": lambda hass, cb, interval: lambda: None,
         "ADVERTISEMENT_CHECK_INTERVAL": object(),
+        "_correct_unique_id": lambda hass, entry: None,
         "_recent_connectable_info": lambda info: (
             info is not None and bool(getattr(info, "connectable", False))
             and getattr(info, "device", None) is not None

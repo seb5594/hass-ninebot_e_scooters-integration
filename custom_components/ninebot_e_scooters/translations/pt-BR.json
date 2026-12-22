@@ -30,9 +30,14 @@
       },
       "reconfigure": {
         "title": "Reconfigurar patinete Ninebot/Xiaomi",
-        "description": "Selecione o dispositivo Bluetooth a usar.",
+        "description": "Escolha o patinete que substitui o atual. O intervalo de consulta e os sensores adicionais permanecem como estão. O patinete anterior mantém sua página de dispositivo até que você o exclua por lá.",
         "data": {
-          "address": "Patinete"
+          "address": "Patinete",
+          "model": "Modelo do patinete (automático se desconhecido)",
+          "pairing_password": "Senha do patinete (opcional)"
+        },
+        "data_description": {
+          "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
       },
       "init": {
@@ -74,7 +79,8 @@
       "no_devices_found": "Nenhum patinete Ninebot/Xiaomi compatível foi encontrado por perto.",
       "already_configured": "Este patinete já está configurado.",
       "not_supported": "O dispositivo Bluetooth encontrado não é um patinete Ninebot/Xiaomi compatível.",
-      "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete."
+      "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete.",
+      "reconfigured": "O Home Assistant agora usa o patinete selecionado. Sem uma senha, ele pedirá que você aperte o botão liga/desliga do patinete para parear."
     }
   },
   "entity": {

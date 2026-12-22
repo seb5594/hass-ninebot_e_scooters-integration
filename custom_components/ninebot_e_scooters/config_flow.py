@@ -26,7 +26,6 @@ from .helpers.compat import (
     ConfigFlowResult,
     async_create_flow_task,
     async_request_active_scan,
-    async_update_reload_and_abort,
     supports_progress_task,
 )
 from .const import (
@@ -96,11 +95,24 @@ def _model_selector() -> SelectSelector:
     )
 
 
+def _scooter_field(choices: Mapping[str, str], previous: Mapping[str, Any] | None) -> dict[Any, Any]:
+    """The scooters in range; the browser selects the first one unless told the earlier answer."""
+    chosen = (previous or {}).get(CONF_ADDRESS)
+    default = {"default": chosen} if chosen in choices else {}
+    return {vol.Required(CONF_ADDRESS, **default): vol.In(choices)}
+
+
+def _model_field(previous: Mapping[str, Any]) -> dict[Any, Any]:
+    """Model choice for a scooter that is new to Home Assistant; automatic unless answered before."""
+    default = configured_model(previous.get(CONF_MODEL, AUTO_MODEL))
+    return {vol.Optional(CONF_MODEL, default=default): _model_selector()}
+
+
 def _setup_fields(previous: Mapping[str, Any] | None = None) -> dict[Any, Any]:
     """Fields every setup form shares, prefilled with an earlier answer."""
     previous = previous or {}
     return {
-        vol.Optional(CONF_MODEL, default=configured_model(previous.get(CONF_MODEL, AUTO_MODEL))): _model_selector(),
+        **_model_field(previous),
         **_sensor_groups_field(sensor_groups_option(previous)),
         vol.Optional(CONF_PAIRING_PASSWORD): str,
     }
@@ -294,7 +306,7 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({
-                vol.Required(CONF_ADDRESS): vol.In(choices),
+                **_scooter_field(choices, user_input),
                 **_setup_fields(user_input),
             }),
             errors=errors,
@@ -388,10 +400,10 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Handle reconfiguration by selecting a different scooter."""
         entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             address = user_input[CONF_ADDRESS]
-
             if address != entry.unique_id:
                 await self.async_set_unique_id(address, raise_on_progress=False)
                 self._abort_if_unique_id_configured()
@@ -400,21 +412,17 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
             if service_info is None:
                 return self.async_abort(reason="cannot_connect")
 
-            # Older setup attempted ScooterCoordinator(...).async_test_gatt_connection()
-            # before creating the entry, producing spurious cannot_connect errors.
-
-            return async_update_reload_and_abort(
-                self,
-                entry,
-                {
-                    CONF_ADDRESS: address,
-                    "bluetooth_name": _device_name(service_info),
-                    # Pairing credentials belong to the previous physical scooter.
-                    "app_key": secrets.token_hex(16),
-                    "paired": False,
-                },
-                reason="reconfigured",
-            )
+            name, model = _device_name(service_info), user_input[CONF_MODEL]
+            password = None
+            try:
+                password = _pairing_password(user_input)
+            except ValueError:
+                errors[CONF_PAIRING_PASSWORD] = "invalid_pairing_password"
+            if model == AUTO_MODEL and needs_explicit_model(name):
+                errors[CONF_MODEL] = "model_required"
+            if not errors:
+                self._hand_entry_over(entry, address, name, model, password)
+                return self.async_abort(reason="reconfigured")
 
         devices = await self._async_scan()
         choices = {
@@ -428,11 +436,36 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_ADDRESS): vol.In(choices),
-                }
-            ),
+            data_schema=vol.Schema({
+                **_scooter_field(choices, user_input),
+                **_model_field(user_input or {}),
+                vol.Optional(CONF_PAIRING_PASSWORD): str,
+            }),
+            errors=errors,
+        )
+
+    def _hand_entry_over(
+        self, entry: ConfigEntry, address: str, name: str, model: str, password: bytes | None,
+    ) -> None:
+        """Point the entry at another scooter; polling and sensor groups stay as they are.
+
+        The update listener of the entry notices the new address and reloads it.
+        """
+        title_is_scooter_name = entry.title == entry.data.get("bluetooth_name")
+        self.hass.config_entries.async_update_entry(
+            entry,
+            # The discovery recognizes configured scooters by this ID.
+            unique_id=address,
+            title=name if title_is_scooter_name else entry.title,
+            data={
+                **entry.data,
+                CONF_ADDRESS: address,
+                "bluetooth_name": name,
+                # Pairing credentials belong to the previous physical scooter.
+                "app_key": password.hex() if password is not None else secrets.token_hex(16),
+                "paired": password is not None,
+            },
+            options={**entry.options, CONF_MODEL: model},
         )
 
     async def async_step_pairing(

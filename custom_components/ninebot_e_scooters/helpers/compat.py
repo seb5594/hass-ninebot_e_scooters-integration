@@ -52,7 +52,6 @@ __all__ = [
     "async_register_scooter_callback",
     "async_register_static_files",
     "async_request_active_scan",
-    "async_update_reload_and_abort",
     "clear_advertisement_history",
     "create_background_task",
     "describe_unreachable_scooter",
@@ -91,19 +90,6 @@ def _accepts(function: Callable[..., Any], keyword: str) -> bool:
     return keyword in parameters or any(
         parameter.kind is inspect.Parameter.VAR_KEYWORD for parameter in parameters.values()
     )
-
-
-def async_update_reload_and_abort(
-    flow: Any, entry: ConfigEntry, updates: dict[str, Any], reason: str
-) -> ConfigFlowResult:
-    """Merge `updates` into the entry data, reload it and end the flow.
-
-    Home Assistant 2024.11+ merges `data_updates` itself; earlier releases only
-    know `data`, which replaces the stored data as a whole.
-    """
-    if _accepts(flow.async_update_reload_and_abort, "data_updates"):
-        return flow.async_update_reload_and_abort(entry, data_updates=updates, reason=reason)
-    return flow.async_update_reload_and_abort(entry, data={**entry.data, **updates}, reason=reason)
 
 
 def async_create_flow_task(

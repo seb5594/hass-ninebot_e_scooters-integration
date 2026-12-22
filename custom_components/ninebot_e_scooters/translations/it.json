@@ -30,9 +30,14 @@
       },
       "reconfigure": {
         "title": "Riconfigura il monopattino Ninebot/Xiaomi",
-        "description": "Seleziona il dispositivo Bluetooth da usare.",
+        "description": "Scegli il monopattino che sostituisce quello attuale. L'intervallo di lettura e i sensori aggiuntivi rimangono invariati. Il monopattino precedente mantiene la propria pagina del dispositivo finché non lo elimini da lì.",
         "data": {
-          "address": "Monopattino"
+          "address": "Monopattino",
+          "model": "Modello del monopattino (automatico se sconosciuto)",
+          "pairing_password": "Password del monopattino (facoltativa)"
+        },
+        "data_description": {
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
       },
       "init": {
@@ -74,7 +79,8 @@
       "no_devices_found": "Nessun monopattino Ninebot/Xiaomi compatibile trovato nelle vicinanze.",
       "already_configured": "Questo monopattino è già configurato.",
       "not_supported": "Il dispositivo Bluetooth trovato non è un monopattino Ninebot/Xiaomi compatibile.",
-      "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino."
+      "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino.",
+      "reconfigured": "Home Assistant ora usa il monopattino selezionato. Senza una password ti chiederà di premere il pulsante di accensione del monopattino per associarlo."
     }
   },
   "entity": {

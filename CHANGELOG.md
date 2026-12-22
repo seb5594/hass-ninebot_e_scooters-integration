@@ -41,6 +41,15 @@
 - **No endless charging.** A scooter that went out of reach while it was charging stayed
   "charging" until the next connection, however long that took. After ten minutes without a
   reading the state becomes unknown.
+- **Replace a scooter without leftovers.** *Reconfigure* now hands the entry over completely:
+  its title, its model and the ID by which Home Assistant recognises a scooter follow the new
+  one. The form asks for the model where the scooter's name does not tell it, and takes the
+  password if it is known. Before, Home Assistant kept offering the new scooter as a new device,
+  read it with the model of the old one and ended with an untranslated message. The page of the
+  previous scooter stays, with its history, until it is deleted there. Entries that were changed
+  with an earlier release correct themselves.
+- **A typo no longer selects another scooter.** With several scooters in range, a mistyped
+  password brought the setup form back with the first one selected.
 - **Ready for Home Assistant 2027.8.** Current releases logged a warning after every start,
   because the integration looked up its device in a way that will stop working then.
 

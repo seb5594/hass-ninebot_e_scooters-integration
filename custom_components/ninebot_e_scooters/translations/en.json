@@ -30,9 +30,14 @@
       },
       "reconfigure": {
         "title": "Reconfigure Ninebot/Xiaomi scooter",
-        "description": "Select the Bluetooth device to use.",
+        "description": "Choose the scooter that replaces the current one. The polling interval and the additional sensors stay as they are. The previous scooter keeps its device page until you delete it there.",
         "data": {
-          "address": "Scooter"
+          "address": "Scooter",
+          "model": "Scooter model (automatic if unknown)",
+          "pairing_password": "Scooter password (optional)"
+        },
+        "data_description": {
+          "pairing_password": "Only if the scooter already knows a password: the one of the vendor app, or the one Home Assistant used before (32 hex characters). Home Assistant then logs in with it, without a power-button press and without unpairing the app. Leave empty to pair with a short press of the power button."
         }
       },
       "init": {
@@ -74,7 +79,8 @@
       "no_devices_found": "No supported Ninebot/Xiaomi scooter was found nearby.",
       "already_configured": "This scooter is already configured.",
       "not_supported": "The discovered Bluetooth device is not a supported Ninebot/Xiaomi scooter.",
-      "cannot_connect": "Unable to establish a Bluetooth connection to the scooter."
+      "cannot_connect": "Unable to establish a Bluetooth connection to the scooter.",
+      "reconfigured": "Home Assistant now uses the selected scooter. Without a password, it will ask you to press the scooter's power button to pair."
     }
   },
   "entity": {

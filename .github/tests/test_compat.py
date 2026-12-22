@@ -128,27 +128,6 @@ def test_static_files_fall_back_to_the_blocking_registration_of_old_releases():
     assert registered == [("/a.js", "/files/a.js", True)]
 
 
-class Flow:
-    """Flow of a recent release: the entry data is merged by Home Assistant."""
-
-    def async_update_reload_and_abort(self, entry, *, data_updates=None, data=None, reason):
-        return dict(data_updates=data_updates, data=data, reason=reason)
-
-
-class OldFlow:
-    def async_update_reload_and_abort(self, entry, *, data=None, reason):
-        return dict(data=data, reason=reason)
-
-
-def test_reconfiguration_merges_entry_data_itself_only_on_old_releases():
-    entry = SimpleNamespace(data={"address": "old", "paired": True})
-    compat = load_compat()
-    assert compat.async_update_reload_and_abort(Flow(), entry, {"address": "new"}, "done") == dict(
-        data_updates={"address": "new"}, data=None, reason="done")
-    assert compat.async_update_reload_and_abort(OldFlow(), entry, {"address": "new"}, "done") == dict(
-        data={"address": "new", "paired": True}, reason="done")
-
-
 class EntryWithEagerStart:
     def __init__(self):
         self.calls = []

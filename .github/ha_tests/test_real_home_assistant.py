@@ -5,6 +5,7 @@ engine installs both for every release the Compatibility workflow lists; to run 
 locally: python .engine/.scripts/ha_matrix.py run 2026.9.4
 """
 
+from copy import copy
 import inspect
 from unittest.mock import patch
 
@@ -16,10 +17,13 @@ from homeassistant import config_entries  # noqa: E402
 from homeassistant.components import bluetooth  # noqa: E402
 from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 from homeassistant.const import CONF_ADDRESS, MAJOR_VERSION, MINOR_VERSION  # noqa: E402
-from homeassistant.helpers import entity_registry  # noqa: E402
+from homeassistant.helpers import device_registry, entity_registry  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
 
-from custom_components.ninebot_e_scooters import diagnostics  # noqa: E402
+from custom_components.ninebot_e_scooters import (  # noqa: E402
+    async_remove_config_entry_device,
+    diagnostics,
+)
 from custom_components.ninebot_e_scooters.helpers import compat  # noqa: E402
 from custom_components.ninebot_e_scooters.const import (  # noqa: E402
     CONF_MODEL,
@@ -94,24 +98,125 @@ async def test_pairing_password_from_the_options_replaces_the_stored_key(hass, e
     assert CONF_PAIRING_PASSWORD not in entry.options
 
 
+OTHER_ADDRESS, OTHER_NAME = "AA:BB:CC:DD:EE:01", "NBScooter4321"
+
+
+async def reconfigure(hass, entry, **answers):
+    """Open the reconfigure form of the entry and submit it."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
+    assert result["type"] == "form" and result["step_id"] == "reconfigure"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], answers)
+    await hass.async_block_till_done()
+    return result
+
+
 @pytest.mark.skipif(HA_VERSION < (2024, 4), reason="reconfigure flows arrived in 2024.4")
-async def test_reconfigure_flow_replaces_the_scooter_and_drops_its_credentials(
-        hass, entry, scooter_advertisement):
-    other = "AA:BB:CC:DD:EE:01"
-    scooter_advertisement.address = other
-    with patch(f"custom_components.{DOMAIN}.async_setup_entry", return_value=True), \
-            patch(f"custom_components.{DOMAIN}.async_unload_entry", return_value=True):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
-        assert result["type"] == "form" and result["step_id"] == "reconfigure"
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_ADDRESS: other})
-        await hass.async_block_till_done()
+async def test_reconfiguring_hands_the_entry_over_to_another_scooter(
+        hass, entry, scooter_advertisement, caplog):
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    scooter_advertisement.address, scooter_advertisement.name = OTHER_ADDRESS, OTHER_NAME
+
+    with patch.object(hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload) as reload:
+        result = await reconfigure(
+            hass, entry, **{CONF_ADDRESS: OTHER_ADDRESS, CONF_MODEL: "Ninebot Max G2"})
+
     assert result["type"] == "abort" and result["reason"] == "reconfigured"
-    assert entry.data[CONF_ADDRESS] == other
+    assert entry.state is ConfigEntryState.LOADED
+    assert reload.call_count == 1
+    assert "has an update listener" not in caplog.text, "Home Assistant asks users to report that"
+
+    assert entry.data[CONF_ADDRESS] == entry.runtime_data.address == OTHER_ADDRESS
+    assert (entry.title, entry.data["bluetooth_name"]) == (OTHER_NAME, OTHER_NAME)
     assert entry.data["paired"] is False
-    assert entry.data["bluetooth_name"] == NAME
-    assert entry.data["app_key"] != "ab" * 16
+    assert entry.data["app_key"] != "ab" * 16, "the password belongs to the other scooter"
+    assert entry.options[CONF_MODEL] == "Ninebot Max G2"
+    assert entry.options[CONF_POLL_INTERVAL] == 10
+    # Otherwise the new scooter is discovered again and the old one never.
+    assert entry.unique_id == OTHER_ADDRESS
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.skipif(HA_VERSION < (2024, 4), reason="reconfigure flows arrived in 2024.4")
+async def test_reconfiguring_asks_for_what_the_scooter_name_does_not_tell(
+        hass, entry, scooter_advertisement):
+    scooter_advertisement.address, scooter_advertisement.name = OTHER_ADDRESS, OTHER_NAME
+    result = await reconfigure(
+        hass, entry, **{CONF_ADDRESS: OTHER_ADDRESS, CONF_PAIRING_PASSWORD: "not a password"})
+    assert result["errors"] == {
+        CONF_MODEL: "model_required", CONF_PAIRING_PASSWORD: "invalid_pairing_password"}
+    assert entry.data[CONF_ADDRESS] == ADDRESS
+
+    hass.config_entries.async_update_entry(entry, title="My scooter")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+        CONF_ADDRESS: OTHER_ADDRESS, CONF_MODEL: "Ninebot Max G2",
+        CONF_PAIRING_PASSWORD: "00112233445566778899aabbccddeeff"})
+    assert result["reason"] == "reconfigured"
+    assert (entry.data["app_key"], entry.data["paired"]) == ("00112233445566778899aabbccddeeff", True)
+    assert entry.title == "My scooter", "a name the user chose is kept"
+
+
+@pytest.mark.skipif(HA_VERSION < (2024, 4), reason="reconfigure flows arrived in 2024.4")
+async def test_a_scooter_with_the_same_password_is_still_another_scooter(
+        hass, entry, scooter_advertisement):
+    """Somebody may have entered the password of the old integration for both of them."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    scooter_advertisement.address = OTHER_ADDRESS
+    await reconfigure(hass, entry, **{
+        CONF_ADDRESS: OTHER_ADDRESS, CONF_MODEL: entry.options[CONF_MODEL],
+        CONF_PAIRING_PASSWORD: entry.data["app_key"]})
+    assert entry.runtime_data.address == OTHER_ADDRESS
+
+
+async def test_a_rejected_form_keeps_the_chosen_scooter(hass, bluetooth_api, scooter_advertisement):
+    """The browser selects the first scooter of the list if the form does not name one."""
+    second = copy(scooter_advertisement)
+    second.address = OTHER_ADDRESS
+    bluetooth_api.async_discovered_service_info.return_value = [scooter_advertisement, second]
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_ADDRESS: OTHER_ADDRESS, CONF_PAIRING_PASSWORD: "not a password"})
+    assert result["errors"] == {CONF_PAIRING_PASSWORD: "invalid_pairing_password"}
+    (address,) = (field for field in result["data_schema"].schema if field == CONF_ADDRESS)
+    assert address.default() == OTHER_ADDRESS
+
+
+async def test_the_entry_of_a_replaced_scooter_gets_the_id_of_its_new_one(hass, entry):
+    """Earlier releases left the ID of the first scooter behind when reconfiguring."""
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ADDRESS: OTHER_ADDRESS})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.unique_id == OTHER_ADDRESS
+
+
+async def test_an_id_that_belongs_to_another_entry_stays_there(hass, entry):
+    MockConfigEntry(domain=DOMAIN, unique_id=OTHER_ADDRESS, source="ignore").add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ADDRESS: OTHER_ADDRESS})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.unique_id == ADDRESS
+
+
+@pytest.mark.skipif(HA_VERSION < (2024, 4), reason="reconfigure flows arrived in 2024.4")
+async def test_only_the_device_of_a_replaced_scooter_can_be_deleted(
+        hass, entry, scooter_advertisement):
+    async def may_be_deleted(address):
+        registry = device_registry.async_get(hass)
+        (device,) = (device for device in device_registry.async_entries_for_config_entry(registry, entry.entry_id)
+                     if (DOMAIN, address) in device.identifiers)
+        return await async_remove_config_entry_device(hass, entry, device)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not await may_be_deleted(ADDRESS), "the scooter goes together with its entry"
+
+    scooter_advertisement.address, scooter_advertisement.name = OTHER_ADDRESS, OTHER_NAME
+    await reconfigure(hass, entry, **{CONF_ADDRESS: OTHER_ADDRESS, CONF_MODEL: "Ninebot Max G2"})
+    assert await may_be_deleted(ADDRESS)
+    assert not await may_be_deleted(OTHER_ADDRESS)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_setup_serves_assets_registers_for_advertisements_and_names_entities(

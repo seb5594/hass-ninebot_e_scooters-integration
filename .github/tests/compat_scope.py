@@ -16,7 +16,6 @@ EXPORTED = (
     "async_register_scooter_callback",
     "async_register_static_files",
     "async_request_active_scan",
-    "async_update_reload_and_abort",
     "clear_advertisement_history",
     "create_background_task",
     "describe_unreachable_scooter",

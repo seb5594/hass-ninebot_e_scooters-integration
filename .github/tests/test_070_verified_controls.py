@@ -193,18 +193,18 @@ def test_saved_pairing_key_does_not_reload_scooter_entry():
             reloaded.append(entry_id)
 
         hass = SimpleNamespace(config_entries=SimpleNamespace(async_reload=reload))
-        key = "ab" * 16
-        entry = SimpleNamespace(entry_id="scooter", options={}, data={"app_key": key},
-            runtime_data=SimpleNamespace(poll_interval=10, model="Mi Electric Scooter 1S",
+        key, address = "ab" * 16, "AA:BB:CC:DD:EE:FF"
+        entry = SimpleNamespace(entry_id="scooter", options={}, data={"address": address, "app_key": key},
+            runtime_data=SimpleNamespace(poll_interval=10, model="Mi Electric Scooter 1S", address=address,
                                          sensor_groups=frozenset(), app_key_hex=key))
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == []
         # A completed pairing stores the key that is already in use.
-        entry.data = {"app_key": key, "paired": True}
+        entry.data = {"address": address, "app_key": key, "paired": True}
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == []
         # A pairing password from the options form replaces it.
-        entry.data = {"app_key": "cd" * 16, "paired": True}
+        entry.data = {"address": address, "app_key": "cd" * 16, "paired": True}
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == ["scooter"]
         reloaded.clear()
