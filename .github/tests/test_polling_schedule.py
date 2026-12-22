@@ -1,4 +1,4 @@
-"""How many requests a poll costs when some of the scooter does not answer.
+"""What a poll costs, above all when some of the scooter does not answer.
 
 Every unanswered read waits for its full timeout and keeps the lock button and
 the next poll waiting with it, so silence has to be noticed early and remembered.
@@ -6,6 +6,7 @@ the next poll waiting with it, so silence has to be noticed early and remembered
 
 import asyncio
 from collections import Counter
+import logging
 import sys
 
 import pytest
@@ -24,7 +25,7 @@ from scooter_simulator import (
     words,
 )
 from test_e2_pro import E2_PRO_BOARDS
-from test_model_families import classic_ninebot_boards
+from test_model_families import classic_ninebot_boards, xiaomi_boards
 from test_runtime_import import runtime  # noqa: F401  (fixture)
 from test_vcu_generation import F3_BOARDS
 
@@ -144,5 +145,27 @@ def test_an_unanswered_register_gets_another_chance(runtime, monkeypatch):  # no
         await poll(coordinator, times=len(UNKNOWN_TO_THIS_MAX_G2))  # One of them per poll.
         assert coordinator.data.battery_charge_count == 61
         assert "0x22/0x1C" not in coordinator.diagnostics["unanswered_registers"]
+        await coordinator.async_shutdown()
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("model,serial,boards,options", [
+    ("Ninebot Max G2", SERIAL, classic_ninebot_boards(SERIAL), {}),
+    ("Mi Electric Scooter Pro 2", b"26354/00012345", xiaomi_boards(), {"read_reply_command": CMD_READ}),
+])
+def test_a_poll_leaves_no_trace_in_an_info_log(runtime, caplog, model, serial, boards, options):  # noqa: F811
+    """At `default: info` a line per frame adds up to more than a hundred thousand a day."""
+    async def check():
+        coordinator, _updates = runtime(model)
+        answer_quickly(coordinator, reply_timeout=0.02)
+        simulated = SimulatedScooter(NAME, serial, boards, stored_password=SAVED_PASSWORD,
+                                     answers_before_login=True, **options)
+        await bring_into_range(coordinator, SimulatedGattClient(simulated), NAME)
+        await poll(coordinator)
+
+        caplog.set_level(logging.INFO)
+        caplog.clear()
+        await poll(coordinator, times=3)
+        assert [record.getMessage() for record in caplog.records] == []
         await coordinator.async_shutdown()
     asyncio.run(check())

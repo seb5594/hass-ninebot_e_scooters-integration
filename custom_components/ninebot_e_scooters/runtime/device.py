@@ -286,7 +286,6 @@ class DeviceMixin:
             "characteristics": list(self._last_characteristics),
             "handshake_board": f"0x{self._handshake_board:02X}",
             "scooter_has_session_password": self._scooter_has_session_password,
-            "last_notification": self._last_notification,
             "raw_notification_count": self._raw_notification_count,
             "notification_callback_errors": self._notification_callback_errors,
             "rejected_crypto_frames": self._rejected_crypto_frames,
@@ -299,6 +298,5 @@ class DeviceMixin:
             "optional_registers": dict(self._extra_supported),
             "unanswered_registers": sorted(self._unanswered_until),
             "optional_payload_lengths": dict(self._extra_payload_lengths),
-            "data": self.data.as_dict(include_raw=False) if self.data else {},
-            "raw_packets": list(self._last_raw_packets),
+            "data": self.data.as_dict() if self.data else {},
         }

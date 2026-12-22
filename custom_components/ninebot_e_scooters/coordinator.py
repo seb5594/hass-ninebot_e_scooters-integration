@@ -82,13 +82,11 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._pairing_serial: bytes | None = None
         self._pending_pair_confirmation: NinebotPacket | None = None
         self._pending_pair_ack: NinebotPacket | None = None
-        self._last_raw_packets: tuple[str, ...] = ()
         self._last_services: tuple[str, ...] = ()
         self._last_characteristics: tuple[str, ...] = ()
         self._handshake_board = DeviceId.DASHBOARD
         # From the 0x5B reply: whether some host has already paired with the scooter.
         self._scooter_has_session_password: bool | None = None
-        self._last_notification: str | None = None
         self._last_error: str | None = None
         self._last_telemetry_at: datetime | None = None
         self._telemetry_store = Store(hass, 1, storage_key(address), private=True)

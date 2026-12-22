@@ -44,7 +44,6 @@ def harness():
     test._packet_queue = asyncio.Queue()
     test._last_reply_command = "0x5B/0x01"
     test._raw_notification_count = 1
-    test._last_notification = "some previous message"
     test._stage = "ble129_pairing_5c_5d"
     test.writes = []
 

@@ -107,7 +107,7 @@ def test_battery_info_current_scales_by_100_not_10() -> None:
     data = ScooterData()
     message = protocol.ScooterMessage(
         direction=0x22, read_write=0x01, attribute=0x31,
-        payload=payload, raw=b"",
+        payload=payload,
     )
     assert apply_message(data, message)
     assert data.battery_current_a == -3.45

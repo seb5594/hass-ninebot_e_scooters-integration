@@ -29,7 +29,7 @@ def method(name, namespace):
 
 def test_controller_mode_accepts_only_known_two_byte_values():
     data = protocol.ScooterData(work_mode=0)
-    reply = lambda source, raw: protocol.ScooterMessage(source, 1, 0x75, raw, b"")
+    reply = lambda source, raw: protocol.ScooterMessage(source, 1, 0x75, raw)
     assert protocol.apply_message(data, reply(0x20, b"\x02\x00"))
     assert data.work_mode == 2
     assert not protocol.apply_message(data, reply(0x22, b"\x01\x00"))

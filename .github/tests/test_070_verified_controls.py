@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2] / "custom_components" / "ninebot_e_sc
 
 def test_short_kers_reply_does_not_claim_cruise_or_light():
     data = protocol.ScooterData(is_cruise_on=True, is_tail_light_on=True)
-    reply = protocol.ScooterMessage(0x20, 1, 0x7B, b"\x02\x00", b"")
+    reply = protocol.ScooterMessage(0x20, 1, 0x7B, b"\x02\x00")
     assert protocol.apply_message(data, reply)
     assert data.kers_mode == 2
     assert data.is_cruise_on is True and data.is_tail_light_on is True
@@ -31,7 +31,7 @@ def test_short_kers_reply_does_not_claim_cruise_or_light():
 
 def test_unknown_lock_word_does_not_unlock_a_locked_scooter():
     data = protocol.ScooterData(is_lock_on=True)
-    reply = protocol.ScooterMessage(0x20, 1, 0xB2, b"\x00\x08", b"")
+    reply = protocol.ScooterMessage(0x20, 1, 0xB2, b"\x00\x08")
     assert not protocol.apply_message(data, reply)
     assert data.is_lock_on is True
 

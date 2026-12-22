@@ -53,7 +53,6 @@ def test_http_500_redaction_regression_and_json():
         'address':'D8:9B:B1:50:DD:25', 'serial':'PRIVATE_SERIAL', 'app_key':'very_secret_key',
         'stage':'ble129_existing_key_5c','raw_notification_count':3,'message_counter':2,
         'last_error':'Device D8:9B:B1:50:DD:25 timed out',
-        'last_notification':'secret_notification_hex','raw_packets':['secret_raw_packets'],
         'data':{'serial':'PRIVATE_SERIAL','battery_percent':87},
     })
     result=asyncio.run(get_diag(None,fake_entry(coordinator)))
@@ -64,7 +63,7 @@ def test_http_500_redaction_regression_and_json():
     assert result['coordinator']['data']['battery_percent']==87
     assert result['coordinator']['address']=='**REDACTED**'
     assert result['entry']['data']['app_key']=='**REDACTED**'
-    for sensitive in ('very_secret_key','PRIVATE_SERIAL','D8:9B:B1:50:DD:25','secret_notification_hex','secret_raw_packets'):
+    for sensitive in ('very_secret_key','PRIVATE_SERIAL','D8:9B:B1:50:DD:25'):
         assert sensitive not in payload
 
 

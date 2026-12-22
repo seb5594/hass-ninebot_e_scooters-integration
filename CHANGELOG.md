@@ -32,6 +32,8 @@
   Pro in standby keeps the connection busy for 2.4 instead of 7.2 seconds. Registers a model does
   not know are no longer asked for again right after every reconnect; the diagnostics list them
   as `unanswered_registers`.
+- **Quieter logs.** Every radio frame wrote its own `info` line, about 15 per update. Those are
+  `debug` lines now, so a log at `info` shows connections and problems only.
 
 ## 2026.12.21
 

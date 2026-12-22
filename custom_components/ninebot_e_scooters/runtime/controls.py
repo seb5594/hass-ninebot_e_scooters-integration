@@ -73,7 +73,7 @@ class ControlsMixin:
             fresh = replace(self.data)
             if not apply_message(fresh, ScooterMessage(
                 direction=speed.source, read_write=speed.command,
-                attribute=speed.index, payload=speed.data, raw=speed.pack(),
+                attribute=speed.index, payload=speed.data,
             )) or fresh.speed_kmh is None or abs(fresh.speed_kmh) >= 0.01:
                 raise ScooterConnectionError("Scooter bewegt sich oder Geschwindigkeit unbekannt")
             if not self.control_ready:
@@ -106,7 +106,6 @@ class ControlsMixin:
                         if apply_message(updated, ScooterMessage(
                             direction=readback.source, read_write=readback.command,
                             attribute=readback.index, payload=readback.data,
-                            raw=readback.pack(),
                         )) and getattr(updated, field) == expected:
                             self._setting_read_at[field] = datetime.now(UTC)
                             self.async_set_updated_data(updated)
@@ -123,7 +122,6 @@ class ControlsMixin:
                         if speed_check is None or not apply_message(stationary, ScooterMessage(
                             direction=speed_check.source, read_write=speed_check.command,
                             attribute=speed_check.index, payload=speed_check.data,
-                            raw=speed_check.pack(),
                         )) or stationary.speed_kmh is None or abs(stationary.speed_kmh) >= 0.01:
                             raise ScooterConnectionError("Scooter bewegt sich; Fahrmodus nicht erneut geschrieben")
                         _LOGGER.info("Scooter ride mode did not change; trying acknowledged write once")
@@ -199,7 +197,7 @@ class ControlsMixin:
                 fresh = replace(self.data)
                 if not apply_message(fresh, ScooterMessage(
                     direction=response.source, read_write=response.command,
-                    attribute=response.index, payload=response.data, raw=response.pack(),
+                    attribute=response.index, payload=response.data,
                 )) or fresh.speed_kmh is None or abs(fresh.speed_kmh) >= 0.01:
                     raise ScooterConnectionError("Scooter bewegt sich oder Geschwindigkeit unbekannt")
                 self._last_speed_at = datetime.now(UTC)

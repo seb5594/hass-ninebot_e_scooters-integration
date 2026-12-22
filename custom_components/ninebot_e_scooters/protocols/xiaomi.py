@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from .data import ScooterData
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum
@@ -97,7 +96,6 @@ class ScooterMessage:
     read_write: int
     attribute: int
     payload: bytes
-    raw: bytes
 
 
 def _format_packed_version(value: int) -> str:
@@ -208,7 +206,6 @@ def parse_message(raw: bytes) -> ScooterMessage | None:
         read_write=raw[LegacyFrameOffset.COMMAND],
         attribute=raw[LegacyFrameOffset.REGISTER],
         payload=payload,
-        raw=raw,
     )
 
 
@@ -514,12 +511,3 @@ def apply_message(data: ScooterData, message: ScooterMessage) -> bool:
         return True
 
     return False
-
-
-def merge_messages(messages: Iterable[ScooterMessage]) -> ScooterData:
-    """Convert protocol messages into one data object."""
-    data = ScooterData()
-    for message in messages:
-        apply_message(data, message)
-    data.raw_packets = tuple(message.raw.hex() for message in messages)[-20:]
-    return data

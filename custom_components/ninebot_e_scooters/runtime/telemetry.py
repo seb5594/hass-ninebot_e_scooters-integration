@@ -151,7 +151,7 @@ class TelemetryMixin:
             raise UpdateFailed("Scooter connected but returned no telemetry")
 
         self._empty_read_count = 0
-        data = replace(self.data, raw_packets=()) if self.data is not None else ScooterData()
+        data = replace(self.data) if self.data is not None else ScooterData()
         decoded_count = 0
         registers = getattr(self.transport_profile, "registers", None)
         for packet in replies:
@@ -183,7 +183,6 @@ class TelemetryMixin:
                     read_write=packet.command,
                     attribute=packet.index,
                     payload=packet.data,
-                    raw=packet.pack(),
                 ),
             ):
                 decoded_count += 1
@@ -215,7 +214,7 @@ class TelemetryMixin:
                             continue
                         if getattr(data, field) is not None:
                             self._setting_read_at[field] = datetime.now(UTC)
-                _LOGGER.info(
+                _LOGGER.debug(
                     "Scooter telemetry decoded: register=0x%02X payload_len=%d",
                     packet.index, len(packet.data),
                 )
@@ -243,13 +242,6 @@ class TelemetryMixin:
                 "payload layouts could be decoded; see register lengths in debug log"
             )
 
-        # Legacy replies were converted to a common decoded-data shape; do
-        # not present those synthetic packets as captured 5A A5 radio frames.
-        self._last_raw_packets = (
-            () if getattr(self, "_legacy_link", None) is not None
-            else tuple(packet.pack().hex() for packet in replies)[-20:]
-        )
-        data.raw_packets = self._last_raw_packets
         self._last_error = None
         self._transport_failures = 0
         if (backoff := getattr(self, "_backoff", None)) is not None:

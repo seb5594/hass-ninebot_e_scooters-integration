@@ -34,11 +34,6 @@ async def async_get_config_entry_diagnostics(
     if coordinator is not None:
         diagnostics = dict(coordinator.diagnostics)
         services = list(getattr(coordinator, "_last_services", ()))
-        # Raw binary notifications can contain device-identifying content.
-        # The counters, last decoded reply and validation errors are sufficient
-        # for the current connection/pairing troubleshooting workflow.
-        diagnostics.pop("last_notification", None)
-        diagnostics.pop("raw_packets", None)
         # Scanner identifiers can also be dictionary keys, outside HA's field redaction.
         for name in ("scanner_short_disconnects", "scanner_retry_cooldown_remaining_s"):
             if isinstance(diagnostics.get(name), dict):

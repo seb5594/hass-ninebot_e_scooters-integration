@@ -82,7 +82,6 @@ class _FlowPairingSession(RequestsMixin):
         self._last_frame_issue: str | None = None
         self._last_reply_command: str | None = None
         self._last_rejected_frame_counter16: int | None = None
-        self._last_notification: str | None = None
         self._pending_pair_confirmation = None
         self._pending_pair_ack = None
 

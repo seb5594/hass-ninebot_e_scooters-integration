@@ -20,7 +20,7 @@ def _reply(source: int, payload: bytes) -> protocol.ScooterMessage:
     return protocol.ScooterMessage(
         direction=source, read_write=packet.CMD_READ,
         attribute=packet.Xiaomi1sBmsRegister.MANUFACTURE_DATE,
-        payload=payload, raw=b"",
+        payload=payload,
     )
 
 
@@ -38,23 +38,17 @@ def test_bms_manufacture_date_is_packed_date_not_scooter_date():
     assert data.battery_manufacture_date == "2021-08-17"
 
 
-def test_saved_readings_restore_without_raw_packets_or_secrets():
+def test_saved_readings_restore_unchanged_for_the_same_scooter_only():
     original = ScooterData(
         serial="25700/12345678", speed_kmh=0.0, battery_percent=81,
         battery_health_percent=92, battery_manufacture_date="2021-08-17",
-        battery_cell_voltages=(3.85, 3.88), raw_packets=("5aa5secret",),
+        battery_cell_voltages=(3.85, 3.88),
     )
     saved_at = datetime.now(UTC)
     payload = state.snapshot("AA:BB:CC:DD:EE:FF", original, saved_at)
-    assert "raw_packets" not in json.dumps(payload)
-    assert "5aa5secret" not in json.dumps(payload)
-    restored, when = state.restore(payload, "AA:BB:CC:DD:EE:FF")
+    restored, when = state.restore(json.loads(json.dumps(payload)), "AA:BB:CC:DD:EE:FF")
     assert when == saved_at
-    assert restored == ScooterData(
-        serial=original.serial, speed_kmh=0, battery_percent=81,
-        battery_health_percent=92, battery_manufacture_date="2021-08-17",
-        battery_cell_voltages=(3.85, 3.88),
-    )
+    assert restored == original
     assert state.restore(payload, "11:22:33:44:55:66") == (None, None)
     payload["values"]["battery_manufacture_date"] = "tomorrow"
     payload["values"]["serial"] = 12345

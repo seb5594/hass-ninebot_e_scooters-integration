@@ -110,7 +110,7 @@ def test_b0_lock_field_known_states_only():
         payload = bytearray(32)
         payload[4] = status_byte
         data = protocol.ScooterData()
-        assert protocol.apply_message(data, protocol.ScooterMessage(0x20, 1, 0xB0, bytes(payload), b""))
+        assert protocol.apply_message(data, protocol.ScooterMessage(0x20, 1, 0xB0, bytes(payload)))
         assert data.is_lock_on is expected
 
 

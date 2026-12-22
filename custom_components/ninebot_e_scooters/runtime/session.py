@@ -130,7 +130,6 @@ class SessionMixin:
         self._rejected_crypto_frames = 0
         self._last_frame_issue = None
         self._last_rejected_frame_counter16 = None
-        self._last_notification = None
         self._gatt_attempt_active = True
         try:
             self._client = await self._async_establish_client(ble_device)
@@ -473,7 +472,7 @@ class SessionMixin:
             error = (
                 f"Scooter BLE phase '{self._stage}' failed: "
                 f"{type(err).__name__}: {err!r}; "
-                f"last_notification={'yes' if self._last_notification else 'no'}"
+                f"notifications={self._raw_notification_count}"
             )
             # UpdateFailed is logged once by HA coordinator. A second ERROR
             # traceback here duplicated every expected radio timeout.
