@@ -50,6 +50,10 @@
   with an earlier release correct themselves.
 - **A typo no longer selects another scooter.** With several scooters in range, a mistyped
   password brought the setup form back with the first one selected.
+- **Diagnostics keep more to themselves.** The diagnostics file hides the scooter's address, name
+  and serial number, but an error message in it could still show the name, which ends with digits
+  of the serial number, the address the way Linux writes it, or the address of a Bluetooth proxy.
+  Files attached to issues before this release may contain them.
 - **Ready for Home Assistant 2027.8.** Current releases logged a warning after every start,
   because the integration looked up its device in a way that will stop working then.
 

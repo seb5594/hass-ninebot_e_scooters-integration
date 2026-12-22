@@ -292,9 +292,11 @@ async def test_optional_sensor_groups_appear_and_disappear_with_the_options(hass
 async def test_diagnostics_redact_through_the_release_specific_helper(hass, entry):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+    entry.runtime_data._last_error = f"{NAME} - {ADDRESS}: Failed to connect after 4 attempt(s)"
     report = await diagnostics.async_get_config_entry_diagnostics(hass, entry)
-    assert ADDRESS not in str(report)
-    assert "ab" * 16 not in str(report)
+    assert "Failed to connect after 4 attempt(s)" in report["coordinator"]["last_error"]
+    for private in (ADDRESS, NAME, "ab" * 16):
+        assert private not in str(report)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
