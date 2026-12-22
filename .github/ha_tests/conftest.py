@@ -33,7 +33,6 @@ BLUETOOTH_FUNCTIONS = (
     "async_ble_device_from_address",
     "async_request_active_scan",
     "async_clear_advertisement_history",
-    "async_address_reachability_diagnostics",
 )
 
 

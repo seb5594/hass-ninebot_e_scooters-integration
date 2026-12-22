@@ -137,7 +137,9 @@ e firmware compaiono anche nella pagina del dispositivo.
 
 Ogni valore misurato riporta `value_is_cached`, che è `false` finché il monopattino è connesso.
 Quando la connessione si interrompe, gli ultimi valori restano visibili: `value_is_cached` diventa
-`true` e `last_live_telemetry` indica quando sono stati letti. L'autonomia di riferimento dell'1S è
+`true` e `last_live_telemetry` indica quando sono stati letti. L'unica eccezione è lo stato "In
+carica": dieci minuti dopo l'ultima lettura diventa sconosciuto, perché nel frattempo il
+monopattino potrebbe essere stato scollegato dal caricatore. L'autonomia di riferimento dell'1S è
 una stima semplice basata sulla percentuale della batteria.
 
 Blocco, luce posteriore, recupero di energia, modalità di marcia e cruise control restano

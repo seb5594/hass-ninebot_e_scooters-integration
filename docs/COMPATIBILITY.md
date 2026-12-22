@@ -21,8 +21,9 @@ Hardware-Abnahme noch fehlt. Für einen ersten Bericht ist kein Programmieren n�
    Debug-Logs können zusätzliche persönliche Angaben enthalten und brauchen eine
    eigene Bereinigung; niemals `app_key` veröffentlichen.
 
-Ninebot-Profile lesen derzeit nur. Für Kompatibilitätstests sind keine Änderungen
-an Firmware, Region oder Fahrparametern erforderlich. Bei einem nicht unterstützten
+Ninebot-Profile lesen derzeit nur, abgesehen vom Schloss des E2 Pro. Für
+Kompatibilitätstests sind keine Änderungen an Firmware, Region oder Fahrparametern
+erforderlich. Bei einem nicht unterstützten
 Rahmen reichen Modell, Firmware, Diagnose und ein Ablaufbericht zunächst aus.
 
 Kopierbare Kurzvorlage:

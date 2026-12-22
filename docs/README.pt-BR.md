@@ -135,8 +135,10 @@ dispositivo.
 
 Cada valor medido traz `value_is_cached`, que é `false` enquanto o patinete está conectado. Quando
 a conexão cai, os últimos valores continuam visíveis: `value_is_cached` passa a `true` e
-`last_live_telemetry` indica quando eles foram lidos. A autonomia de referência do 1S é uma
-estimativa simples a partir da porcentagem da bateria.
+`last_live_telemetry` indica quando eles foram lidos. O estado "Carregando" é a única exceção: dez
+minutos após a última leitura ele passa a ser desconhecido, porque o patinete pode ter sido
+desconectado do carregador nesse intervalo. A autonomia de referência do 1S é uma estimativa
+simples a partir da porcentagem da bateria.
 
 Trava, luz traseira, recuperação de energia, modo de pilotagem e controle de cruzeiro ficam
 restritos ao perfil confirmado do Xiaomi 1S. O Ninebot E2 Pro também pode ser travado e

@@ -147,8 +147,9 @@ device page.
 
 Every measured value carries `value_is_cached`, which is `false` while the scooter is connected.
 When the connection is lost, the last values stay visible: `value_is_cached` turns `true` and
-`last_live_telemetry` tells when they were read. The 1S reference range is a simple estimate from
-the battery percentage.
+`last_live_telemetry` tells when they were read. The state "Charging" is the only exception: ten
+minutes after the last reading it becomes unknown, because the scooter may have been unplugged in
+the meantime. The 1S reference range is a simple estimate from the battery percentage.
 
 Lock, tail light, recuperation, ride mode and cruise control stay limited to the confirmed
 Xiaomi 1S profile. The Ninebot E2 Pro can be locked and unlocked as well; all other Ninebot

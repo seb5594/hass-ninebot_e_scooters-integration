@@ -13,10 +13,13 @@ custom_components/ninebot_e_scooters/
   entity.py          Common HA device metadata and registry cleanup
   sensor.py / binary_sensor.py / switch.py / lock.py / select.py
   diagnostics.py     Export redaction
+  assets/            Pairing dialog: a script for the frontend and its animation
   helpers/           Shared by the config flow, the coordinator and the platforms
     compat.py        Everything that differs between Home Assistant releases
     discovery.py     Conservative advertisement identification
     feedback.py      Invitation to report an unverified model
+    link_security.py Repair notice for BlueZ pairings that a scooter refuses
+    notices.py       Pairing and connection notices in four languages
     sensor_groups.py Optional sensor groups chosen in setup and options
     storage.py       Last verified telemetry, without crypto material
     utilities.py     Key/numeric validation, retry policy and Python 3.10 shims
@@ -41,10 +44,11 @@ custom_components/ninebot_e_scooters/
     requests.py      Fragments, encryption and reply correlation
     telemetry.py     Polling, freshness and snapshots
     ninebot.py       Word reads and optional-read rotation
-    controls.py      Xiaomi stationary/readback gates
+    controls.py      Standstill and read-back gates of every write
     device.py        Identity, capabilities and diagnostics
+    flow_pairing.py  First pairing while the setup dialog is open
     constants.py     Timing and the retained Xiaomi probe schedule
-    errors.py        Shared session error
+    errors.py        Session error and the reasons a command is refused
   brand/             Icon and logo for discovery (Home Assistant 2026.3+)
 ```
 

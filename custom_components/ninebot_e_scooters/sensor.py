@@ -457,9 +457,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the always-on sensors and the optional groups the user switched on.
 
-    A sensor the scooter's register map cannot fill is neither created nor
-    kept in the registry, so a scooter without a battery board shows no
-    battery current or cell voltages that would stay unknown forever.
+    A sensor the scooter's register map cannot fill is not created, so a
+    scooter without a battery board shows no battery current or cell
+    voltages that would stay unknown forever.
     """
     coordinator: ScooterCoordinator = entry.runtime_data
     groups = selected_sensor_groups(entry.options)

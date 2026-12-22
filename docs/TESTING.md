@@ -1,7 +1,7 @@
 # Validation and hardware acceptance
 
-The regression suite contains **304 active Python tests** and two frontend cases.
-Superseded tests for unavailable historical ZIPs have been removed. No current
+The regression suite in `.github/tests` and its frontend cases run for every change to the
+integration. Superseded tests for unavailable historical ZIPs have been removed. No current
 functionality is skipped.
 
 `.github/tests/fixtures/xiaomi_1s_vectors.json` contains synthetic vectors produced by the
@@ -17,7 +17,9 @@ crypto of 1.0.0b5, with damaged, replayed and truncated frames and a counter bey
 The rewritten crypto must reproduce every output, counter and rejection.
 
 `.github/tests/scooter_simulator.py` is a scooter for tests: a word-addressed register file per
-board behind the encrypted handshake, reached through a fragmenting GATT double.
+board behind the encrypted handshake, reached through a fragmenting GATT double. Like a Max G2 it
+keeps the password of its last pairing across links and ignores every register request until a
+login under that password; `answers_before_login` turns it into a Xiaomi, which is less strict.
 `test_model_families.py` drives every selectable model family through pairing and a full
 read cycle against it, `test_vcu_generation.py` does the same for the F3 generation including
 login with a stored password. The register contents follow the public sources, so these
@@ -29,16 +31,18 @@ doubles. A second suite in `.github/ha_tests` runs the integration inside a genu
 Assistant core: config, options and reconfigure flows, entity creation and naming, asset
 registration, Bluetooth callback registration, diagnostics redaction and unload. Only the
 Bluetooth hardware, the frontend and the web server are replaced, by doubles that copy the
-signatures of the installed release.
+signatures of the installed release. `test_live_scooter.py` connects the simulated scooter there
+and counts what reaches the recorder and the storage. Every test also fails when Home Assistant
+reports a call of the integration that a later release will not accept.
 
 The shared engine runs both suites on every release listed in its `ha_releases.json` at or
 above the minimum in `hacs.json` (currently 2023.2.5 to 2026.9.4, on Python 3.10 to 3.14);
 the Compatibility workflow does so weekly and for changes to the integration. Locally:
 `python .engine/.scripts/ha_matrix.py run 2023.2.5 2026.9.4`.
 
-No real BLE adapter or scooter was available. Automated success is regression evidence,
-not proof of quieter or faster hardware pairing, and not of how the older releases behave
-with a real adapter.
+None of these tests uses a Bluetooth adapter or a scooter. Automated success is regression
+evidence, not proof of quieter or faster hardware pairing, and not of how the older releases
+behave with a real adapter. The README tells which models were verified on hardware.
 
 ## Xiaomi 1S acceptance
 

@@ -107,9 +107,9 @@
 - **Only the entities a scooter can fill.** Scooters read through a register map get only
   the sensors their map can fill, all enabled by default, and only the controls their map
   can write. The manufacturer reference range, which only has a value for the 1S, is no
-  longer created for them. Registry entries an earlier release created for any of these
-  are removed, and sensors an earlier release created disabled are enabled again, unless
-  the user disabled them.
+  longer created for them. Registry entries an earlier release created for any of these stay,
+  because dashboards may refer to them, and can be deleted by hand. Sensors an earlier release
+  created disabled are enabled again, unless the user disabled them.
 - **Entities sorted by what they are for.** Battery level and power, charging, range,
   odometer, speed, average speed, trip distance, work mode and temperatures are sensors;
   voltage, current, capacity, charge cycles and counts, cell voltages, lifetime totals,
@@ -117,8 +117,6 @@
   flags start hidden; their changes still appear in the logbook.
 - Battery voltage shows one decimal, as the Segway app does, and total run and ride time
   show in hours instead of seconds.
-- **Delete a scooter from its device page.** The device page offers Delete next to Disable;
-  deleting the scooter removes its config entry as well.
 - **The power-button dialog no longer flashes.** The pairing notice appears only while the
   scooter waits for the button, and the dialog opens only for a notice that stays. The
   dialog follows the frontend language and recognises a request by its animation.

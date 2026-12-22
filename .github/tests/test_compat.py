@@ -36,15 +36,6 @@ class FullBluetooth:
     def async_clear_advertisement_history(self, hass, address):
         self.cleared.append(address)
 
-    def async_address_reachability_diagnostics(self, hass, address, intent):
-        return f"diagnostics for {address} ({intent})"
-
-    class BluetoothReachabilityIntent:
-        CONNECTION = "connection"
-
-    def async_scanner_count(self, hass, connectable=True):
-        return 2
-
 
 class OldBluetooth:
     """A release from 2023: only the callback, no optional features."""
@@ -58,9 +49,6 @@ class OldBluetooth:
     def async_register_callback(self, hass, callback, match_dict, mode):
         self.registered = dict(match=match_dict, mode=mode)
         return lambda: None
-
-    def async_scanner_count(self, hass, connectable=True):
-        return 1
 
 
 def test_callback_registration_passes_every_feature_a_recent_release_offers():

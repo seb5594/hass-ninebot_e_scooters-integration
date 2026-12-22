@@ -132,8 +132,10 @@ entfernt ihre Sensoren wieder. Modell und Firmware stehen zusätzlich auf der Ge
 
 Jeder Messwert trägt das Attribut `value_is_cached`. Es ist `false`, solange der Scooter
 verbunden ist. Bricht die Verbindung ab, bleiben die letzten Werte sichtbar: `value_is_cached`
-wechselt auf `true`, und `last_live_telemetry` nennt den Zeitpunkt der Messung. Die
-1S-Referenzreichweite ist eine einfache Akkuprozent-Schätzung.
+wechselt auf `true`, und `last_live_telemetry` nennt den Zeitpunkt der Messung. Die einzige
+Ausnahme ist „Wird geladen“: Zehn Minuten nach der letzten Messung wird dieser Zustand unbekannt,
+weil der Scooter inzwischen vom Ladegerät getrennt sein kann. Die 1S-Referenzreichweite ist eine
+einfache Akkuprozent-Schätzung.
 
 Schloss, Rücklicht, Rekuperation, Fahrmodus und Tempomat bleiben auf das bestätigte
 Xiaomi-1S-Profil begrenzt. Der Ninebot E2 Pro lässt sich zusätzlich sperren und entsperren;

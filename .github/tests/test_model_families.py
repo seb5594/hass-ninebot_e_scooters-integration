@@ -1,6 +1,6 @@
 """Every selectable model, driven through a full session against a simulated scooter.
 
-Only the Xiaomi 1S has been checked on hardware. For the other models these
+The README tells which models have been checked on hardware. For the others these
 tests are the closest substitute: the simulator holds a register file laid out
 as the public sources document it (docs/PROTOCOL_SOURCES.md) and answers the
 real coordinator over fragmented, encrypted GATT. They prove that each model
