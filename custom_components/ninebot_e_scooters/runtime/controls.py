@@ -27,7 +27,7 @@ from ..protocols.ninebot.packet import (
 from ..protocols.ninebot.registers import ESC_SPEED, ESC_STATUS
 from ..protocols.ninebot.registers import apply_packet as apply_ninebot_packet
 from ..protocols.xiaomi import ScooterMessage, apply_message
-from .errors import ScooterConnectionError
+from .errors import ScooterConnectionError, control_error
 from .constants import MAX_ADVERTISEMENT_AGE
 import logging
 
@@ -55,29 +55,29 @@ class ControlsMixin:
     async def _async_write_setting(self, index: int, value: int, read_register: int, read_length: int, field: str, expected: object) -> None:
         """Read fresh speed and verify writes; the lock reconnects beforehand."""
         if not self.supports_action(field):
-            raise ScooterConnectionError("Schreibbefehl für das erkannte Scooter-Modell nicht bestätigt")
+            raise control_error("control_not_verified")
         if not self.control_ready:
-            raise ScooterConnectionError("Steuerung nur bei aktiver BLE129-Sitzung mit frischen 0 km/h")
+            raise control_error("control_not_ready")
         async with self._command_lock:
             if not self.control_ready:
-                raise ScooterConnectionError("Scooter nicht mehr bereit für Steuerbefehle")
+                raise control_error("control_not_ready")
             if not isinstance(value, int) or not 0 <= value <= 0xFFFF:
-                raise ScooterConnectionError("Ungültiger Registerwert")
+                raise ScooterConnectionError("Register value out of range")
             speed = await self._async_crypto_request(
                 make_read(TARGET_ESC, Xiaomi1sEscRegister.FAST_TELEMETRY, RegisterReadSize.FAST_TELEMETRY),
                 expected_commands={CMD_READ, CMD_READ_ACK},
                 timeout=1.5, accept_timeout=True, quiet_timeout=True,
             )
             if speed is None:
-                raise ScooterConnectionError("Geschwindigkeit nicht frisch bestätigt")
+                raise control_error("scooter_moving")
             fresh = replace(self.data)
             if not apply_message(fresh, ScooterMessage(
                 direction=speed.source, read_write=speed.command,
                 attribute=speed.index, payload=speed.data,
             )) or fresh.speed_kmh is None or abs(fresh.speed_kmh) >= 0.01:
-                raise ScooterConnectionError("Scooter bewegt sich oder Geschwindigkeit unbekannt")
+                raise control_error("scooter_moving")
             if not self.control_ready:
-                raise ScooterConnectionError("Scooter-Verbindung während Prüfung verloren")
+                raise control_error("control_not_ready")
             _LOGGER.info("Scooter control write register 0x%02X", index)
             try:
                 for opcode in ((CMD_WRITE_NO_REPLY, CMD_WRITE) if field == "work_mode"
@@ -123,15 +123,14 @@ class ControlsMixin:
                             direction=speed_check.source, read_write=speed_check.command,
                             attribute=speed_check.index, payload=speed_check.data,
                         )) or stationary.speed_kmh is None or abs(stationary.speed_kmh) >= 0.01:
-                            raise ScooterConnectionError("Scooter bewegt sich; Fahrmodus nicht erneut geschrieben")
+                            raise control_error("scooter_moving")
                         _LOGGER.info("Scooter ride mode did not change; trying acknowledged write once")
-                raise ScooterConnectionError("Befehl gesendet, Status nicht bestätigt")
+                raise control_error("command_not_confirmed")
             except ScooterConnectionError:
                 raise
             except Exception as err:
-                raise ScooterConnectionError(
-                    f"Befehl gesendet, Rückmeldung unsicher: {type(err).__name__}"
-                ) from err
+                _LOGGER.info("Scooter control write register 0x%02X got no answer (%s)", index, type(err).__name__)
+                raise control_error("command_not_confirmed") from err
 
     async def async_set_lock(self, locked: bool) -> None:
         """Legacy lock/unlock may reboot the controller."""
@@ -140,9 +139,9 @@ class ControlsMixin:
             await self._async_set_register_lock(locked)
             return
         if not self.supports_action("is_lock_on"):
-            raise ScooterConnectionError("Sperre für das erkannte Scooter-Modell nicht geprüft")
+            raise control_error("control_not_verified")
         if self.data is None or self.data.is_lock_on is None:
-            raise ScooterConnectionError("Sperrstatus unbekannt")
+            raise control_error("setting_unknown")
         await self._async_reconnect_for_lock()
         if self.data.is_lock_on == locked:
             return
@@ -156,7 +155,7 @@ class ControlsMixin:
         """Open a fresh authenticated session before a lock state transition."""
         async with self._command_lock:
             if self._shutting_down:
-                raise ScooterConnectionError("Scooter wird gerade entladen")
+                raise control_error("control_not_ready")
             await self._async_disconnect()
             # A requested lock change takes precedence over an old connection
             # cooldown, but still needs a newly received connectable advert.
@@ -176,7 +175,7 @@ class ControlsMixin:
                     await async_request_active_scan(self.hass, duration=3.5)
             if service_info is None:
                 self._rearm_advertisements()
-                raise ScooterConnectionError("Nach dem Trennen kein aktuelles Bluetooth-Advertisement für die Sperre gefunden")
+                raise control_error("no_bluetooth_signal")
 
             self._pending_ble_device = service_info.device
             self._pending_ble_name = getattr(service_info, "name", None)
@@ -193,13 +192,13 @@ class ControlsMixin:
                         or len(response.data) < Xiaomi1sFastTelemetry.MINIMUM_PAYLOAD
                         or response.data[Xiaomi1sFastTelemetry.LOCK_BYTE_OFFSET]
                         not in XIAOMI1S_KNOWN_LOCK_BYTES):
-                    raise ScooterConnectionError("Sperrstatus nach Wiederverbindung nicht bestätigt")
+                    raise control_error("setting_unknown")
                 fresh = replace(self.data)
                 if not apply_message(fresh, ScooterMessage(
                     direction=response.source, read_write=response.command,
                     attribute=response.index, payload=response.data,
                 )) or fresh.speed_kmh is None or abs(fresh.speed_kmh) >= 0.01:
-                    raise ScooterConnectionError("Scooter bewegt sich oder Geschwindigkeit unbekannt")
+                    raise control_error("scooter_moving")
                 self._last_speed_at = datetime.now(UTC)
                 self._last_telemetry_at = self._last_speed_at
                 self._setting_read_at["is_lock_on"] = self._last_speed_at
@@ -210,9 +209,9 @@ class ControlsMixin:
 
     async def async_set_cruise(self, enabled: bool) -> None:
         if not self.supports_action("is_cruise_on"):
-            raise ScooterConnectionError("Tempomat für das erkannte Scooter-Modell nicht geprüft")
+            raise control_error("control_not_verified")
         if self.data is None or self.data.is_cruise_on is None:
-            raise ScooterConnectionError("Tempomat unbekannt")
+            raise control_error("setting_unknown")
         if self.data.is_cruise_on == enabled:
             return
         await self._async_write_setting(
@@ -222,9 +221,9 @@ class ControlsMixin:
 
     async def async_set_tail_light(self, enabled: bool) -> None:
         if not self.supports_action("is_tail_light_on"):
-            raise ScooterConnectionError("Rücklicht für das erkannte Scooter-Modell nicht geprüft")
+            raise control_error("control_not_verified")
         if self.data is None or self.data.is_tail_light_on is None:
-            raise ScooterConnectionError("Rücklicht unbekannt")
+            raise control_error("setting_unknown")
         if self.data.is_tail_light_on == enabled:
             return
         await self._async_write_setting(
@@ -236,11 +235,11 @@ class ControlsMixin:
     async def async_set_kers_mode(self, mode: int) -> None:
         """Experimental KERS write on this specific SHFW variant."""
         if not self.supports_action("kers_mode"):
-            raise ScooterConnectionError("KERS für das erkannte Scooter-Modell nicht geprüft")
+            raise control_error("control_not_verified")
         if mode not in (0, 1, 2):
-            raise ScooterConnectionError("KERS muss 0, 1 oder 2 sein")
+            raise ScooterConnectionError("KERS mode has to be 0, 1 or 2")
         if self.data is None or self.data.kers_mode not in (0, 1, 2):
-            raise ScooterConnectionError("KERS-Register unbekannt")
+            raise control_error("setting_unknown")
         if self.data.kers_mode == mode:
             return
         await self._async_write_setting(
@@ -252,11 +251,11 @@ class ControlsMixin:
     async def async_set_ride_mode(self, mode: int) -> None:
         """Change the 1S riding mode only while stationary and verify 0x75."""
         if not self.supports_action("work_mode"):
-            raise ScooterConnectionError("Fahrmodus-Steuerung für dieses Modell nicht geprüft")
+            raise control_error("control_not_verified")
         if mode not in (0, 1, 2):
-            raise ScooterConnectionError("Fahrmodus muss Drive (0), Eco (1) oder Sport (2) sein")
+            raise ScooterConnectionError("Riding mode has to be Drive (0), Eco (1) or Sport (2)")
         if self.data is None or self.data.work_mode not in (0, 1, 2):
-            raise ScooterConnectionError("Fahrmodus-Register 0x75 noch nicht bestätigt")
+            raise control_error("setting_unknown")
         if self.data.work_mode == mode:
             return
         await self._async_write_setting(
@@ -268,19 +267,19 @@ class ControlsMixin:
         """Lock or unlock through the ESC, only at a freshly read standstill."""
         registers = self._register_map
         if registers.lock_registers is None or not self.supports_action("is_lock_on"):
-            raise ScooterConnectionError("This scooter cannot be locked from Home Assistant")
+            raise control_error("control_not_verified")
         if self.data is None or self.data.is_lock_on is None:
-            raise ScooterConnectionError("Lock state unknown")
+            raise control_error("setting_unknown")
         if self.data.is_lock_on == locked:
             return
         async with self._command_lock:
             if not self.setting_fresh("is_lock_on"):
-                raise ScooterConnectionError("Scooter not connected or switched off")
+                raise control_error("control_not_ready")
             speed = await self._async_read_ninebot_block(ESC_SPEED)
             moving = replace(self.data)
             if (speed is None or not apply_ninebot_packet(moving, speed, registers)
                     or moving.speed_kmh is None or abs(moving.speed_kmh) >= 0.01):
-                raise ScooterConnectionError("Scooter moving or speed unknown; lock not changed")
+                raise control_error("scooter_moving")
             index = registers.lock_registers[0 if locked else 1]
             _LOGGER.info("Scooter control write register 0x%02X", index)
             ack = await self._async_crypto_request(
@@ -289,7 +288,7 @@ class ControlsMixin:
                 timeout=1.5, accept_timeout=True, quiet_timeout=True,
             )
             if ack is None:
-                raise ScooterConnectionError("Scooter did not accept the lock command")
+                raise control_error("command_not_accepted")
             for attempt in range(LOCK_STATE_READS):
                 if attempt:
                     await asyncio.sleep(0.3)
@@ -300,4 +299,4 @@ class ControlsMixin:
                     self._setting_read_at["is_lock_on"] = datetime.now(UTC)
                     self.async_set_updated_data(updated)
                     return
-            raise ScooterConnectionError("Lock command sent, new state not confirmed")
+            raise control_error("command_not_confirmed")

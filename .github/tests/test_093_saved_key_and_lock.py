@@ -115,7 +115,7 @@ def test_b0_lock_field_known_states_only():
 
 
 def test_lock_uses_b0_readback_instead_of_unsupported_b2_status():
-    func = method("async_set_lock", {"ScooterConnectionError": ScooterConnectionError})
+    func = method("async_set_lock", {"control_error": ScooterConnectionError})
 
     async def check():
         calls = []
@@ -142,6 +142,7 @@ def test_lock_write_requires_b0_status_transition():
                 datetime=datetime, UTC=UTC, NinebotPacket=PKT.NinebotPacket,
                 ScooterMessage=protocol.ScooterMessage, apply_message=protocol.apply_message,
                 make_read=PKT.make_read, ScooterConnectionError=ScooterConnectionError,
+                control_error=ScooterConnectionError,
                 SOURCE_PHONE=0x3E, TARGET_ESC=0x20, CMD_READ=1, CMD_READ_ACK=4,
                 CMD_WRITE=2, CMD_WRITE_NO_REPLY=3, CMD_WRITE_ACK=5,
                 _LOGGER=SimpleNamespace(info=lambda *args: None)))
@@ -170,7 +171,7 @@ def test_lock_write_requires_b0_status_transition():
             try:
                 await write(obj, 0x70, 1, 0xB0, 0x20, "is_lock_on", True)
             except ScooterConnectionError as err:
-                assert "Status nicht bestätigt" in str(err)
+                assert str(err) == "command_not_confirmed"
             else:
                 raise AssertionError("Unrecognized 1S lock status must not be accepted")
             assert obj.data.is_lock_on is False

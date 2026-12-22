@@ -62,12 +62,12 @@ def test_lock_action_fresh_gatt_session_precedes_write():
     """The B0 response from the new link is checked before the lock command."""
     reconnect = method("_async_reconnect_for_lock", dict(
         asyncio=asyncio, bluetooth=SimpleNamespace(), time=time,
-        MAX_ADVERTISEMENT_AGE=5.0, ScooterConnectionError=ScooterConnectionError,
+        MAX_ADVERTISEMENT_AGE=5.0, control_error=ScooterConnectionError,
         make_read=PKT.make_read, TARGET_ESC=0x20, CMD_READ=1, CMD_READ_ACK=4,
         replace=replace, apply_message=protocol.apply_message,
         ScooterMessage=protocol.ScooterMessage, datetime=datetime, UTC=UTC,
     ))
-    action = method("async_set_lock", dict(ScooterConnectionError=ScooterConnectionError))
+    action = method("async_set_lock", dict(control_error=ScooterConnectionError))
     bt = reconnect.__globals__["bluetooth"]
 
     async def check():
@@ -112,7 +112,7 @@ def test_mode_write_falls_back_once_and_only_on_stationary_readback():
         asyncio=asyncio, replace=replace, datetime=datetime, UTC=UTC,
         NinebotPacket=PKT.NinebotPacket, ScooterMessage=protocol.ScooterMessage,
         apply_message=protocol.apply_message, make_read=PKT.make_read,
-        ScooterConnectionError=ScooterConnectionError, SOURCE_PHONE=0x3E,
+        ScooterConnectionError=ScooterConnectionError, control_error=ScooterConnectionError, SOURCE_PHONE=0x3E,
         TARGET_ESC=0x20, CMD_READ=1, CMD_READ_ACK=4, CMD_WRITE=2,
         CMD_WRITE_NO_REPLY=3, CMD_WRITE_ACK=5, _LOGGER=logging.getLogger("test"),
     ))
@@ -138,7 +138,7 @@ def test_mode_write_falls_back_once_and_only_on_stationary_readback():
         state._async_crypto_request = request
         state.async_set_updated_data = lambda data: setattr(state, "data", data)
         if moving:
-            with pytest.raises(ScooterConnectionError, match="bewegt sich"):
+            with pytest.raises(ScooterConnectionError, match="scooter_moving"):
                 await write(state, 0x75, 2, 0x75, 2, "work_mode", 2)
             assert (2, 0x75) not in sent
         else:

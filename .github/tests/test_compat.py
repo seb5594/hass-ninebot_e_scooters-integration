@@ -128,6 +128,16 @@ def test_static_files_fall_back_to_the_blocking_registration_of_old_releases():
     assert registered == [("/a.js", "/files/a.js", True)]
 
 
+def test_errors_carry_their_translation_where_home_assistant_accepts_one():
+    assert load_compat().error_translation("ninebot_e_scooters", "scooter_moving") == {
+        "translation_domain": "ninebot_e_scooters", "translation_key": "scooter_moving"}
+
+    class PlainError(Exception):
+        """The base error up to 2023.11."""
+
+    assert load_compat(error=PlainError).error_translation("ninebot_e_scooters", "scooter_moving") == {}
+
+
 class EntryWithEagerStart:
     def __init__(self):
         self.calls = []

@@ -20,6 +20,7 @@ from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import Entity
 
 try:  # Home Assistant 2024.7+
@@ -56,6 +57,7 @@ __all__ = [
     "create_background_task",
     "describe_unreachable_scooter",
     "description_dataclass",
+    "error_translation",
     "sensor_description_attributes",
     "supports_progress_task",
 ]
@@ -82,6 +84,13 @@ def sensor_description_attributes(**attributes: Any) -> dict[str, Any]:
         for name, value in attributes.items()
         if _accepts(SensorEntityDescription, name)
     }
+
+
+def error_translation(domain: str, key: str) -> dict[str, str]:
+    """Arguments of an error that the frontend shows in the language of its user (2023.12+)."""
+    if "translation_key" not in inspect.signature(HomeAssistantError.__init__).parameters:
+        return {}
+    return {"translation_domain": domain, "translation_key": key}
 
 
 def _accepts(function: Callable[..., Any], keyword: str) -> bool:

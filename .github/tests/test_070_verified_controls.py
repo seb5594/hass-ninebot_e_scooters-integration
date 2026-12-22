@@ -49,7 +49,7 @@ def test_1s_write_uses_03_and_waits_for_verified_readback():
     namespace = dict(asyncio=asyncio, replace=replace, datetime=datetime, UTC=UTC,
         NinebotPacket=PKT.NinebotPacket, ScooterMessage=protocol.ScooterMessage,
         apply_message=protocol.apply_message, make_read=PKT.make_read,
-        ScooterConnectionError=RuntimeError, SOURCE_PHONE=0x3E, TARGET_ESC=0x20,
+        ScooterConnectionError=RuntimeError, control_error=RuntimeError, SOURCE_PHONE=0x3E, TARGET_ESC=0x20,
         CMD_READ=1, CMD_READ_ACK=4, CMD_WRITE=2, CMD_WRITE_NO_REPLY=3,
         CMD_WRITE_ACK=5, _LOGGER=SimpleNamespace(info=lambda *args: None))
     add_protocol_symbols(namespace)

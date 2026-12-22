@@ -38,7 +38,8 @@ def test_controller_mode_accepts_only_known_two_byte_values():
 
 
 def test_1s_mode_write_requires_live_register_and_verified_readback():
-    func = method("async_set_ride_mode", {"MODEL": "1S", "ScooterConnectionError": ScooterConnectionError})
+    func = method("async_set_ride_mode", {"MODEL": "1S", "ScooterConnectionError": ScooterConnectionError,
+                                           "control_error": ScooterConnectionError})
 
     async def check():
         writes = []

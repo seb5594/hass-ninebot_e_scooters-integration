@@ -7,6 +7,8 @@ scooter reads the new value back.
 import asyncio
 from dataclasses import replace
 from datetime import datetime, timedelta
+import json
+from pathlib import Path
 import sys
 from types import SimpleNamespace
 
@@ -23,6 +25,7 @@ from custom_components.ninebot_e_scooters.helpers.utilities import UTC
 from scooter_simulator import SimulatedGattClient, SimulatedScooter, answer_quickly, words
 from test_runtime_import import runtime  # noqa: F401  (fixture)
 
+PACKAGE = Path(__file__).parents[2] / "custom_components/ninebot_e_scooters"
 NAME = "MIScooter1234"
 SERIAL = b"25700/12345678"
 PARKED = bytes(32)
@@ -77,6 +80,21 @@ def connection_error():
     return sys.modules["custom_components.ninebot_e_scooters.runtime.errors"].ScooterConnectionError
 
 
+def test_every_refusal_is_translated(runtime):  # noqa: F811
+    runtime("Mi Electric Scooter 1S")
+    english = sys.modules["custom_components.ninebot_e_scooters.runtime.errors"].CONTROL_ERRORS
+
+    def translated(path):
+        return {key: text["message"] for key, text in json.loads(path.read_text())["exceptions"].items()}
+
+    assert translated(PACKAGE / "strings.json") == translated(PACKAGE / "translations/en.json") == english
+    for path in PACKAGE.glob("translations/*.json"):
+        if path.stem != "en":
+            texts = translated(path)
+            assert list(texts) == list(english), path.name
+            assert not set(texts.values()) & set(english.values()), path.name
+
+
 def writes(scooter):
     return [(request.command, request.index, request.data) for request in scooter.requests
             if request.command in (CMD_WRITE, CMD_WRITE_NO_REPLY)]
@@ -113,7 +131,7 @@ def test_a_setting_already_in_place_is_not_written(runtime, action, value):  # n
 def test_a_moving_scooter_is_never_written(runtime):  # noqa: F811
     async def scenario(coordinator, scooter):
         scooter.store(DeviceId.ESC, 0xB0, RIDING)
-        with pytest.raises(connection_error(), match="bewegt sich"):
+        with pytest.raises(connection_error(), match="moving"):
             await coordinator.async_set_tail_light(True)
         assert writes(scooter) == []
     run(runtime, scenario)
@@ -121,7 +139,7 @@ def test_a_moving_scooter_is_never_written(runtime):  # noqa: F811
 
 def test_an_unconfirmed_ride_mode_is_tried_once_more_with_an_acknowledged_write(runtime):  # noqa: F811
     async def scenario(coordinator, scooter):
-        with pytest.raises(connection_error(), match="nicht bestätigt"):
+        with pytest.raises(connection_error(), match="did not confirm"):
             await coordinator.async_set_ride_mode(1)
         assert [command for command, _index, _data in writes(scooter)] == [CMD_WRITE_NO_REPLY, CMD_WRITE]
         assert coordinator.data.work_mode == 0
@@ -130,7 +148,7 @@ def test_an_unconfirmed_ride_mode_is_tried_once_more_with_an_acknowledged_write(
 
 def test_an_unconfirmed_tail_light_is_reported_and_not_repeated(runtime):  # noqa: F811
     async def scenario(coordinator, scooter):
-        with pytest.raises(connection_error(), match="nicht bestätigt"):
+        with pytest.raises(connection_error(), match="did not confirm"):
             await coordinator.async_set_tail_light(True)
         assert len(writes(scooter)) == 1
     run(runtime, scenario, applies_writes=False)
@@ -146,20 +164,20 @@ def test_controls_need_a_fresh_session(runtime, change):  # noqa: F811
         for name, value in change.items():
             setattr(coordinator, name, value)
         assert not coordinator.control_ready
-        with pytest.raises(connection_error(), match="frischen 0 km/h"):
+        with pytest.raises(connection_error(), match="connected, switched on and standing still"):
             await coordinator.async_set_cruise(True)
         assert writes(scooter) == []
     run(runtime, scenario)
 
 
 @pytest.mark.parametrize(("action", "value", "data", "message"), [
-    pytest.param("async_set_kers_mode", 3, {}, "0, 1 oder 2", id="kers-out-of-range"),
+    pytest.param("async_set_kers_mode", 3, {}, "0, 1 or 2", id="kers-out-of-range"),
     pytest.param("async_set_ride_mode", 5, {}, "Drive", id="ride-mode-out-of-range"),
-    pytest.param("async_set_kers_mode", 1, {"kers_mode": None}, "unbekannt", id="kers-unknown"),
-    pytest.param("async_set_ride_mode", 1, {"work_mode": None}, "nicht bestätigt", id="ride-mode-unknown"),
-    pytest.param("async_set_cruise", True, {"is_cruise_on": None}, "unbekannt", id="cruise-unknown"),
-    pytest.param("async_set_tail_light", True, {"is_tail_light_on": None}, "unbekannt", id="tail-light-unknown"),
-    pytest.param("async_set_lock", True, {"is_lock_on": None}, "unbekannt", id="lock-unknown"),
+    pytest.param("async_set_kers_mode", 1, {"kers_mode": None}, "not reported", id="kers-unknown"),
+    pytest.param("async_set_ride_mode", 1, {"work_mode": None}, "not reported", id="ride-mode-unknown"),
+    pytest.param("async_set_cruise", True, {"is_cruise_on": None}, "not reported", id="cruise-unknown"),
+    pytest.param("async_set_tail_light", True, {"is_tail_light_on": None}, "not reported", id="tail-light-unknown"),
+    pytest.param("async_set_lock", True, {"is_lock_on": None}, "not reported", id="lock-unknown"),
 ])
 def test_invalid_or_unknown_settings_are_refused(runtime, action, value, data, message):  # noqa: F811
     async def scenario(coordinator, scooter):
@@ -177,5 +195,5 @@ def test_invalid_or_unknown_settings_are_refused(runtime, action, value, data, m
 def test_read_only_families_refuse_every_control(runtime, action, value):  # noqa: F811
     coordinator, _updates = runtime("Ninebot F40")
     coordinator.data = ScooterData(speed_kmh=0.0)
-    with pytest.raises(connection_error(), match="nicht geprüft|nicht bestätigt"):
+    with pytest.raises(connection_error(), match="not been verified"):
         asyncio.run(getattr(coordinator, action)(value))

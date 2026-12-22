@@ -297,6 +297,29 @@
       }
     }
   },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "Questo comando non è stato verificato per il modello di monopattino riconosciuto."
+    },
+    "control_not_ready": {
+      "message": "Il monopattino deve essere connesso, acceso e fermo."
+    },
+    "scooter_moving": {
+      "message": "Il monopattino è in movimento oppure non ha comunicato la propria velocità."
+    },
+    "setting_unknown": {
+      "message": "Il monopattino non ha ancora comunicato l'impostazione attuale. Riprova tra un attimo."
+    },
+    "no_bluetooth_signal": {
+      "message": "Al momento non arriva alcun segnale Bluetooth dal monopattino. Non è stato modificato nulla."
+    },
+    "command_not_accepted": {
+      "message": "Il monopattino non ha accettato il comando."
+    },
+    "command_not_confirmed": {
+      "message": "Il comando è stato inviato, ma il monopattino non ha confermato la modifica."
+    }
+  },
   "issues": {
     "scooter_feedback": {
       "title": "Il tuo {model} funziona?",

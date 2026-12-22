@@ -297,6 +297,29 @@
       }
     }
   },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "This control has not been verified for the recognised scooter model."
+    },
+    "control_not_ready": {
+      "message": "The scooter has to be connected, switched on and standing still."
+    },
+    "scooter_moving": {
+      "message": "The scooter is moving or did not report its speed."
+    },
+    "setting_unknown": {
+      "message": "The scooter has not reported the current setting yet. Try again in a moment."
+    },
+    "no_bluetooth_signal": {
+      "message": "There is no current Bluetooth signal from the scooter. Nothing was changed."
+    },
+    "command_not_accepted": {
+      "message": "The scooter did not accept the command."
+    },
+    "command_not_confirmed": {
+      "message": "The command was sent, but the scooter did not confirm the change."
+    }
+  },
   "issues": {
     "scooter_feedback": {
       "title": "Does your {model} work?",

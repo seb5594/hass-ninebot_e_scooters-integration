@@ -297,6 +297,29 @@
       }
     }
   },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "Este controle não foi verificado para o modelo de patinete reconhecido."
+    },
+    "control_not_ready": {
+      "message": "O patinete precisa estar conectado, ligado e parado."
+    },
+    "scooter_moving": {
+      "message": "O patinete está em movimento ou não informou sua velocidade."
+    },
+    "setting_unknown": {
+      "message": "O patinete ainda não informou a configuração atual. Tente novamente daqui a pouco."
+    },
+    "no_bluetooth_signal": {
+      "message": "No momento não há sinal Bluetooth do patinete. Nada foi alterado."
+    },
+    "command_not_accepted": {
+      "message": "O patinete não aceitou o comando."
+    },
+    "command_not_confirmed": {
+      "message": "O comando foi enviado, mas o patinete não confirmou a alteração."
+    }
+  },
   "issues": {
     "scooter_feedback": {
       "title": "Seu {model} funciona?",

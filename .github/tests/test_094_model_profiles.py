@@ -141,11 +141,12 @@ def test_new_auto_config_entry_persists_the_verified_model_without_reload():
 def test_unsupported_write_never_sends_a_ble_packet():
     from test_pairing_queue import ScooterConnectionError
 
-    gate = method("_async_write_setting", dict(ScooterConnectionError=ScooterConnectionError))
+    gate = method("_async_write_setting", dict(ScooterConnectionError=ScooterConnectionError,
+                                               control_error=ScooterConnectionError))
     obj = SimpleNamespace(supports_action=lambda _field: False, control_ready=True)
 
     async def check():
-        with pytest.raises(ScooterConnectionError, match="nicht bestätigt"):
+        with pytest.raises(ScooterConnectionError, match="control_not_verified"):
             await gate(obj, 0x75, 2, 0x75, 2, "work_mode", 2)
 
     asyncio.run(check())
@@ -154,12 +155,12 @@ def test_unsupported_write_never_sends_a_ble_packet():
 def test_unsupported_lock_action_does_not_claim_success_for_a_noop():
     from test_pairing_queue import ScooterConnectionError
 
-    action = method("async_set_lock", dict(ScooterConnectionError=ScooterConnectionError))
+    action = method("async_set_lock", dict(control_error=ScooterConnectionError))
     obj = SimpleNamespace(supports_action=lambda _field: False,
                           data=SimpleNamespace(is_lock_on=True))
 
     async def check():
-        with pytest.raises(ScooterConnectionError, match="nicht geprüft"):
+        with pytest.raises(ScooterConnectionError, match="control_not_verified"):
             await action(obj, True)
 
     asyncio.run(check())

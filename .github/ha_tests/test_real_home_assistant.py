@@ -17,7 +17,9 @@ from homeassistant import config_entries  # noqa: E402
 from homeassistant.components import bluetooth  # noqa: E402
 from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 from homeassistant.const import CONF_ADDRESS, MAJOR_VERSION, MINOR_VERSION  # noqa: E402
+from homeassistant.exceptions import HomeAssistantError  # noqa: E402
 from homeassistant.helpers import device_registry, entity_registry  # noqa: E402
+from homeassistant.helpers.translation import async_get_translations  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
 
 from custom_components.ninebot_e_scooters import (  # noqa: E402
@@ -298,6 +300,19 @@ async def test_diagnostics_redact_through_the_release_specific_helper(hass, entr
     for private in (ADDRESS, NAME, "ab" * 16):
         assert private not in str(report)
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_refused_command_is_explained_in_the_language_of_the_user(hass, entry):
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    with pytest.raises(HomeAssistantError) as refused:
+        await entry.runtime_data.async_set_tail_light(True)
+    assert str(refused.value) == "The scooter has not reported the current setting yet. Try again in a moment."
+    if HA_VERSION >= (2023, 12):
+        error = refused.value
+        german = await async_get_translations(hass, "de", "exceptions", {error.translation_domain})
+        assert german[f"component.{DOMAIN}.exceptions.{error.translation_key}.message"].startswith(
+            "Der Scooter hat die aktuelle Einstellung noch nicht gemeldet.")
 
 
 async def test_background_tasks_start_lazily_and_belong_to_the_entry(hass, entry):

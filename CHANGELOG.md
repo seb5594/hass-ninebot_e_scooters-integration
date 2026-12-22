@@ -50,6 +50,9 @@
   with an earlier release correct themselves.
 - **A typo no longer selects another scooter.** With several scooters in range, a mistyped
   password brought the setup form back with the first one selected.
+- **Refused commands say why, in your language.** Locking a moving scooter, for example, always
+  answered in German on a Xiaomi 1S and always in English on an E2 Pro. These messages are now
+  translated like the rest of the integration. Home Assistant before 2023.12 shows them in English.
 - **Browser tabs rest.** The script behind the pairing dialog kept looking for its connection
   once a second in every open Home Assistant tab. It stops as soon as it is connected. On releases
   before 2023.6, which cannot answer it, it sent a request to the server every second.

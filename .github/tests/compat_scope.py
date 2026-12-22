@@ -29,8 +29,15 @@ def _module(name: str, **attributes) -> ModuleType:
     return module
 
 
+class TranslatedError(Exception):
+    """The base error of Home Assistant 2023.12+."""
+
+    def __init__(self, *args, translation_domain=None, translation_key=None):
+        super().__init__(*args)
+
+
 def load_compat(bluetooth=None, static_path_config=None, version=(2026, 9),
-                name_translations=True) -> ModuleType:
+                name_translations=True, error=TranslatedError) -> ModuleType:
     """Execute compat.py against doubles; Home Assistant itself is never imported."""
 
     class Entity:
@@ -64,6 +71,7 @@ def load_compat(bluetooth=None, static_path_config=None, version=(2026, 9),
             "homeassistant.const", MAJOR_VERSION=version[0], MINOR_VERSION=version[1]
         ),
         "homeassistant.core": _module("homeassistant.core", HomeAssistant=object),
+        "homeassistant.exceptions": _module("homeassistant.exceptions", HomeAssistantError=error),
         "homeassistant.helpers": _module("homeassistant.helpers"),
         "homeassistant.helpers.entity": _module("homeassistant.helpers.entity", Entity=Entity),
         "homeassistant.helpers.device_registry": _module(

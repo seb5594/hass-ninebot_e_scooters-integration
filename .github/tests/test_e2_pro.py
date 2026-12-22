@@ -327,7 +327,7 @@ def test_an_unconfirmed_lock_is_reported(runtime):  # noqa: F811
     async def check():
         scooter, simulated = await connected_e2_pro(runtime, applies_writes=False)
 
-        with pytest.raises(Exception, match="not confirmed"):
+        with pytest.raises(Exception, match="did not confirm"):
             await scooter.async_set_lock(True)
 
         assert scooter.data.is_lock_on is False

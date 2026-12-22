@@ -297,6 +297,29 @@
       }
     }
   },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "Diese Steuerung wurde für das erkannte Scooter-Modell nicht geprüft."
+    },
+    "control_not_ready": {
+      "message": "Der Scooter muss verbunden, eingeschaltet und im Stillstand sein."
+    },
+    "scooter_moving": {
+      "message": "Der Scooter ist in Bewegung oder hat seine Geschwindigkeit nicht gemeldet."
+    },
+    "setting_unknown": {
+      "message": "Der Scooter hat die aktuelle Einstellung noch nicht gemeldet. Versuche es gleich noch einmal."
+    },
+    "no_bluetooth_signal": {
+      "message": "Vom Scooter kommt gerade kein Bluetooth-Signal. Es wurde nichts geändert."
+    },
+    "command_not_accepted": {
+      "message": "Der Scooter hat den Befehl nicht angenommen."
+    },
+    "command_not_confirmed": {
+      "message": "Der Befehl wurde gesendet, aber der Scooter hat die Änderung nicht bestätigt."
+    }
+  },
   "issues": {
     "scooter_feedback": {
       "title": "Funktioniert dein {model}?",
