@@ -17,7 +17,7 @@ from custom_components.ninebot_e_scooters.protocols.ninebot.packet import CMD_IN
 from custom_components.ninebot_e_scooters.protocols.ninebot.registers import (
     ADDRESSES_BY_MAP, CLASSIC_REGISTERS, REGISTER_BY_ADDRESS, REGISTER_MAPS, apply_packet,
 )
-from custom_components.ninebot_e_scooters.runtime.ninebot import NinebotMixin
+from custom_components.ninebot_e_scooters.runtime.ninebot import BoardWatch, NinebotMixin
 from custom_components.ninebot_e_scooters.helpers.utilities import ConnectionBackoff, parse_app_key
 from scooter_simulator import DashboardCrypto
 
@@ -145,6 +145,7 @@ def test_block_reads_use_word_offsets_and_discard_partial_blocks():
     async def check(missing_word):
         adapter = NinebotMixin()
         adapter._host_id = DeviceId.PHONE
+        adapter._boards = BoardWatch()
         requests = []
 
         async def request(packet, **kwargs):

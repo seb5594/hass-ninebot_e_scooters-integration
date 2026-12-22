@@ -133,7 +133,7 @@ def test_5c00_does_not_fake_authenticated_reconnect():
             _pending_ble_device=SimpleNamespace(name="MIScooter"), _pending_ble_name="MIScooter",
             _pending_seen_at=asyncio.get_running_loop().time(), address="AA:BB",
             device_name="MIScooter", _rx_buffer=bytearray(), _packet_queue=asyncio.Queue(),
-            _next_setting_read_at={}, _pairing_completed=True, _app_key=bytes(16))
+            _next_setting_read_at={}, _unanswered_until={}, _pairing_completed=True, _app_key=bytes(16))
         obj._identify_serial = lambda _serial: None
 
         reads = []

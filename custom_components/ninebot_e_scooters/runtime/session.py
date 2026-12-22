@@ -120,8 +120,8 @@ class SessionMixin:
             self._crypto = NinebotCrypto(crypto_name, **options)
 
         start_crypto(handshake_boards[0])
-        # Keep optional-probe progress through short reconnects.
-        self._next_setting_read_at.clear()
+        # Read everything again on a new link, except what was not answered lately.
+        self._next_setting_read_at = dict(self._unanswered_until)
         self._empty_read_count = 0
         self._authentication_mode = None
         self._initial_telemetry = None

@@ -79,6 +79,11 @@ ordered by target/index; byte-offset structures follow wire order. The Xiaomi
 optional read schedule retains its existing priority order to preserve which
 measurements appear first on the reference scooter.
 
+Silence is expensive, because a read waits 1.2 seconds for its reply. `BoardWatch` therefore
+gives up on a Ninebot board for the rest of a poll after two unanswered reads, unless the board
+answered something else in that poll, and asks a silent board once per poll until it is back.
+Unknown optional registers are retried after five minutes, also across reconnects.
+
 Only decoded telemetry resets retry backoff. GATT alone is not authentication.
 Keys remain saved across transient errors; reconfiguration to another physical
 address starts with separate credentials. Scanner failover remains disabled.

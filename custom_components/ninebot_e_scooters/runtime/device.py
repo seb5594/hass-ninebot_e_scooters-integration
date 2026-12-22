@@ -297,6 +297,7 @@ class DeviceMixin:
             "recovery_scan_count": self._recovery_scan_count,
             "existing_key_retries": self._existing_key_retries,
             "optional_registers": dict(self._extra_supported),
+            "unanswered_registers": sorted(self._unanswered_until),
             "optional_payload_lengths": dict(self._extra_payload_lengths),
             "data": self.data.as_dict(include_raw=False) if self.data else {},
             "raw_packets": list(self._last_raw_packets),

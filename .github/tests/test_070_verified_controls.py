@@ -147,6 +147,7 @@ def test_saved_key_reads_before_requesting_pairing_again():
         obj._extra_supported = {}
         obj._extra_payload_lengths = {}
         obj._next_setting_read_at = {}
+        obj._unanswered_until = {}
         obj._pairing_completed = True
         obj._app_key = bytes(16)
         obj._last_seen_rssi = -40

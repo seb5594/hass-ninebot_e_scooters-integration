@@ -27,7 +27,7 @@ from .runtime.session import SessionMixin
 from .runtime.requests import RequestsMixin
 from .runtime.telemetry import TelemetryMixin
 from .runtime.controls import ControlsMixin
-from .runtime.ninebot import NinebotMixin
+from .runtime.ninebot import BoardWatch, NinebotMixin
 from .helpers.utilities import ConnectionBackoff, parse_app_key
 from .runtime.errors import ScooterConnectionError as ScooterConnectionError
 
@@ -54,6 +54,9 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         transport = self.transport_profile
         self._host_id = transport.host_id if transport is not None else DeviceId.PHONE
         self._ninebot_optional_index = 0
+        self._boards = BoardWatch()
+        # Optional registers without a reply and when to try them again; survives reconnects.
+        self._unanswered_until: dict[str, float] = {}
         stored_key = entry.data.get("app_key")
         if stored_key:
             self._app_key = parse_app_key(stored_key)

@@ -54,7 +54,7 @@ def test_5c00_saved_key_5d_proof_skips_button_but_requires_live_telemetry():
                               _pending_seen_at=asyncio.get_running_loop().time(),
                               address="AA:BB", device_name="MIScooter5977",
                               _rx_buffer=bytearray(), _packet_queue=asyncio.Queue(),
-                              _next_setting_read_at={}, _pairing_completed=True,
+                              _next_setting_read_at={}, _unanswered_until={}, _pairing_completed=True,
                               _app_key=bytes(range(16)))
         obj._identify_serial = lambda _serial: None
         client = _connected_client()

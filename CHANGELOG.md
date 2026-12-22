@@ -26,6 +26,12 @@
 - **Fewer writes to the SD card.** The last readings were saved every minute while the scooter
   was connected. They are now written every 15 minutes at most, and still at once when Home
   Assistant stops or the integration is reloaded.
+- **No more waiting for boards that are asleep.** Every unanswered read costs 1.2 seconds, and
+  a Ninebot with a sleeping or missing board was asked for each of its registers all the same.
+  Two unanswered reads now settle it, and one read per poll notices when the board is back: an E2
+  Pro in standby keeps the connection busy for 2.4 instead of 7.2 seconds. Registers a model does
+  not know are no longer asked for again right after every reconnect; the diagnostics list them
+  as `unanswered_registers`.
 
 ## 2026.12.21
 

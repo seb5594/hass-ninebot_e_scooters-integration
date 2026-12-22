@@ -69,6 +69,7 @@ def test_real_fragmented_5b_reply_reaches_pairing_on_current_client():
         obj._rx_buffer = bytearray()
         obj._packet_queue = asyncio.Queue()
         obj._next_setting_read_at = {}
+        obj._unanswered_until = {}
         obj._pairing_completed = False
         obj._app_key = bytes(16)
         obj._async_establish_client = lambda _device: asyncio.sleep(0, result=client)
@@ -158,6 +159,7 @@ def test_missing_notifications_rearm_subscription_before_abandoning_gatt():
         obj._rx_buffer = bytearray()
         obj._packet_queue = asyncio.Queue()
         obj._next_setting_read_at = {}
+        obj._unanswered_until = {}
         obj._pairing_completed = False
         obj._app_key = bytes(16)
         obj._identify_serial = lambda _serial: None
