@@ -18,7 +18,7 @@ coordinator = next(node for node in tree.body if isinstance(node, ast.ClassDef) 
 selected = [node for node in coordinator.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name in ("_async_establish_client", "_async_cleanup_disconnected_client",
                               "_async_disconnect", "async_on_live_advertisement",
-                              "async_note_scanner_advertisement",
+                              "async_note_scanner_advertisement", "_wake_reply_waiter", "_close_miot_link",
                               "_async_rearm_after_cooldown")]
 
 
@@ -62,9 +62,9 @@ def test_disconnect_cleanup_precedes_new_client_without_config_entry_reload():
 
     async def check():
         obj = namespace["Harness"]()
-        obj.address = "D8:9B:B1:50:DD:25"
+        obj.address = "D8:9B:B1:DD:EE:FF"
         obj.hass = object()
-        obj.device_name = "MIScooter5977"
+        obj.device_name = "MIScooter1234"
         obj._pairing_completed = True
         obj._command_lock = asyncio.Lock()
         obj._shutting_down = False
@@ -82,7 +82,7 @@ def test_disconnect_cleanup_precedes_new_client_without_config_entry_reload():
         obj._scanner_short_disconnects = {}
         obj._packet_queue = asyncio.Queue()
         obj._rx_buffer = bytearray(b"junk")
-        obj._client = None
+        obj._client = obj._miot_link = None
         obj._rearm_calls = 0
         obj._rearm_advertisements = lambda: setattr(obj, "_rearm_calls", obj._rearm_calls + 1)
         scheduled = []
@@ -114,7 +114,7 @@ def test_disconnect_cleanup_precedes_new_client_without_config_entry_reload():
         await asyncio.sleep(0.015)
         new_device = SimpleNamespace(details={})
         info = SimpleNamespace(address=obj.address, connectable=True, device=new_device,
-                               name="MIScooter5977", rssi=-50, source="test-proxy")
+                               name="MIScooter1234", rssi=-50, source="test-proxy")
         assert obj.async_on_live_advertisement(info)
         assert obj._pending_ble_device is new_device
         second = await obj._async_establish_client(obj._pending_ble_device)
@@ -154,7 +154,7 @@ def test_recovery_scan_rechecks_deadline_extended_during_scan():
 
     async def check():
         nonlocal state
-        state = SimpleNamespace(address="D8:9B:B1:50:DD:25", hass=object(),
+        state = SimpleNamespace(address="D8:9B:B1:DD:EE:FF", hass=object(),
                                 _shutting_down=False, _rearm_task=object(),
                                 _retry_not_before=0, _gatt_last_failure={"kind": "TimeoutError"})
         await namespace["_async_rearm_after_cooldown"](state)

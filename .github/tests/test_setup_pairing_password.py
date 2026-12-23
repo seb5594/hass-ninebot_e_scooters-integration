@@ -14,8 +14,8 @@ from custom_components.ninebot_e_scooters.models.profiles import (
 )
 from test_config_flow_transport_smoke import FakeHass, fake_bt, namespace
 
-ADDRESS = "D8:9B:B1:50:DD:25"
-NAME = "MIScooter5977"
+ADDRESS = "D8:9B:B1:DD:EE:FF"
+NAME = "MIScooter1234"
 PASSWORD = "00112233445566778899aabbccddeeff"
 
 
@@ -100,5 +100,5 @@ def test_the_model_list_is_translated_through_its_selector():
 @pytest.mark.parametrize("stored", [AUTO_MODEL, *LEGACY_AUTO_MODELS])
 def test_entries_of_earlier_releases_stay_automatic(stored):
     assert configured_model(stored) == AUTO_MODEL
-    finding = identify_model(None, "E2 Pro 0776")
+    finding = identify_model(None, "E2 Pro 1234")
     assert effective_profile(stored, finding).name == "Ninebot E2 Pro"

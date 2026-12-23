@@ -39,7 +39,7 @@ def test_live_advertisement_is_claimed_once_and_cooldown_obeyed():
     on_ad = method_func("async_on_live_advertisement", ns)
 
     async def run():
-        addr = "D8:9B:B1:50:DD:25"
+        addr = "D8:9B:B1:DD:EE:FF"
         dev = object()
         info = SimpleNamespace(address=addr, connectable=True, device=dev)
         o = SimpleNamespace(_shutting_down=False, _command_lock=asyncio.Lock(),
@@ -64,7 +64,7 @@ def test_history_is_rearmed_only_after_cooldown():
         {"asyncio": asyncio, "bluetooth": bt, "_LOGGER": Mock()}))
 
     async def run():
-        obj = SimpleNamespace(address="D8:9B:B1:50:DD:25", hass=object(),
+        obj = SimpleNamespace(address="D8:9B:B1:DD:EE:FF", hass=object(),
                               _retry_not_before=asyncio.get_running_loop().time()+0.04,
                               _shutting_down=False, _rearm_task=object())
         await rearm(obj)
@@ -88,6 +88,7 @@ def test_disconnect_after_failed_gatt_rearms_despite_no_client():
         _packet_queue = None
         _rx_buffer = bytearray(b"junk")
         _rearm_advertisements = rearm
+        _close_miot_link = Mock()
     o = Obj()
     asyncio.run(disconnect(o))
     assert o._pending_ble_device is None
@@ -108,5 +109,6 @@ def test_no_history_rearm_when_disconnecting_before_gatt_attempt():
         _packet_queue = None
         _rx_buffer = bytearray()
         _rearm_advertisements = rearm
+        _close_miot_link = Mock()
     asyncio.run(disconnect(Obj()))
     rearm.assert_not_called()

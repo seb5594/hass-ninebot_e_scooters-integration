@@ -38,7 +38,7 @@ def restore(payload: Any, address: str) -> tuple[ScooterData | None, datetime | 
     allowed = {field.name for field in fields(ScooterData)}
     cleaned = {name: value for name, value in values.items() if name in allowed}
     text_fields = {"serial", "firmware_version", "bms_version", "ble_version"}
-    bool_fields = {"is_cruise_on", "is_tail_light_on", "is_lock_on"}
+    bool_fields = {"is_charging", "is_cruise_on", "is_tail_light_on", "is_lock_on"}
     for name, value in tuple(cleaned.items()):
         if value is None:
             cleaned.pop(name)

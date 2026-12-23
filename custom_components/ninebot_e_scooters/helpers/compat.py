@@ -47,6 +47,7 @@ __all__ = [
     "ConfigFlowResult",
     "DeviceInfo",
     "EntityNameFallback",
+    "async_create_flow_background_task",
     "async_create_flow_task",
     "async_prime_entity_name_fallback",
     "async_redact_data",
@@ -113,6 +114,19 @@ def async_create_flow_task(
     if _accepts(hass.async_create_task, "name"):
         return hass.async_create_task(target, name)
     return hass.async_create_task(target)
+
+
+def async_create_flow_background_task(
+    hass: HomeAssistant, target: Coroutine[Any, Any, Any], name: str
+) -> asyncio.Task:
+    """hass.async_create_background_task (2023.3+), which never holds up a start or a stop.
+
+    For a config flow that waits for somebody outside of Home Assistant. The flow has to
+    cancel the task itself when it is closed.
+    """
+    if hasattr(hass, "async_create_background_task"):
+        return hass.async_create_background_task(target, name)
+    return hass.loop.create_task(target, name=name)
 
 
 def supports_progress_task(flow: Any) -> bool:

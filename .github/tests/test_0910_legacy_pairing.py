@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime
 from protocol_scope import UTC
 import logging
+import math
 import shutil
 import subprocess
 
@@ -69,8 +70,8 @@ def test_m365_legacy_timeout_and_no_setting_writes():
 
 
 def test_m365_models_use_distinct_live_read_only_transport_profiles():
-    classic = models.identify_model("16133/00015977", "MIScooter5977")
-    pro = models.identify_model("21886/00015977", "MIScooter5977")
+    classic = models.identify_model("16133/00012345", "MIScooter1234")
+    pro = models.identify_model("21886/00012345", "MIScooter1234")
     assert models.effective_profile(models.AUTO_MODEL, classic).protocol == models.M365_LEGACY
     assert models.effective_profile(models.AUTO_MODEL, pro).protocol == models.M365_PRO_CRYPTO
     assert transports.transport_for_family(models.M365_LEGACY).adapter_implemented
@@ -88,6 +89,7 @@ def test_unavailable_battery_date_is_retried_after_cooldown():
         asyncio=asyncio, datetime=datetime, UTC=UTC, make_read=make_read,
         TARGET_ESC=DeviceId.ESC, CMD_READ=1, CMD_READ_ACK=4,
         EXTRA_READ_REGISTERS=extras, STATIC_EXTRA_NAMES={"bms_manufacture_date"},
+        ONCE_PER_SESSION=math.inf,
         ScooterConnectionError=RuntimeError, _LOGGER=logging.getLogger("test-date-retry"),
     ))
 
@@ -97,7 +99,7 @@ def test_unavailable_battery_date_is_retried_after_cooldown():
         state = SimpleNamespace(
             _initial_telemetry=None, _next_setting_read_at={key: 10**12 for key in
                 ("ride_mode", "supplementary", "cruise", "tail_light")},
-            _setting_read_at={}, _extra_index=0, _dynamic_extra_index=0,
+            _setting_read_at={}, _extra_index=0,
             _extra_supported={}, _extra_payload_lengths={}, _stage="ready",
             data=ScooterData(battery_health_percent=90), poll_interval=10,
         )

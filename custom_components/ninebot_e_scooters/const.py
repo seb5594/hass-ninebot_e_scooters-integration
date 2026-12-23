@@ -31,6 +31,10 @@ MANUFACTURER = "Xiaomi"
 CONF_MODEL = "model"
 # Options form only: a session password another app has already set on the scooter.
 CONF_PAIRING_PASSWORD = "pairing_password"
+# Entry data: what newer Xiaomi scooters ask for, taken from the owner's Xiaomi account.
+CONF_LOGIN_KEY = "login_key"
+# Entry data: the model name in that account, such as dreame.scooter.p2301; helps with bug reports.
+CONF_CLOUD_MODEL = "cloud_model"
 REFERENCE_RANGE_KM = {MODEL: 30.0}
 # The 1S 0x75 mapping must stay separate from other scooter families.
 RIDE_MODE_LABELS_1S = {0: "Drive", 1: "Eco", 2: "Sport"}

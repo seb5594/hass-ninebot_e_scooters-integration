@@ -39,23 +39,25 @@ def load_function():
     future = next(n for n in MOD.body if isinstance(n, ast.ImportFrom) and n.module == '__future__')
     code = [n for n in MOD.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
     tree = ast.fix_missing_locations(ast.Module(body=[future, *code], type_ignores=[]))
-    ns = {'async_redact_data': home_assistant_redact_data, 'CONF_POLL_INTERVAL': 'poll_interval', 're': re}
+    ns = {'async_redact_data': home_assistant_redact_data, 'CONF_POLL_INTERVAL': 'poll_interval',
+          'CONF_LOGIN_KEY': 'login_key', 're': re}
     exec(compile(tree, str(COMPONENT / 'diagnostics.py'), 'exec'), ns)
     return ns['async_get_config_entry_diagnostics'], ns['TO_REDACT']
 
 
 def fake_entry(runtime_data):
-    data = {'address': 'D8:9B:B1:50:DD:25', 'app_key': 'very_secret_key', 'paired': True, 'bluetooth_name':'MIScooter5977'}
-    return SimpleNamespace(runtime_data=runtime_data, title='MIScooter5977',data=data,options={'poll_interval':10})
+    data = {'address': 'D8:9B:B1:DD:EE:FF', 'app_key': 'very_secret_key', 'login_key': 'very_secret_login_key',
+            'paired': True, 'bluetooth_name':'MIScooter1234'}
+    return SimpleNamespace(runtime_data=runtime_data, title='MIScooter1234',data=data,options={'poll_interval':10})
 
 
 def test_http_500_redaction_regression_and_json():
     get_diag, to_redact = load_function()
     assert not isinstance(to_redact, dict)
     coordinator=SimpleNamespace(_last_services=('6e400001-b5a3-f393-e0a9-e50e24dcca9e',), diagnostics={
-        'address':'D8:9B:B1:50:DD:25', 'serial':'PRIVATE_SERIAL', 'app_key':'very_secret_key',
+        'address':'D8:9B:B1:DD:EE:FF', 'serial':'PRIVATE_SERIAL', 'app_key':'very_secret_key',
         'stage':'ble129_existing_key_5c','raw_notification_count':3,'message_counter':2,
-        'last_error':'Device D8:9B:B1:50:DD:25 timed out',
+        'last_error':'Device D8:9B:B1:DD:EE:FF timed out',
         'data':{'serial':'PRIVATE_SERIAL','battery_percent':87},
     })
     result=asyncio.run(get_diag(None,fake_entry(coordinator)))
@@ -66,7 +68,7 @@ def test_http_500_redaction_regression_and_json():
     assert result['coordinator']['data']['battery_percent']==87
     assert result['coordinator']['address']=='**REDACTED**'
     assert result['entry']['data']['app_key']=='**REDACTED**'
-    for sensitive in ('very_secret_key','PRIVATE_SERIAL','D8:9B:B1:50:DD:25'):
+    for sensitive in ('very_secret_key','PRIVATE_SERIAL','D8:9B:B1:DD:EE:FF'):
         assert sensitive not in payload
 
 
@@ -97,11 +99,11 @@ def test_diagnostics_remove_scanner_addresses_in_values_and_dictionary_keys():
 
 @pytest.mark.parametrize("error, reported", [
     # bleak-retry-connector starts its messages like this.
-    ("MIScooter5977 - D8:9B:B1:50:DD:25: Failed to connect after 4 attempt(s): TimeoutError",
+    ("MIScooter1234 - D8:9B:B1:DD:EE:FF: Failed to connect after 4 attempt(s): TimeoutError",
      "**REDACTED** - **REDACTED**: Failed to connect after 4 attempt(s): TimeoutError"),
     # bleak, when BlueZ has dropped the device in the meantime.
-    ("'/org/bluez/hci0/dev_D8_9B_B1_50_DD_25'", "'/org/bluez/hci0/dev_**REDACTED**'"),
-    ("Error address=d8:9b:b1:50:dd:25 handle=14 on proxy 48:e7:29:aa:bb:cc",
+    ("'/org/bluez/hci0/dev_D8_9B_B1_DD_EE_FF'", "'/org/bluez/hci0/dev_**REDACTED**'"),
+    ("Error address=d8:9b:b1:dd:ee:ff handle=14 on proxy 48:e7:29:aa:bb:cc",
      "Error address=**REDACTED** handle=14 on proxy **REDACTED**"),
     ("No reply within 2026-12-22T10:11:12.131415 (0x5B)", "No reply within 2026-12-22T10:11:12.131415 (0x5B)"),
 ])

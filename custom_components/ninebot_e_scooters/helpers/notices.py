@@ -59,6 +59,10 @@ _TEXTS: dict[str, dict[str, str]] = {
             "The request to press the power button briefly appears on its own as soon as the "
             "scooter confirms the initialisation. "
         ),
+        "connection_key_login": (
+            "This scooter only talks to one device at a time and needs about half a minute "
+            "after it was switched on. "
+        ),
         "connection_footer": (
             "Keep the scooter switched on and close other scooter apps. Last phase: `{phase}`."
         ),
@@ -108,6 +112,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "connection_button": (
             "Die Aufforderung zum kurzen Druck auf die Einschalttaste erscheint automatisch, "
             "sobald der Scooter die Initialisierung bestätigt. "
+        ),
+        "connection_key_login": (
+            "Dieser Scooter kann immer nur mit einem Gerät verbunden sein und braucht nach dem "
+            "Einschalten etwa eine halbe Minute. "
         ),
         "connection_footer": (
             "Bitte den Scooter eingeschaltet lassen und andere Scooter-Apps schließen. "
@@ -159,6 +167,10 @@ _TEXTS: dict[str, dict[str, str]] = {
             "O pedido para apertar o botão de power aparece sozinho assim que o patinete "
             "confirmar a inicialização. "
         ),
+        "connection_key_login": (
+            "Este patinete se conecta a apenas um dispositivo por vez e leva cerca de meio "
+            "minuto para ficar pronto após ser ligado. "
+        ),
         "connection_footer": (
             "Deixe o patinete ligado e feche outros apps do patinete. Última fase: `{phase}`."
         ),
@@ -208,6 +220,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "connection_button": (
             "La richiesta di premere il pulsante di accensione compare da sola appena il "
             "monopattino conferma l'inizializzazione. "
+        ),
+        "connection_key_login": (
+            "Questo monopattino può connettersi a un solo dispositivo alla volta e impiega "
+            "circa mezzo minuto dopo l'accensione. "
         ),
         "connection_footer": (
             "Lascia acceso il monopattino e chiudi le altre app del monopattino. "

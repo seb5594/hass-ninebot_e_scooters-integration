@@ -26,6 +26,7 @@ These definitions must never be passed to the Xiaomi 1S block decoder.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
@@ -84,7 +85,7 @@ class RegisterMap:
     # Classic scooters are only documented with one word per request.
     reads_whole_blocks: bool = False
     # Ride mode names by register value; None keeps the Xiaomi 1S numbering.
-    work_modes: tuple[str, ...] | None = None
+    work_modes: Mapping[int, str] | None = None
     # ESC registers that lock and unlock when 1 is written to them; None when
     # writing them was not confirmed on this generation.
     lock_registers: tuple[int, int] | None = None
@@ -230,7 +231,7 @@ E2_PRO_REGISTERS = RegisterMap(
     ),
     # Blocks of up to 16 words came back whole from the ESC and the battery board.
     reads_whole_blocks=True,
-    work_modes=("walk", "drive", "sport", "eco"),
+    work_modes={0: "walk", 1: "drive", 2: "sport", 3: "eco"},
     lock_registers=(0x70, 0x71),
 )
 

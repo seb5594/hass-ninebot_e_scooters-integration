@@ -31,12 +31,12 @@ def environment():
     scooter=SimpleNamespace(
        _raw_notification_count=0,
        _rx_buffer=bytearray(),_rejected_crypto_frames=0,_last_frame_issue=None,
-       _crypto=NinebotCrypto('MIScooter5977'),
+       _crypto=NinebotCrypto('MIScooter1234'),
        _packet_queue=asyncio.Queue(),_last_reply_command=None,
     )
     response=NinebotPacket(source=0x21,target=0x3E,command=0x5B,index=1,
                           data=bytes(range(16))+b'12345678901234')
-    encrypted=NinebotCrypto('MIScooter5977').encrypt(response.pack())
+    encrypted=NinebotCrypto('MIScooter1234').encrypt(response.pack())
     return handler,scooter,response,encrypted
 
 

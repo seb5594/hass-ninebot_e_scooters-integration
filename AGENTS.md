@@ -32,6 +32,9 @@ Home Assistant is not installed in this environment. CI runs the same suite, plu
 - `scooter_simulator.py` is an encrypted scooter: a register file per board behind the
   `0x5B`/`0x5C`/`0x5D` handshake, reads and writes, reached through a fragmenting GATT double.
   New hardware findings become a board in it (see `test_e2_pro.py`).
+- `key_login_simulator.py` is a newer Xiaomi scooter that asks for its owner's key, and
+  `xiaomi_cloud_simulator.py` the account that key comes from. Neither uses code of the
+  integration, so that a mistake cannot hide on both sides. No test contacts Xiaomi.
 - Some older tests compile single functions out of a module with `ast` and hand-made
   globals. Coverage does not count those lines; prefer importing the module for new tests.
 - Tests without a running loop use `asyncio.run(...)` once per scenario: the session's
@@ -65,6 +68,8 @@ Home Assistant is not installed in this environment. CI runs the same suite, plu
 4. Registers: a `RegisterMap` in `protocols/ninebot/registers.py`. Every entry needs a
    source (public table or a hardware reading noted in the docstring). Optional entries are
    sorted by board and index, and an address shared with another map uses the same spec.
+   Newer Xiaomi scooters have a `PropertyMap` in `protocols/miot/properties.py` instead, and are
+   recognized by their product number (`models/xiaomi_products.py`).
 5. Tests: a simulated board with real raw words, recognition, transport, the first pairing,
    the stored-password login, and the entities that get created.
 6. Docs: the four READMEs, `docs/PROTOCOL_SOURCES.md`, a research note like
@@ -82,7 +87,11 @@ Home Assistant is not installed in this environment. CI runs the same suite, plu
 - The dashboard board `0x21` returns raw memory, including the session password in clear
   text. Never dump it into fixtures, issues, diagnostics or docs.
 - Redact serials (keep the first seven characters) and the last octets of Bluetooth
-  addresses in anything committed. Session passwords never enter the repository.
+  addresses in anything committed; `test_placeholders.py` lists what may stand there instead.
+  Session passwords never enter the repository, and neither do the key, the PIN or the account
+  of a Xiaomi owner.
+- Never read or write the properties 3.6 (pairing secret) and 4.6 (factory reset) of a newer
+  Xiaomi scooter, not even once to see what happens.
 - Record what you read in a research note: raw words, conditions (parked, charging,
   temperature), and which values were compared with the vendor app.
 
@@ -90,4 +99,5 @@ Home Assistant is not installed in this environment. CI runs the same suite, plu
 
 - `docs/NINEBOT_ES_PROTOCOL.md`: frame format, crypto, ES register tables, with errata.
 - `docs/E2_PRO_RESEARCH.md`: a worked example of adding a model from hardware.
+- `docs/XIAOMI_KEY_LOGIN.md`: login, values and open questions of the newer Xiaomi scooters.
 - `docs/ARCHITECTURE.md`, `docs/PROTOCOL_SOURCES.md`, `docs/TESTING.md`, `docs/CONTRIBUTING.md`.

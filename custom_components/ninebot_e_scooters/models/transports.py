@@ -2,6 +2,7 @@
 
 An implemented adapter and a documented firmware are not hardware validation.
 Xiaomi blocks and Ninebot word tables share only their UART and crypto envelope.
+Newer Xiaomi scooters have neither: they offer Xiaomi's own Bluetooth service.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..protocols.gatt import NINEBOT_UART, NORDIC_UART, UartService
+from ..protocols.miot.properties import KEY_LOGIN_PROPERTIES, PropertyMap
 from ..protocols.ninebot.packet import DeviceId
 from ..protocols.ninebot.registers import (
     CLASSIC_REGISTERS,
@@ -29,6 +31,7 @@ from .profiles import (
     NINEBOT_MAX_G2,
     NINEBOT_VCU,
     UNVERIFIED,
+    XIAOMI_KEY_LOGIN,
 )
 
 
@@ -41,12 +44,14 @@ class TransportProfile:
     adapter_implemented: bool = False
     # The serial service the family is documented with. A session prefers it
     # and falls back to whichever known service the scooter really offers.
+    # None for the scooters that log in through Xiaomi's own service.
     uart: UartService | None = None
     host_id: DeviceId = DeviceId.PHONE
     # Bluetooth modules that may answer the 0x5B handshake, most likely first.
     handshake_boards: tuple[DeviceId, ...] = (DeviceId.DASHBOARD,)
-    # Layout of the word registers; None for the Xiaomi block reads.
-    registers: RegisterMap | None = None
+    # Layout of the word registers, or the MIoT properties that take their place on
+    # newer Xiaomi scooters; None for the Xiaomi block reads.
+    registers: RegisterMap | PropertyMap | None = None
     # The scooter keeps one session password. A host that knows it logs in
     # with 0x5D alone; sending 0x5C again would ask for the power button.
     resumes_with_password: bool = False
@@ -101,6 +106,7 @@ TRANSPORT_PROFILES: dict[str, TransportProfile] = {
         # original four-dot M365 uses unencrypted 55 AA over the same UART.
         _implemented(M365_PRO_CRYPTO, "BLE110", "BLE122"),
         _implemented(M365_LEGACY, "55 AA (four-dot display)"),
+        TransportProfile(XIAOMI_KEY_LOGIN, adapter_implemented=True, registers=KEY_LOGIN_PROPERTIES),
         _ninebot(NINEBOT_ES, "BLE109", "BLE110"),
         _ninebot(NINEBOT_MAX, "BLE110", "BLE113", "BLE114"),
         _ninebot(NINEBOT_E, "BLE209", "BLE213"),

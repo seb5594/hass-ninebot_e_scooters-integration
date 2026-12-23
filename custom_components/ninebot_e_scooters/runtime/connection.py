@@ -23,12 +23,14 @@ from .constants import (
     DIRECT_GATT_TIMEOUT,
     GATT_CLEANUP_COOLDOWN,
     GATT_RETRY_COOLDOWN,
+    MAX_ADVERTISEMENT_AGE,
     SCANNER_ALTERNATIVE_MIN_RSSI,
     SCANNER_RECENT_SECONDS,
     SCANNER_SOURCE_COOLDOWN,
     SHORT_SESSION_SECONDS,
     STALE_LINK_TIMEOUT,
 )
+from .errors import ScooterConnectionError
 import logging
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,6 +58,8 @@ class ConnectionMixin:
         """
         if self._shutting_down or not service_info.connectable:
             return False
+        if getattr(self, "_login_blocked", False):
+            return False  # Another attempt needs another key.
         if service_info.address.upper() != self.address.upper():
             return False
         self.async_note_scanner_advertisement(service_info)
@@ -93,6 +97,23 @@ class ConnectionMixin:
             self._last_seen_scanner_source, self._last_seen_rssi,
         )
         return True
+
+    def _take_advertised_device(self) -> Any:
+        """Hand out the reserved BLEDevice once; an old one would only time out."""
+        ble_device = self._pending_ble_device
+        age = asyncio.get_running_loop().time() - self._pending_seen_at
+        self._pending_ble_device = None
+        self._pending_ble_name = None
+        if ble_device is None or age > MAX_ADVERTISEMENT_AGE:
+            raise ScooterConnectionError("A fresh connectable scooter advertisement is required")
+        return ble_device
+
+    def _wake_reply_waiter(self) -> None:
+        """End a wait for the scooter at once instead of after its full timeout."""
+        if self._packet_queue.full():
+            self._packet_queue.get_nowait()
+        self._packet_queue.put_nowait(None)
+        self._close_miot_link()
 
     async def _async_rearm_after_cooldown(self) -> None:
         """Clear HA's identical-advertisement filter after connection cooldown.
@@ -163,9 +184,7 @@ class ConnectionMixin:
         self._shutting_down = True
         # Interrupt an in-flight 0x5C/telemetry waiter before acquiring its
         # command lock. Otherwise unloading may wait for the full pairing window.
-        if self._packet_queue.full():
-            self._packet_queue.get_nowait()
-        self._packet_queue.put_nowait(None)
+        self._wake_reply_waiter()
         if self._save_pending:
             try:
                 await self._telemetry_store.async_save(self._readings_to_save())
@@ -234,6 +253,7 @@ class ConnectionMixin:
                 else:
                     self._scanner_short_disconnects.pop(source, None)
             self._session_ready = False
+            self._last_visit_at = None
             # Refresh the connectivity binary sensor immediately rather than
             # waiting for the next telemetry interval after a dropped link.
             if (update_listeners := getattr(self, "async_update_listeners", None)) is not None:
@@ -241,11 +261,9 @@ class ConnectionMixin:
             self._pending_ble_device = None
             self._disconnect_count += 1
             self._stage = "gatt_disconnected"
-            # Wake the current 0x5B/read waiter immediately. Waiting for its
-            # full response timeout hid the real link loss in diagnostics.
-            if self._packet_queue.full():
-                self._packet_queue.get_nowait()
-            self._packet_queue.put_nowait(None)
+            # Waiting for the full response timeout of the current read hid the
+            # real link loss in diagnostics.
+            self._wake_reply_waiter()
             self._last_error = "Bluetooth disconnected; waiting for a fresh advertisement"
             self._retry_not_before = max(
                 self._retry_not_before, asyncio.get_running_loop().time() + GATT_RETRY_COOLDOWN
@@ -362,6 +380,7 @@ class ConnectionMixin:
         self._control_session_started_at = None
         self._crypto = None
         self._legacy_link = None
+        self._close_miot_link()
         self._initial_telemetry = None
         self._pending_pair_confirmation = None
         self._pending_pair_ack = None

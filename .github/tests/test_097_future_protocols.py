@@ -15,11 +15,11 @@ serials = load_module("models.serials")
     ("N2GMX1939C0123", "Ninebot E series", "E45E"),
     ("N2GYX2112C0123", "Ninebot E series", "E25D"),
     ("N2GTA1234C1234", "Ninebot ES", "ES2"),
-    ("N2GSF2126K2577", "Ninebot ES", "ES4"),
+    ("N2GSF2126K1234", "Ninebot ES", "ES4"),
     ("N4GTD2110C0123", "Ninebot Max", "G30M"),
-    ("01GXE2319C0338", "Ninebot Max G2", "Max G2"),
-    ("01GZE2319C0338", "Ninebot Max G2", "Max G2D"),
-    ("01GYE2319C0338", "Ninebot Max G2", None),
+    ("01GXE2319C1234", "Ninebot Max G2", "Max G2"),
+    ("01GZE2319C1234", "Ninebot Max G2", "Max G2D"),
+    ("01GYE2319C1234", "Ninebot Max G2", None),
     ("N4GSD1939C0123", "Ninebot Max", "G30P"),
     ("N5GNK2113C0123", "Ninebot F series", "F25"),
     ("N5GIK2113C0123", "Ninebot F series", None),
@@ -36,7 +36,7 @@ def test_serial_hint_keeps_family_and_ambiguous_model_separate(serial, family, m
 
 @pytest.mark.parametrize("serial", (
     None, "N4GSD1939C012", "N4GSD1939C01234", "N4GSD1999C0123",
-    "N4GSD1939C01?3", "N4GSD1939C0123\x00extra", "25700/00015977",
+    "N4GSD1939C01?3", "N4GSD1939C0123\x00extra", "25700/00012345",
     "N4GSD1939C0123 ", "N4GSD1939C0123\u00e9", "N4GSD2100C0123",
     "N4GSD2153C0123", "N9GSD1939C0123",
     # N2G is shared by the ES and the E series: an unlisted variant names neither.

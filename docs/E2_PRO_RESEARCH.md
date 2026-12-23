@@ -25,7 +25,7 @@ Base protocol reference: [NINEBOT_ES_PROTOCOL.md](NINEBOT_ES_PROTOCOL.md).
 
 | Field | Value |
 | --- | --- |
-| Local name | `E2 Pro 0776`, padded with three `\x00` bytes. The four digits are the last four of the serial |
+| Local name | `E2 Pro NNNN`, padded with three `\x00` bytes. `NNNN` are the last four digits of the serial |
 | Address type | random (static) |
 | Manufacturer ID | `0x424E` (16974, bytes "NB") |
 | Manufacturer data | `8d 02 00 00 00 70` (identical on two scooters) |
@@ -43,7 +43,7 @@ Base protocol reference: [NINEBOT_ES_PROTOCOL.md](NINEBOT_ES_PROTOCOL.md).
 
 | Handles | Service | Notes |
 | --- | --- | --- |
-| `0x0001`–`0x000B` | `1800` Generic Access | `2a00` name readable: `E2 Pro 0776\0\0\0` |
+| `0x0001`–`0x000B` | `1800` Generic Access | `2a00` name readable: `E2 Pro NNNN\0\0\0` |
 | `0x000C`–`0x000F` | `1801` Generic Attribute | Service Changed `0x000E`, CCCD `0x000F` |
 | `0x0033`–`0x0035` | `180a` Device Information | PnP ID `0x0035` = `01 f7 04 34 12 10 01` (SIG source, vendor `0x04F7`, product `0x1234`, version `0x0110`) |
 | `0x0036`–`0x0051` | `1812` HID over GATT | Protocol mode, 4 reports, report map `0x0048`, boot report `0x004A`, HID info `0x004F`, control point `0x0051`. Reads return ATT error `0x05` (insufficient authentication) |
@@ -82,7 +82,7 @@ bond").
 
 ## Handshake (confirmed)
 
-Library: `protocols/ninebot/crypto.py`, name `"E2 Pro 0776"`, host `0x3E`,
+Library: `protocols/ninebot/crypto.py`, name `"E2 Pro NNNN"`, host `0x3E`,
 board `0x21`.
 
 1. `0x5B` with counter 0 (key = SHA1(name | firmware seed)). Reply

@@ -63,6 +63,9 @@ class SessionMixin:
         if getattr(self, "_uses_legacy_m365", lambda: False)():
             await self._async_ensure_legacy_session()
             return
+        if getattr(self, "needs_login_key", False):
+            await self._async_ensure_miot_session()
+            return
 
         ble_device = self._pending_ble_device
         advertised_name = getattr(self, "_pending_ble_name", None)
@@ -652,13 +655,9 @@ class SessionMixin:
 
     async def _async_ensure_legacy_session(self) -> None:
         """Open the original M365 55 AA NUS session, without a pairing key."""
-        ble_device = self._pending_ble_device
-        age = asyncio.get_running_loop().time() - self._pending_seen_at
-        self._pending_ble_device = None
-        self._pending_ble_name = None
-        if ble_device is None or age > MAX_ADVERTISEMENT_AGE:
-            raise ScooterConnectionError("A fresh connectable M365 advertisement is required")
+        ble_device = self._take_advertised_device()
         self._stage = "m365_legacy_gatt_connect"
+        self._next_setting_read_at = {}
         self._gatt_attempt_active = True
         try:
             self._client = await self._async_establish_client(ble_device)

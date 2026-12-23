@@ -12,6 +12,7 @@ from homeassistant.helpers.entity import EntityCategory
 
 from .coordinator import ScooterCoordinator
 from .entity import ScooterEntity, async_remove_entities
+from .protocols.data import ScooterData
 
 # Binary sensors of earlier releases; their registry entries are cleaned up on setup.
 # "problem" only repeated the undecoded status codes, "telemetry_stale" is covered
@@ -54,7 +55,7 @@ async def async_setup_entry(
 
 
 class ScooterConnectionSensor(ScooterEntity, BinarySensorEntity):
-    """Whether an authenticated Bluetooth session to the scooter is open."""
+    """Whether the scooter is in Bluetooth range and answers."""
 
     entity_description = CONNECTION
 
@@ -70,9 +71,8 @@ class ScooterConnectionSensor(ScooterEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        """Return True while the session can exchange telemetry."""
-        client = self.coordinator._client
-        return bool(self.coordinator._session_ready and client is not None and client.is_connected)
+        """Return True while the session is open or only put down until the next reading."""
+        return self.coordinator.scooter_reachable
 
 
 class ScooterChargingSensor(ScooterEntity, BinarySensorEntity):
@@ -87,21 +87,26 @@ class ScooterChargingSensor(ScooterEntity, BinarySensorEntity):
 
     @property
     def available(self) -> bool:
-        """Available when the battery current has been read at least once."""
-        data = self.coordinator.data
-        return data is not None and data.battery_current_a is not None
+        """Available once the scooter has told anything about the charging."""
+        return _is_charging(self.coordinator.data) is not None
 
     @property
     def is_on(self) -> bool | None:
-        """Negative current means energy flowing into the battery.
+        """Return True only for a recent reading.
 
-        An old reading is no proof of that: the scooter may have been unplugged while
-        it was out of reach. "Not charging" stays, like every other remembered value.
+        An old one is no proof: the scooter may have been unplugged while it was out of
+        reach. "Not charging" stays, like every other remembered value.
         """
-        data = self.coordinator.data
-        if data is None or data.battery_current_a is None:
-            return None
-        charging = data.battery_current_a < 0
+        charging = _is_charging(self.coordinator.data)
         if charging and not self.coordinator.telemetry_cache_valid:
             return None
         return charging
+
+
+def _is_charging(data: ScooterData | None) -> bool | None:
+    """What the scooter says itself, else whether current flows into the battery."""
+    if data is None:
+        return None
+    if data.is_charging is not None:
+        return data.is_charging
+    return None if data.battery_current_a is None else data.battery_current_a < 0

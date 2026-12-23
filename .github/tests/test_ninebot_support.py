@@ -58,8 +58,8 @@ def test_manifest_matches_the_xiaomi_beacon_uuid():
 
 
 def test_serial_style_names_of_newer_ninebot_generations_are_discoverable():
-    assert is_scooter_advertisement(SimpleNamespace(name="1TEFE2517C0419"))
-    assert not is_scooter_advertisement(SimpleNamespace(name="1TEFE2517C041"))
+    assert is_scooter_advertisement(SimpleNamespace(name="1TEFE2517C1234"))
+    assert not is_scooter_advertisement(SimpleNamespace(name="1TEFE2517C123"))
 
 
 def test_uart_alone_cannot_trigger_scooter_pairing():

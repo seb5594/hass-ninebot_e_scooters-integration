@@ -42,7 +42,32 @@ Some Xiaomi BLE132 dashboards use 5A AB and remain disabled here. The ninebot-bl
 author reports access to an F-series scooter and uses PC address 0x3D. That is
 protocol evidence, not a hardware test of this integration.
 
+## Newer Xiaomi scooters: login with the owner's key
+
+Reviewed on 2026-12-23 for the 4 Ultra, 4 Pro (2nd Gen), 5, 5 Pro and 5 Max. The protocol itself,
+and what is proven for which model, is written down in
+[XIAOMI_KEY_LOGIN.md](XIAOMI_KEY_LOGIN.md).
+
+| Source | Revision | Purpose |
+| --- | --- | --- |
+| [adrisg/ha-scooter](https://github.com/adrisg/ha-scooter/tree/e90b3afe4b9ec3fae2d44dc96b592c86487844d9) | `e90b3afe` | 5 Max on hardware: login, packets, values, behaviour while switched off, recorded packets |
+| [mehesbalazs/xiaomi-scooter-4-pro-2](https://github.com/mehesbalazs/xiaomi-scooter-4-pro-2/tree/6c35b71079630c9ca8f7b461d7d5d2a44090af3e) | `6c35b710` | 4 Pro (2nd Gen) on hardware: login and values |
+| [KuziaMother/SCOOTER_5_PRO](https://github.com/KuziaMother/SCOOTER_5_PRO/tree/6d85dc3690977af6ff0bfb11c98e3c81ca7750c3) | `6d85dc36` | 5 Pro on hardware: values and ride modes |
+| [desperado0044/xiaomi-scooter-link](https://github.com/desperado0044/xiaomi-scooter-link/tree/c067aa651d19f477543a0003eeab2c1ed2b2f036) | `c067aa65` | 5, 5 Pro and 5 Max on hardware: values, and which of them the 5 lacks |
+| [Gadgetbridge](https://gadgetbridge.org/gadgets/scooters/xiaomi/) ([mirror](https://github.com/pschmitt/gadgetbridge/tree/a96c48882117e5b9414ba6f3fc9c529e21ae6d0a)) | `a96c4888` | 5 Max on hardware: layout of a request, taken from recorded traffic of Mi Home |
+| [wajo666/homeassistant-xiaomi-scooter-elite](https://github.com/wajo666/homeassistant-xiaomi-scooter-elite/tree/ab42dcf281a32374129c0bf064d1459260d8b4f3) | `ab42dcf2` | Elite on hardware: the same login with other values; requests to the Xiaomi account |
+| [guygoods675-lgtm/escooter](https://github.com/guygoods675-lgtm/escooter/tree/4c3a4c05952320d2cdb2372bbecbb1cddab40a23) | `4c3a4c05` | Lists the 4 Ultra with this login, as experimental |
+| [home.miot-spec.com](https://home.miot-spec.com/en/p/dreame.scooter.p2301) | | Product numbers, cloud models and the published specifications |
+| [robocoffee.de](https://robocoffee.de/?p=436) | | Who makes which Xiaomi scooter, and the Bluetooth module of the 4 Ultra |
+
+Two things are conclusions and not observations: that the 4 Ultra uses this login and these
+values, and that one request can ask for several values. KuziaMother and desperado0044 found that
+a scooter answers the first one only; the notes explain why that fits an address of three bytes.
+
 ## P4: ECDH and AES-CCM (xiaomi_mi_ec research candidate)
+
+This is another protocol than the login described above, although it shares the elliptic curve
+and AES-CCM with it.
 
 Reviewed on 2026-11-14. A peer-reviewed security paper, Casagrande, Cestaro, Losiouk, Conti and
 Antonioli, ["E-Spoofer: Attacking and Defending Xiaomi Electric Scooter
@@ -107,10 +132,10 @@ Mi account holds for a device. [Home Assistant's Xiaomi BLE
 integration](https://www.home-assistant.io/integrations/xiaomi_ble/) documents that key for the
 passive, non-connectable MiBeacon sensors it supports: 12 bytes for v2/v3 devices, 16 bytes for
 v4/v5. The tool was first written on the understanding that a scooter's P4 pairing would need
-the same kind of key; the paper above says otherwise for Pairing itself. It may still be useful
-for a scooter that was already bound through Mi Home and does not need to be paired again, or
-simply for other Xiaomi BLE devices that do need a cloud-issued key; it stays in the repository
-for that, with this correction attached.
+the same kind of key; the paper above says otherwise for Pairing itself. The newer scooters do ask
+for a key from the account, but for another, longer one, which the integration fetches itself
+during setup ([XIAOMI_KEY_LOGIN.md](XIAOMI_KEY_LOGIN.md)). The beaconkey opens no scooter; the tool
+stays in the repository for other Xiaomi BLE devices that need one, with this correction attached.
 
 ## Issues corrected in the supplied implementation
 

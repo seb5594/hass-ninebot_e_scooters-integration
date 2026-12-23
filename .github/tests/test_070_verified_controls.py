@@ -138,7 +138,7 @@ def test_saved_key_reads_before_requesting_pairing_again():
         obj._client = None
         obj._pending_ble_device = SimpleNamespace(name="MIScooter9999")
         obj._pending_ble_name = "MIScooter9999"
-        obj.address = "D8:9B:B1:50:DD:25"
+        obj.address = "D8:9B:B1:DD:EE:FF"
         obj._pending_seen_at = asyncio.get_running_loop().time()
         obj._rx_buffer = bytearray()
         obj._packet_queue = asyncio.Queue()
@@ -183,6 +183,7 @@ def test_saved_pairing_key_does_not_reload_scooter_entry():
         names=[ast.alias(name="annotations")], level=0), method], type_ignores=[])
     namespace = dict(CONF_POLL_INTERVAL="poll_interval", DEFAULT_POLL_INTERVAL=10,
                      CONF_MODEL="model", MODEL="Mi Electric Scooter 1S", configured_model=configured_model,
+                     CONF_LOGIN_KEY="login_key",
                      selected_sensor_groups=selected_sensor_groups)
     exec(compile(ast.fix_missing_locations(module), "<options-test>", "exec"), namespace)
 
@@ -196,7 +197,8 @@ def test_saved_pairing_key_does_not_reload_scooter_entry():
         key, address = "ab" * 16, "AA:BB:CC:DD:EE:FF"
         entry = SimpleNamespace(entry_id="scooter", options={}, data={"address": address, "app_key": key},
             runtime_data=SimpleNamespace(poll_interval=10, model="Mi Electric Scooter 1S", address=address,
-                                         sensor_groups=frozenset(), app_key_hex=key))
+                                         sensor_groups=frozenset(), app_key_hex=key, login_key_hex=None,
+                                         waits_for_login_key=False))
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == []
         # A completed pairing stores the key that is already in use.
@@ -221,6 +223,18 @@ def test_saved_pairing_key_does_not_reload_scooter_entry():
         entry.runtime_data.sensor_groups = frozenset({"riding"})
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == ["scooter"]
+
+        # The owner's key replaces a pairing. If the same one comes back, the scooter gets
+        # another chance as well.
+        reloaded.clear()
+        entry.data = {**entry.data, "login_key": "ef" * 32}
+        await namespace["_async_options_updated"](hass, entry)
+        entry.runtime_data.login_key_hex = "ef" * 32
+        await namespace["_async_options_updated"](hass, entry)
+        assert reloaded == ["scooter"]
+        entry.runtime_data.waits_for_login_key = True
+        await namespace["_async_options_updated"](hass, entry)
+        assert reloaded == ["scooter", "scooter"]
 
     asyncio.run(check())
 

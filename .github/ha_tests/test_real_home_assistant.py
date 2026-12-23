@@ -251,7 +251,7 @@ async def test_setup_serves_assets_registers_for_advertisements_and_names_entiti
     names = {item.entity_id: item.original_name for item in entities}
     assert all(names.values()), names
     assert len({(item.domain, item.original_name) for item in entities}) == len(entities)
-    assert hass.states.get("sensor.miscooter5977_battery").name == f"{NAME} Battery"
+    assert hass.states.get("sensor.miscooter1234_battery").name == f"{NAME} Battery"
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

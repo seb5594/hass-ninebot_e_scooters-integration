@@ -97,7 +97,7 @@ def _async_show_pairing_notice(hass: HomeAssistant, notification_id: str) -> Non
     )
 
 
-async def _async_connect(ble_device: Any, device_name: str) -> BleakClient:
+async def async_connect_once(ble_device: Any, device_name: str) -> BleakClient:
     """One direct connection attempt; no retry scheduling, no entry lifecycle."""
     client = await establish_connection(
         BleakClientWithServiceCache, ble_device, device_name,
@@ -108,7 +108,7 @@ async def _async_connect(ble_device: Any, device_name: str) -> BleakClient:
     return client
 
 
-async def _async_disconnect(client: BleakClient) -> None:
+async def async_hang_up(client: BleakClient) -> None:
     """Hang up; a link that is already broken needs no further attention."""
     try:
         if client.is_connected:
@@ -192,7 +192,7 @@ async def async_attempt_pairing(hass: HomeAssistant, ble_device: Any, device_nam
         return PairingOutcome(None, None, "no connectable Bluetooth device was available")
     client: BleakClient | None = None
     try:
-        client = await _async_connect(ble_device, device_name)
+        client = await async_connect_once(ble_device, device_name)
         # The notice opens only once the scooter asks for the button (see
         # _async_attempt_classic_pairing): shown here, a connection that drops
         # at once would make the power-button dialog flash and vanish.
@@ -205,4 +205,4 @@ async def async_attempt_pairing(hass: HomeAssistant, ble_device: Any, device_nam
     finally:
         persistent_notification.async_dismiss(hass, notification_id)
         if client is not None:
-            await _async_disconnect(client)
+            await async_hang_up(client)

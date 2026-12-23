@@ -18,12 +18,14 @@ from ..models.profiles import (
     effective_profile,
     identify_generation,
     identify_model,
+    needs_login_key,
     supports_write,
     uses_ninebot_word_registers,
 )
 from ..models.transports import CLASSIC_HANDSHAKE, transport_for_family
+from ..protocols.data import ScooterData
 from ..protocols.ninebot.packet import DeviceId
-from .constants import TELEMETRY_CACHE_SECONDS
+from .constants import TELEMETRY_CACHE_SECONDS, VISIT_INTERVAL, VISIT_TOLERANCE
 import logging
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,10 +45,14 @@ class DeviceMixin:
             self.hass, "connection_init" if phase == "ble129_init_5b" else "connection_link")
         legacy = (getattr(self, "_legacy_link", None) is not None
                   or getattr(self, "model", None) == "Mi Electric Scooter")
-        button_detail = notice_text(self.hass, "connection_legacy" if legacy else "connection_button")
+        if getattr(self, "needs_login_key", False):
+            advice = "connection_key_login"
+        else:
+            advice = "connection_legacy" if legacy else "connection_button"
         persistent_notification.async_create(
             self.hass,
-            f"{detail}\n\n{button_detail}" + notice_text(self.hass, "connection_footer", phase=phase),
+            f"{detail}\n\n{notice_text(self.hass, advice)}"
+            + notice_text(self.hass, "connection_footer", phase=phase),
             title=notice_text(self.hass, "connection_title"),
             notification_id=f"ninebot_e_scooters_connection_{self.entry.entry_id}",
         )
@@ -55,7 +61,7 @@ class DeviceMixin:
         """Record model evidence without replacing the selected connection profile."""
         finding = identify_model(serial, self.device_name)
         previous = self._model_identification
-        if finding.model and previous.model and finding.model != previous.model:
+        if finding.model and previous.model and finding.model != previous.model and not self._model_conflict:
             self._model_conflict = True
             _LOGGER.warning("Scooter dashboard and controller serials indicate different models; writes disabled")
         if finding.model or (finding.serial_prefix and not previous.model):
@@ -83,9 +89,24 @@ class DeviceMixin:
         return (DeviceId.DASHBOARD,)
 
     @property
-    def app_key_hex(self) -> str:
+    def app_key_hex(self) -> str | None:
         """The session password in use, as it is stored in the config entry."""
-        return self._app_key.hex()
+        return self._app_key.hex() if self._app_key is not None else None
+
+    @property
+    def login_key_hex(self) -> str | None:
+        """The key of the scooter's owner, as it is stored in the config entry."""
+        return self._login_key.hex() if self._login_key is not None else None
+
+    @property
+    def lacks_login_key(self) -> bool:
+        """Whether the scooter only answers its owner and nobody has provided the key yet."""
+        return self.needs_login_key and self._login_key is None
+
+    @property
+    def waits_for_login_key(self) -> bool:
+        """Whether the scooter is left alone until its owner has provided another key."""
+        return self._login_blocked
 
     @property
     def detected_model(self) -> str | None:
@@ -126,6 +147,11 @@ class DeviceMixin:
         return uses_ninebot_word_registers(effective_profile(self.model, self._model_identification))
 
     @property
+    def needs_login_key(self) -> bool:
+        """Whether the scooter only lets in a host that has the key of its owner."""
+        return needs_login_key(effective_profile(self.model, self._model_identification))
+
+    @property
     def transport_profile(self):
         """Expose the selected family's transport boundary for future adapters."""
         profile = effective_profile(self.model, self._model_identification)
@@ -137,8 +163,8 @@ class DeviceMixin:
         registers = getattr(self.transport_profile, "registers", None)
         return None if registers is None else registers.provided_fields
 
-    def _sync_model_to_registry(self) -> None:
-        """Update the HA device label only after a successful telemetry refresh."""
+    def _sync_device_registry(self, data: ScooterData) -> None:
+        """Keep model and firmware version on the device page current; both can change later."""
         if getattr(self, "_auto_model_pending", False) and self.detected_model:
             self.model = self.detected_model
             self._auto_model_pending = False
@@ -146,7 +172,8 @@ class DeviceMixin:
                 self.entry,
                 options={**self.entry.options, CONF_MODEL: self.model},
             )
-        if self._registered_model == self.display_model:
+        details = (self.display_model, data.firmware_version)
+        if self._registered_details == details:
             return
         try:
             registry = device_registry.async_get(self.hass)
@@ -156,13 +183,13 @@ class DeviceMixin:
             ), None)
             if device is None:
                 return
-            if device.model != self.display_model:
-                registry.async_update_device(
-                    device.id,
-                    model=self.display_model,
-                    manufacturer=self._model_identification.brand or MANUFACTURER,
-                )
-            self._registered_model = self.display_model
+            registry.async_update_device(
+                device.id,
+                model=self.display_model,
+                manufacturer=self._model_identification.brand or MANUFACTURER,
+                sw_version=data.firmware_version or device.sw_version,
+            )
+            self._registered_details = details
         except Exception:
             # Device metadata is optional; never interrupt validated telemetry.
             _LOGGER.debug("Could not update scooter model in HA device registry", exc_info=True)
@@ -180,6 +207,21 @@ class DeviceMixin:
         )
 
     @property
+    def scooter_reachable(self) -> bool:
+        """Whether a session is open, or was only left until the next visit.
+
+        A scooter at rest that asks for its owner's key gets a visit every few minutes.
+        In between it still counts as reachable, unless it was lost during the last one.
+        """
+        client = self._client
+        if self._session_ready and client is not None and client.is_connected:
+            return True
+        visited = self._last_visit_at
+        return visited is not None and (
+            0 <= (datetime.now(UTC) - visited).total_seconds() <= VISIT_INTERVAL + VISIT_TOLERANCE
+        )
+
+    @property
     def telemetry_stale(self) -> bool:
         """True unless a completed telemetry read and BLE session are current.
 
@@ -189,7 +231,7 @@ class DeviceMixin:
         return (
             not self.telemetry_cache_valid
             or not self.last_update_success
-            or not self._session_ready
+            or not self.scooter_reachable
         )
 
     def setting_fresh(self, field: str) -> bool:
@@ -298,6 +340,9 @@ class DeviceMixin:
             "disconnect_cleanup_count": self._disconnect_cleanup_count,
             "recovery_scan_count": self._recovery_scan_count,
             "existing_key_retries": self._existing_key_retries,
+            "login_refusals": self._login_refusals,
+            "waits_for_login_key": self.waits_for_login_key,
+            "properties": dict(self._property_findings),
             "optional_registers": dict(self._extra_supported),
             "unanswered_registers": sorted(self._unanswered_until),
             "optional_payload_lengths": dict(self._extra_payload_lengths),

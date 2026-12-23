@@ -54,6 +54,48 @@
           "sensor_groups": "Akku, Gesamtkilometer, Reichweite und Verbindung sind immer dabei. Die Gruppen darunter ändern sich bei einem abgestellten Scooter kaum und sind deshalb zunächst aus. Das lässt sich später in den Optionen ändern.",
           "pairing_password": "Nur wenn der Scooter schon ein Passwort kennt: das der Hersteller-App oder das, das Home Assistant vorher benutzt hat (32 Hex-Zeichen). Home Assistant meldet sich dann damit an, ohne Tastendruck und ohne die App zu entkoppeln. Leer lassen, um per kurzem Druck auf die Einschalttaste zu koppeln."
         }
+      },
+      "login_key": {
+        "title": "Dieser Scooter braucht seinen Schlüssel",
+        "description": "Der {model} reagiert nur auf seinen Besitzer, daher benötigt Home Assistant den Schlüssel, den dein Xiaomi-Konto dafür speichert. Wenn der Scooter neu ist, füge ihn zuerst in der Mi Home-App hinzu.\n\nDer Schlüssel wird einmal abgerufen; danach läuft alles lokal über Bluetooth. Er ändert sich, wenn der Scooter erneut in Mi Home hinzugefügt wird. Home Assistant fragt dann hier danach.",
+        "menu_options": {
+          "xiaomi_account": "Bei Xiaomi anmelden (empfohlen)",
+          "manual_key": "Ich habe den Schlüssel bereits"
+        }
+      },
+      "xiaomi_account": {
+        "title": "Bei Xiaomi anmelden",
+        "description": "1. Scanne diesen Code mit deinem Smartphone, zum Beispiel mit dem Scanner in der Mi Home-App, oder [öffne die Anmeldeseite]({sign_in_url}).\n2. Erlaube die Anmeldung mit dem Konto, mit dem der Scooter in Mi Home hinzugefügt wurde.\n3. Komm hierher zurück und fahre fort.\n\n![QR-Code der Anmeldeseite]({qr_code_url})\n\nHome Assistant sieht dein Passwort zu keinem Zeitpunkt. Es liest den Schlüssel dieses Scooters aus und vergisst die Anmeldung danach wieder."
+      },
+      "scooter_pin": {
+        "title": "PIN des Scooters",
+        "description": "Dein Konto schützt den Schlüssel mit der PIN, die du in Mi Home für den Scooter festgelegt hast. Home Assistant verwendet sie einmalig zum Entsperren des Schlüssels und speichert sie nicht.",
+        "data": {
+          "pin": "PIN"
+        },
+        "data_description": {
+          "pin": "Vergessen? Lege in Mi Home eine neue PIN für den Scooter fest und beginne hier von vorne."
+        }
+      },
+      "manual_key": {
+        "title": "Schlüssel eingeben",
+        "description": "Füge den Bluetooth-Schlüssel des Scooters ein, den ein anderes Tool aus deinem Xiaomi-Konto ausgelesen hat.",
+        "data": {
+          "account_key": "Schlüssel (64 Hex-Zeichen)",
+          "pin": "PIN des Scooters (optional)"
+        },
+        "data_description": {
+          "account_key": "Entweder der verschlüsselte BLE-Schlüssel aus der Xiaomi-Cloud oder der entsperrte Schlüssel, der oft LTMK heißt. Das Token und der kürzere Beacon-Schlüssel funktionieren nicht.",
+          "pin": "Für den verschlüsselten Schlüssel nötig: die PIN, die du in Mi Home für den Scooter festgelegt hast. Leer lassen, wenn du den LTMK eingibst."
+        }
+      },
+      "xiaomi_unreachable": {
+        "title": "Xiaomi antwortet nicht",
+        "description": "Home Assistant konnte die Server von Xiaomi nicht erreichen oder hat deren Antwort nicht verstanden. Prüfe die Internetverbindung und versuche es erneut.",
+        "menu_options": {
+          "xiaomi_account": "Erneut versuchen",
+          "manual_key": "Ich habe den Schlüssel bereits"
+        }
       }
     },
     "progress": {
@@ -65,14 +107,23 @@
       "name_required": "Exakten Bluetooth-Namen eingeben",
       "no_devices_found": "Kein Scooter gefunden. Suche wiederholen.",
       "model_required": "Bitte wähle das Modell oder die Ninebot-Serie aus.",
-      "invalid_pairing_password": "Das Passwort besteht aus genau 32 Hex-Zeichen (16 Bytes)."
+      "invalid_pairing_password": "Das Passwort besteht aus genau 32 Hex-Zeichen (16 Bytes).",
+      "sign_in_pending": "Xiaomi hat die Anmeldung noch nicht gemeldet. Erlaube sie zuerst und fahre dann hier fort.",
+      "sign_in_expired": "Die Anmeldung wurde nicht rechtzeitig abgeschlossen. Hier ist ein neuer Code.",
+      "no_key_in_account": "Dieses Konto hat keinen Schlüssel für den Scooter. Melde dich mit dem Konto an, mit dem er in Mi Home hinzugefügt wurde.",
+      "key_refused": "Der Scooter hat diesen Schlüssel abgelehnt. Er akzeptiert nur den Schlüssel des Kontos, das ihn zuletzt in Mi Home hinzugefügt hat.",
+      "pin_refused": "Der Scooter hat den Schlüssel nicht akzeptiert. Prüfe die PIN.",
+      "invalid_pin": "Die PIN besteht aus 4 bis 8 Ziffern.",
+      "invalid_login_key": "Der Schlüssel besteht aus genau 64 Hex-Zeichen (32 Bytes)."
     },
     "abort": {
       "no_devices_found": "Es wurde kein unterstützter Ninebot/Xiaomi Scooter in der Nähe gefunden.",
       "already_configured": "Dieser Scooter ist bereits eingerichtet.",
       "not_supported": "Das gefundene Bluetooth-Gerät ist kein unterstützter Ninebot/Xiaomi Scooter.",
       "cannot_connect": "Die Bluetooth-Verbindung zum Scooter konnte nicht hergestellt werden.",
-      "reconfigured": "Home Assistant verwendet jetzt den ausgewählten Scooter. Ohne Passwort wirst du aufgefordert, zum Koppeln die Einschalttaste des Scooters zu drücken."
+      "reconfigured": "Home Assistant verwendet jetzt den ausgewählten Scooter. Ohne Passwort wirst du aufgefordert, zum Koppeln die Einschalttaste des Scooters zu drücken.",
+      "key_saved": "Der Schlüssel wurde gespeichert. Home Assistant verbindet sich wieder mit dem Scooter.",
+      "scooter_replaced": "Home Assistant verwendet jetzt den ausgewählten Scooter."
     }
   },
   "entity": {

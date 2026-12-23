@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import datetime
 from typing import Any
@@ -33,9 +34,14 @@ from .errors import ScooterConnectionError
 from .constants import (
     EXTRA_READ_REGISTERS,
     GATT_RETRY_COOLDOWN,
+    KNOWN_STATIC_READ_DELAY,
+    M365_OPTIONAL_READS,
+    M365_PRO_OPTIONAL_READS,
+    ONCE_PER_SESSION,
     STANDBY_POLL_INTERVAL,
     STATIC_EXTRA_NAMES,
     TELEMETRY_SAVE_DELAY,
+    OptionalRead,
 )
 import logging
 
@@ -154,7 +160,11 @@ class TelemetryMixin:
         data = replace(self.data) if self.data is not None else ScooterData()
         decoded_count = 0
         registers = getattr(self.transport_profile, "registers", None)
+        reads_properties = getattr(self, "needs_login_key", False)
         for packet in replies:
+            if reads_properties:
+                decoded_count += self._apply_property(data, packet)
+                continue
             if getattr(self, "_uses_ninebot", lambda: False)():
                 if apply_ninebot_packet(data, packet, registers):
                     decoded_count += 1
@@ -223,19 +233,20 @@ class TelemetryMixin:
                         and packet.index == Xiaomi1sEscRegister.LOCK_STATUS
                         and len(packet.data) >= RegisterReadSize.WORD):
                     self._last_lock_status_word = int.from_bytes(packet.data[:2], "little")
-                log_unsupported = (
-                    _LOGGER.debug
-                    if packet.index in (Xiaomi1sEscRegister.LOCK_STATUS,
-                                        Xiaomi1sBmsRegister.VERSION_STANDARD)
-                    and len(packet.data) == RegisterReadSize.WORD
-                    else _LOGGER.warning
-                )
+                is_expected = (packet.index in (Xiaomi1sEscRegister.LOCK_STATUS,
+                                                Xiaomi1sBmsRegister.VERSION_STANDARD)
+                               and len(packet.data) == RegisterReadSize.WORD)
+                is_reported = (packet.source, packet.index) in self._reported_layouts
+                self._reported_layouts.add((packet.source, packet.index))
+                log_unsupported = _LOGGER.debug if is_expected or is_reported else _LOGGER.warning
                 log_unsupported(
                     "Scooter telemetry register 0x%02X replied with %d bytes, "
                     "but its payload layout is not yet supported",
                     packet.index, len(packet.data),
                 )
 
+        if reads_properties:
+            await self._async_settle_session(data)
         if decoded_count == 0:
             raise UpdateFailed(
                 "Scooter replied to telemetry requests but none of the "
@@ -249,11 +260,12 @@ class TelemetryMixin:
         persistent_notification.async_dismiss(
             self.hass, f"ninebot_e_scooters_connection_{self.entry.entry_id}"
         )
-        self._last_telemetry_at = datetime.now(UTC)
+        if not reads_properties:
+            self._last_telemetry_at = datetime.now(UTC)
         self._feedback_invitation.note_live_reading(self.display_model, self.has_hardware_tested_profile)
         if getattr(self.transport_profile, "refuses_link_security", False):
             clear_link_security_issue(self.hass, self.entry.entry_id)
-        self._sync_model_to_registry()
+        self._sync_device_registry(data)
         self._save_readings_later()
         return data
 
@@ -280,8 +292,33 @@ class TelemetryMixin:
             message.attribute, message.payload,
         )
 
+    def _is_known(self, field: str) -> bool:
+        """Whether the scooter ever told this value, maybe in an earlier session."""
+        return getattr(self.data, field, None) is not None
+
+    async def _async_read_next_optional(
+        self, reads: tuple[OptionalRead, ...],
+        send: Callable[[DeviceId, int, int], Awaitable[NinebotPacket | None]],
+    ) -> tuple[NinebotPacket, ...]:
+        """Read the register that has been due for the longest time, if there is any."""
+        now = asyncio.get_running_loop().time()
+        due_at = self._next_setting_read_at
+        settled = {read.name for read in reads if read.static and self._is_known(read.field)}
+        for read in reads:
+            due_at.setdefault(read.name, now + KNOWN_STATIC_READ_DELAY if read.name in settled else now)
+        read = min(reads, key=lambda read: due_at[read.name])
+        if now < due_at[read.name]:
+            return ()
+        due_at[read.name] = now + read.pause
+        reply = await send(read.target, read.register, read.length)
+        if reply is None:
+            return ()
+        if read.name in settled:
+            due_at[read.name] = ONCE_PER_SESSION
+        return (reply,)
+
     async def _async_read_legacy_registers(self) -> list[NinebotPacket]:
-        """Keep essential M365 reads short and retry missing BMS metadata."""
+        """Read the core values of an M365 and one optional register."""
         assert self._legacy_link is not None
         replies: list[NinebotPacket] = []
         if self._initial_telemetry is not None:
@@ -303,33 +340,19 @@ class TelemetryMixin:
         if not replies:
             return replies
 
-        now = asyncio.get_running_loop().time()
-        optional = (
-            ("legacy_serial", DeviceId.ESC, Xiaomi1sEscRegister.GENERAL_INFO, RegisterReadSize.GENERAL_INFO, 300),
-            ("legacy_date", DeviceId.BMS, Xiaomi1sBmsRegister.MANUFACTURE_DATE, RegisterReadSize.BMS_MANUFACTURE_DATE, 120),
-            ("legacy_health", DeviceId.BMS, Xiaomi1sBmsRegister.BATTERY_HEALTH, RegisterReadSize.WORD, 120),
-            ("legacy_mode", DeviceId.ESC, Xiaomi1sEscRegister.WORK_MODE, RegisterReadSize.WORD, 30),
-        )
-        for name, target, register, length, interval in optional:
-            if name == "legacy_serial" and self.data is not None and self.data.serial:
-                continue
-            if name == "legacy_date" and self.data is not None and self.data.battery_manufacture_date:
-                continue
-            if name == "legacy_health" and self.data is not None and self.data.battery_health_percent is not None:
-                continue
-            if now < self._next_setting_read_at.get(name, 0):
-                continue
-            self._next_setting_read_at[name] = now + interval
-            response = await self._legacy_link.read(target, register, length, timeout=1.4)
-            if response is not None:
-                replies.append(self._legacy_as_packet(response))
-            break
+        async def send(target: DeviceId, register: int, length: int) -> NinebotPacket | None:
+            message = await self._legacy_link.read(target, register, length, timeout=1.4)
+            return None if message is None else self._legacy_as_packet(message)
+
+        replies.extend(await self._async_read_next_optional(M365_OPTIONAL_READS, send))
         return replies
 
     async def _async_read_registers(self) -> list[NinebotPacket]:
         """Read the core telemetry registers."""
         if getattr(self, "_legacy_link", None) is not None:
             return await self._async_read_legacy_registers()
+        if getattr(self, "needs_login_key", False):
+            return await self._async_read_properties()
         if getattr(self, "_uses_ninebot", lambda: False)():
             return await self._async_read_ninebot_registers()
         m365_pro = getattr(self, "_uses_m365_pro_crypto", lambda: False)()
@@ -379,29 +402,14 @@ class TelemetryMixin:
             return replies
 
         if m365_pro:
-            now = asyncio.get_running_loop().time()
-            for name, target, register, length, interval in (
-                ("pro_serial", DeviceId.ESC, Xiaomi1sEscRegister.GENERAL_INFO, RegisterReadSize.GENERAL_INFO, 300),
-                ("pro_date", DeviceId.BMS, Xiaomi1sBmsRegister.MANUFACTURE_DATE, RegisterReadSize.BMS_MANUFACTURE_DATE, 120),
-                ("pro_health", DeviceId.BMS, Xiaomi1sBmsRegister.BATTERY_HEALTH, RegisterReadSize.WORD, 120),
-            ):
-                if name == "pro_serial" and self.data is not None and self.data.serial:
-                    continue
-                if name == "pro_date" and self.data is not None and self.data.battery_manufacture_date:
-                    continue
-                if name == "pro_health" and self.data is not None and self.data.battery_health_percent is not None:
-                    continue
-                if now < self._next_setting_read_at.get(name, 0):
-                    continue
-                self._next_setting_read_at[name] = now + interval
-                response = await self._async_crypto_request(
+            async def send(target: DeviceId, register: int, length: int) -> NinebotPacket | None:
+                return await self._async_crypto_request(
                     make_read(target, register, length),
                     expected_commands={CMD_READ, CMD_READ_ACK},
                     timeout=1.25, accept_timeout=True, quiet_timeout=True,
                 )
-                if response is not None:
-                    replies.append(response)
-                break
+
+            replies.extend(await self._async_read_next_optional(M365_PRO_OPTIONAL_READS, send))
             return replies
 
         # Refresh mode each cycle and one other setting per cycle so mode
@@ -442,19 +450,15 @@ class TelemetryMixin:
                 self._next_setting_read_at[key] = now + 10
             break
 
-        # Start with one probe per poll. Static versions are read only once;
-        # after the initial sweep, rotate only the changing fault/BMS values.
-        # until AFTER successful core readings. They must not delay the first
-        # legitimate battery / odometer states or flood unsupported firmware.
+        # One optional register per poll, and only after the core readings: it must not
+        # delay the battery or the odometer, nor flood a firmware that does not know it.
         extra = None
-        if self._extra_index < len(EXTRA_READ_REGISTERS):
-            extra = EXTRA_READ_REGISTERS[self._extra_index]
+        for _ in EXTRA_READ_REGISTERS:
+            candidate = EXTRA_READ_REGISTERS[self._extra_index % len(EXTRA_READ_REGISTERS)]
             self._extra_index += 1
-        else:
-            changing = tuple(item for item in EXTRA_READ_REGISTERS if item[0] not in STATIC_EXTRA_NAMES)
-            if changing:
-                extra = changing[self._dynamic_extra_index % len(changing)]
-                self._dynamic_extra_index += 1
+            if now >= self._next_setting_read_at.get(candidate[0], 0):
+                extra = candidate
+                break
         if (self.data is not None and self.data.battery_health_percent is None
                 and self._extra_index >= 3
                 and now >= self._next_setting_read_at.get("battery_health_retry", 0)
@@ -472,13 +476,12 @@ class TelemetryMixin:
             self._next_setting_read_at["battery_date_retry"] = now + 120
             extra = next((item for item in EXTRA_READ_REGISTERS
                           if item[0] == "bms_manufacture_date"), extra)
-        if (extra is not None and extra[0] == "bms_manufacture_date"
-                and self.data is not None and self.data.battery_manufacture_date is not None):
-            extra = None
         if extra is not None:
             if extra[0] == "bms_manufacture_date":
                 self._next_setting_read_at["battery_date_retry"] = now + 120
             name, target, register, length = extra
+            if name in STATIC_EXTRA_NAMES:
+                self._next_setting_read_at[name] = ONCE_PER_SESSION
             self._stage = f"optional_read_0x{register:02X}"
             try:
                 extra_response = await self._async_crypto_request(

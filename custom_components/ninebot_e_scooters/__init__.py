@@ -33,6 +33,7 @@ from .helpers.compat import (
     create_background_task,
 )
 from .const import (
+    CONF_LOGIN_KEY,
     CONF_MODEL,
     CONF_POLL_INTERVAL,
     DEFAULT_POLL_INTERVAL,
@@ -99,10 +100,13 @@ async def _async_options_updated(hass: HomeAssistant, entry: NinebotScooterConfi
     """Apply polling, model and sensor group options through one clean BLE reconnect."""
     # Pairing also updates entry.data. Reload only when the user changes an
     # actual option, or the first successful pairing would tear down its link.
-    # A pairing password entered in the options replaces the key in use.
+    # A pairing password entered in the options replaces the key in use, and so
+    # does a new sign-in to the Xiaomi account, even if it brings the same key again.
     coordinator = entry.runtime_data
-    if (coordinator.address != entry.data["address"]
+    if (coordinator.waits_for_login_key
+            or coordinator.address != entry.data["address"]
             or coordinator.app_key_hex != entry.data.get("app_key")
+            or coordinator.login_key_hex != entry.data.get(CONF_LOGIN_KEY)
             or coordinator.poll_interval != int(entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL))
             or coordinator.model != configured_model(entry.options.get(CONF_MODEL, MODEL))
             or coordinator.sensor_groups != selected_sensor_groups(entry.options)):

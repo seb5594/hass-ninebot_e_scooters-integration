@@ -32,6 +32,7 @@ from custom_components.ninebot_e_scooters.models.profiles import (
     UNVERIFIED,
     XIAOMI_1S_WRITABLE_SETTINGS,
     identify_model,
+    needs_login_key,
     uses_ninebot_word_registers,
 )
 from custom_components.ninebot_e_scooters.models.serials import FAMILY_BY_PRODUCT, SERIAL_VARIANTS
@@ -48,7 +49,8 @@ from custom_components.ninebot_e_scooters.protocols.ninebot.packet import (
     CMD_READ,
     DeviceId,
 )
-from custom_components.ninebot_e_scooters.protocols.ninebot.registers import CLASSIC_REGISTERS
+from custom_components.ninebot_e_scooters.protocols.miot.properties import PropertyMap
+from custom_components.ninebot_e_scooters.protocols.ninebot.registers import CLASSIC_REGISTERS, RegisterMap
 from scooter_simulator import (
     SimulatedGattClient,
     SimulatedScooter,
@@ -101,7 +103,7 @@ CLASSIC_NINEBOT_READINGS = {
 
 # Model, a serial of that model line (or an unlisted one) and the model the serial reveals.
 CLASSIC_NINEBOT_SCOOTERS = [
-    ("Ninebot ES4", b"N2GSF2126K2577", "Ninebot ES4"),
+    ("Ninebot ES4", b"N2GSF2126K1234", "Ninebot ES4"),
     ("Ninebot ES", b"N2GTA1939C0123", "Ninebot ES2"),
     ("Ninebot G30D", b"N4GEC2110C1234", "Ninebot G30D"),
     ("Ninebot G30LP", b"N4GNA2110C1234", "Ninebot G30LP"),
@@ -109,9 +111,9 @@ CLASSIC_NINEBOT_SCOOTERS = [
     ("Ninebot E45", b"N2GQA2140C0001", "Ninebot E45"),
     ("Ninebot F40", b"N5GEC2110C1234", "Ninebot F40"),
     ("Ninebot F25", b"N5GNC2110C1234", "Ninebot F25"),
-    ("Ninebot Max G2", b"01GXE2319C0338", "Ninebot Max G2"),
-    ("Ninebot F65", b"A1B2C2319C0338", None),
-    ("Ninebot D38", b"A1B2C2319C0338", None),
+    ("Ninebot Max G2", b"01GXE2319C1234", "Ninebot Max G2"),
+    ("Ninebot F65", b"A1B2C2319C1234", None),
+    ("Ninebot D38", b"A1B2C2319C1234", None),
 ]
 
 
@@ -191,7 +193,7 @@ def test_classic_ninebot_reconnects_without_the_power_button(
 def test_the_button_is_pressed_once_and_never_again(runtime):  # noqa: F811
     async def check():
         scooter, simulated = await connect_classic_ninebot(
-            runtime, "Ninebot Max G2", b"01GXE2319C0338", pings_until_button_press=1)
+            runtime, "Ninebot Max G2", b"01GXE2319C1234", pings_until_button_press=1)
         scooter._pairing_completed = False
         await poll(scooter)
         assert scooter._authentication_mode == "first_pairing"
@@ -216,7 +218,7 @@ def test_a_password_replaced_by_the_vendor_app_can_be_set_again(
         runtime, pings_until_button_press, expected_mode):  # noqa: F811
     async def check():
         scooter, simulated = await connect_classic_ninebot(
-            runtime, "Ninebot Max G2", b"01GXE2319C0338", stored_password=bytes(16),
+            runtime, "Ninebot Max G2", b"01GXE2319C1234", stored_password=bytes(16),
             pings_until_button_press=pings_until_button_press)
 
         data = await poll(scooter)
@@ -293,8 +295,10 @@ def test_every_model_in_the_setup_form_has_a_working_adapter():
         profile = PROFILES_BY_NAME[name]
         transport = transport_for_family(profile.protocol)
         assert transport is not None and transport.adapter_implemented, name
-        assert transport.uart is not None, name
-        assert uses_ninebot_word_registers(profile) == (transport.registers is not None), name
+        # Scooters that ask for their owner's key offer no serial service.
+        assert needs_login_key(profile) == (transport.uart is None), name
+        assert uses_ninebot_word_registers(profile) == isinstance(transport.registers, RegisterMap), name
+        assert needs_login_key(profile) == isinstance(transport.registers, PropertyMap), name
 
 
 def test_profiles_without_an_adapter_cannot_be_selected():

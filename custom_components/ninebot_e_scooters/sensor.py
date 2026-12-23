@@ -47,7 +47,7 @@ BATTERY_CELL_COUNT = 10
 OBSOLETE_SENSOR_KEYS = ("connection_status", "kers_mode", "detected_model", "last_telemetry")
 
 RIDE_MODE_STATES = {number: label.lower() for number, label in RIDE_MODE_LABELS_1S.items()}
-# Every name a register map can report; the E2 Pro has a walking mode.
+# Every name a register map can report; some scooters have a walking mode.
 RIDE_MODE_OPTIONS = sorted({*RIDE_MODE_STATES.values(), "walk"})
 
 # Device class and unit pairs shared by several sensors.
@@ -153,10 +153,8 @@ def _manufacture_date(data: ScooterData) -> date | None:
 
 def _work_mode(value: int | None, transport: object) -> str | None:
     """Name the ride mode with the numbering of the scooter's register map."""
-    names = getattr(getattr(transport, "registers", None), "work_modes", None)
-    if names is None:
-        return RIDE_MODE_STATES.get(value)
-    return names[value] if value is not None and 0 <= value < len(names) else None
+    names = getattr(getattr(transport, "registers", None), "work_modes", None) or RIDE_MODE_STATES
+    return names.get(value)
 
 
 def _reference_range_km(battery_percent: float | None, model: str) -> float | None:
@@ -357,7 +355,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         **CELL_VOLTS,
     ),
     *(_cell_voltage(index) for index in range(1, BATTERY_CELL_COUNT + 1)),
-    # Device information: versions and dates that only change with new hardware.
+    # Device information: versions and dates that only change with an update or new hardware.
     _diagnostic(
         key="firmware_version",
         sensor_group=DEVICE_INFO,
@@ -478,7 +476,9 @@ async def async_setup_entry(
     # Existing IDs may still be referenced by dashboards and automations.
     async_remove_entities(hass, Platform.SENSOR, coordinator.address,
                           (*OBSOLETE_SENSOR_KEYS, *switched_off_keys))
-    if provided is not None:
+    # Enabling makes Home Assistant reload the entry a little later, which closes the dialog
+    # that asks for a missing key. Without the key there is nothing to show anyway.
+    if provided is not None and not coordinator.lacks_login_key:
         async_enable_entities(hass, Platform.SENSOR, coordinator.address, wanted_keys)
     async_add_entities(ScooterSensor(coordinator, description) for description in wanted)
 

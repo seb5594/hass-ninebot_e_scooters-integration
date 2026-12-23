@@ -31,9 +31,10 @@ def async_remove_entities(
 def async_enable_entities(
     hass: HomeAssistant, platform: str, address: str, keys: Iterable[str]
 ) -> None:
-    """Enable entries an earlier release created disabled and that now start enabled.
+    """Enable entries an earlier release or model created disabled and that now start enabled.
 
     Only entries the integration disabled change; one the user disabled stays so.
+    Home Assistant answers with another reload of the config entry half a minute later.
     """
     registry = entity_registry.async_get(hass)
     for key in keys:
@@ -77,7 +78,9 @@ class ScooterEntity(EntityNameFallback, CoordinatorEntity[ScooterCoordinator]):
         super().__init__(coordinator)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.address)},
-            name=coordinator.device_name,
+            # Newer Xiaomi scooters all advertise the same technical name.
+            name=(coordinator.display_model if coordinator.needs_login_key
+                  else coordinator.device_name),
             manufacturer=coordinator._model_identification.brand or MANUFACTURER,
             model=coordinator.display_model,
             connections={("bluetooth", coordinator.address)},

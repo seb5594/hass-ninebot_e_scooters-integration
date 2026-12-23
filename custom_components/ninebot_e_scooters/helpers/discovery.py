@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from ..protocols.constants import AUTH_SERVICE_UUID
-from ..models.profiles import identify_model
+from ..models.profiles import PROFILES_BY_NAME, identify_model, needs_login_key
 from ..models.serials import NINEBOT_SERIAL
+from ..models.xiaomi_products import PRODUCTS_BY_CLOUD_MODEL, PRODUCTS_BY_NUMBER, XiaomiProduct
 
 SCOOTER_NAME_PREFIXES = ("miscooter", "ninebot", "nbscooter", "segway")
 
@@ -17,11 +18,9 @@ NINEBOT_MANUFACTURER_IDS = (0x424E, 0x434E)
 
 # Xiaomi scooters advertise a MiBeacon frame as service data of the Xiaomi UUID and
 # nothing else, so a renamed one has no name or manufacturer data to recognize it by.
-# The manifest can only match the UUID; the product ID inside the frame tells scooters
-# apart from the many other Xiaomi devices. Add the IDs of further models here.
-# 0x061C: Mi Electric Scooter 1S.
-XIAOMI_SCOOTER_PRODUCT_IDS = (0x061C,)
-MIBEACON_PRODUCT_ID_OFFSET = 2
+# The manifest can only match the UUID; the product number inside the frame tells
+# scooters apart from the many other Xiaomi devices.
+MIBEACON_PRODUCT_NUMBER = slice(2, 4)
 
 
 def is_scooter_advertisement(service_info: Any) -> bool:
@@ -31,11 +30,25 @@ def is_scooter_advertisement(service_info: Any) -> bool:
     Xiaomi its MiBeacon product ID. Newer Ninebot generations advertise their serial
     number as name instead. A shared Nordic UART UUID alone cannot identify a scooter.
     """
+    name = getattr(service_info, "name", None)
     return (
         _has_ninebot_manufacturer_data(service_info)
-        or _has_xiaomi_scooter_beacon(service_info)
-        or _has_scooter_name(getattr(service_info, "name", None))
+        or _advertised_product(service_info, name) is not None
+        or _has_scooter_name(name)
     )
+
+
+def advertised_model(service_info: Any | None, name: str) -> str | None:
+    """The model of a scooter that asks for its owner's key, None for every other scooter.
+
+    The key has to be known before the first connection, so the model cannot wait for the
+    serial number. The older models do: their firmware decides about the protocol as well.
+    A scooter whose address was entered by hand has a name but no service info.
+    """
+    product = _advertised_product(service_info, name)
+    if product is None or not needs_login_key(PROFILES_BY_NAME[product.model]):
+        return None
+    return product.model
 
 
 def _has_ninebot_manufacturer_data(service_info: Any) -> bool:
@@ -43,14 +56,12 @@ def _has_ninebot_manufacturer_data(service_info: Any) -> bool:
     return any(company in manufacturer_data for company in NINEBOT_MANUFACTURER_IDS)
 
 
-def _has_xiaomi_scooter_beacon(service_info: Any) -> bool:
+def _advertised_product(service_info: Any | None, name: object) -> XiaomiProduct | None:
+    """The Xiaomi scooter behind the product number of the beacon, or behind its factory name."""
     service_data = getattr(service_info, "service_data", None) or {}
-    beacon = service_data.get(AUTH_SERVICE_UUID)
-    product_id_end = MIBEACON_PRODUCT_ID_OFFSET + 2
-    if not beacon or len(beacon) < product_id_end:
-        return False
-    product_id = int.from_bytes(beacon[MIBEACON_PRODUCT_ID_OFFSET:product_id_end], "little")
-    return product_id in XIAOMI_SCOOTER_PRODUCT_IDS
+    beacon = service_data.get(AUTH_SERVICE_UUID) or b""
+    number = int.from_bytes(beacon[MIBEACON_PRODUCT_NUMBER], "little")
+    return PRODUCTS_BY_NUMBER.get(number) or PRODUCTS_BY_CLOUD_MODEL.get(str(name).casefold())
 
 
 def _has_scooter_name(name: object) -> bool:

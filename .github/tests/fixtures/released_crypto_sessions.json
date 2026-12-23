@@ -2,26 +2,26 @@
  "provenance": "Recorded from the host crypto of release 1.0.0b5, the implementation that runs against the reference Xiaomi 1S. Scooter frames were produced by the same release; they are not radio captures.",
  "sessions": [
   {
-   "name": "MIScooter5977",
+   "name": "MIScooter1234",
    "host": 62,
    "steps": [
     {
      "operation": "encrypt",
      "input": "5aa5003e215b00",
-     "output": "5aa50005cfede7000045ff0000",
+     "output": "5aa500aa07c3ca000045ff0000",
      "counter": 1,
      "rejection": null
     },
     {
      "operation": "decrypt",
-     "input": "5aa51e1ad0fde799ec6d6a0f642fb1e0b0b78d3aee9881bfc7875485ec004ac384735908da00000ff50000",
+     "input": "5aa51eb518d3ca2c641163a0aaaaa54c1ed0eb9526b6ac0a4ffb5d2a22855e6f2a143fa71200000ff50000",
      "output": null,
      "counter": 1,
      "rejection": "first_frame_crc_or_name"
     },
     {
      "operation": "decrypt",
-     "input": "5aa51e1ad0ede799ec6d6a0f642fb1e0b0b78d3aee9881bfc7875485ec004ac384735908da00000ff50000",
+     "input": "5aa51eb518c3ca2c641163a0aaaaa54c1ed0eb9526b6ac0a4ffb5d2a22855e6f2a143fa71200000ff50000",
      "output": "5aa51e213e5b00681fad7bc9ba1eca1377f5e601002e664e34474543323131304331323334",
      "counter": 1,
      "rejection": null
@@ -29,27 +29,27 @@
     {
      "operation": "encrypt",
      "input": "5aa5013e2001b020",
-     "output": "5aa50116b3e5fffd8b21cd8e0002",
+     "output": "5aa501b797d76ed4984a5e750002",
      "counter": 2,
      "rejection": null
     },
     {
      "operation": "decrypt",
-     "input": "5aa520e0da88114858e4cf4302d7d7d87c37977e598bde89faef466251b3de323f92f4379f3bb7ace50b9f0003",
+     "input": "5aa52084514224b8e734c8b1f25200900ddb6350e128491cdc9f301459ead0f5361b0f62cd6ca4360766100003",
      "output": null,
      "counter": 2,
      "rejection": "chained_frame_integrity"
     },
     {
      "operation": "decrypt",
-     "input": "5aa520e0da88114858e4cf4302d7d7d87c37977e598bde89faeb466251b3de323f92f4379f3bb7ace50b9f0003",
+     "input": "5aa52084514224b8e734c8b1f25200900ddb6350e128491cdc9b301459ead0f5361b0f62cd6ca4360766100003",
      "output": "5aa520203e01b06ecb9689ebff1969fd524ae0297765f1d469ba92d1f741a3621d99fe192be94c",
      "counter": 3,
      "rejection": null
     },
     {
      "operation": "decrypt",
-     "input": "5aa520e0da88114858e4cf4302d7d7d87c37977e598bde89faeb466251b3de323f92f4379f3bb7ace50b9f0003",
+     "input": "5aa52084514224b8e734c8b1f25200900ddb6350e128491cdc9b301459ead0f5361b0f62cd6ca4360766100003",
      "output": null,
      "counter": 3,
      "rejection": "old_or_replayed_counter"
@@ -57,27 +57,27 @@
     {
      "operation": "encrypt",
      "input": "5aa5103e215c004f64007d92d4601f7d9e98926e6ea6e4",
-     "output": "5aa51098a7a2a9c5e04652ef75e1d67d1a3a0314ee5c9e75543e530004",
+     "output": "5aa510efb122eb0b507a37d6cb9be11475c452470f7960c2fde28b0004",
      "counter": 4,
      "rejection": "old_or_replayed_counter"
     },
     {
      "operation": "decrypt",
-     "input": "5aa50085e29e0a7c421fcd0005",
+     "input": "5aa5004164d3c2f685fb1b0005",
      "output": null,
      "counter": 4,
      "rejection": "chained_frame_integrity"
     },
     {
      "operation": "decrypt",
-     "input": "5aa50085e29e0a7c621fcd0005",
+     "input": "5aa5004164d3c2f6a5fb1b0005",
      "output": "5aa500213e5c00",
      "counter": 5,
      "rejection": null
     },
     {
      "operation": "decrypt",
-     "input": "5aa50085e29e0a7c621fcd0005",
+     "input": "5aa5004164d3c2f6a5fb1b0005",
      "output": null,
      "counter": 5,
      "rejection": "old_or_replayed_counter"
@@ -85,13 +85,13 @@
     {
      "operation": "encrypt",
      "input": "5aa5103e215c004f64007d92d4601f7d9e98926e6ea6e4",
-     "output": "5aa510aebf9cdd6035e630c608a50d9f0446ededcaed29f2b8977c0006",
+     "output": "5aa5100fc87dab9095150c36ac40ba3c6315809e4457bdf9c6d5900006",
      "counter": 6,
      "rejection": "old_or_replayed_counter"
     },
     {
      "operation": "decrypt",
-     "input": "5aa5007303b9a4b516d9840007",
+     "input": "5aa500eb2df2036e0528ec0007",
      "output": "5aa500213e5c01",
      "counter": 7,
      "rejection": null

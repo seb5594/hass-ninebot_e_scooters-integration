@@ -25,8 +25,14 @@ from custom_components.ninebot_e_scooters.protocols.ninebot.packet import (
     ENCRYPTED_FRAME_OVERHEAD,
     DeviceId,
     FrameOffset,
+    LegacyM365Reply,
     NinebotPacket,
     PairingStatus,
+)
+from custom_components.ninebot_e_scooters.protocols.xiaomi import (
+    LEGACY_FRAME_OVERHEAD,
+    ScooterCommand,
+    parse_message,
 )
 
 WORD = 2
@@ -76,6 +82,8 @@ class RegisterFile:
 
 class SimulatedScooter:
     """Answer the handshake and register reads of the encrypted 5A A5 protocol."""
+
+    frame_overhead = ENCRYPTED_FRAME_OVERHEAD
 
     def __init__(
         self,
@@ -198,13 +206,43 @@ class SimulatedScooter:
         return NinebotPacket(self._handshake_board, self._host_id, command, status, data)
 
 
+class SimulatedM365:
+    """The original M365: the same register file behind plain 55 AA frames and no login."""
+
+    frame_overhead = LEGACY_FRAME_OVERHEAD
+    _REPLY_SOURCES = {DeviceId.ESC: LegacyM365Reply.ESC, DeviceId.BMS: LegacyM365Reply.BMS}
+
+    def __init__(self, boards: dict[int, dict[int, bytes]]) -> None:
+        self.requests: list[NinebotPacket] = []
+        self._boards = {board: RegisterFile(blocks) for board, blocks in boards.items()}
+
+    def accept_new_link(self) -> None:
+        """Start over as after a lost connection."""
+        self.requests.clear()
+
+    def receive(self, wire: bytes) -> bytes | None:
+        """Take one read request; an unknown register gets no reply."""
+        frame = parse_message(wire)
+        assert frame is not None and frame.read_write == CMD_READ, "an M365 is only ever read"
+        self.requests.append(NinebotPacket(
+            DeviceId.PHONE, frame.direction, frame.read_write, frame.attribute, frame.payload))
+        data = self._boards[frame.direction].read(frame.attribute, frame.payload[0])
+        if data is None:
+            return None
+        return ScooterCommand(self._REPLY_SOURCES[frame.direction], CMD_READ, frame.attribute, data).build()
+
+    def store(self, board: int, index: int, block: bytes) -> None:
+        """Change the scooter's state behind the integration's back, as riding would."""
+        self._boards[board].store(index, block)
+
+
 class SimulatedGattClient:
     """Bleak client double that carries fragmented frames to a simulated scooter."""
 
     is_connected = True
 
-    def __init__(self, scooter: SimulatedScooter, uart: UartService = NORDIC_UART) -> None:
-        self._scooter = scooter
+    def __init__(self, scooter: SimulatedScooter | SimulatedM365, uart: UartService = NORDIC_UART) -> None:
+        self.scooter = scooter
         self._write_buffer = bytearray()
         self._notify: Callable[[object, bytearray], None] | None = None
         self.services = _Services(uart)
@@ -221,9 +259,9 @@ class SimulatedGattClient:
     async def write_gatt_char(self, characteristic, fragment, **_kwargs) -> None:
         self._write_buffer.extend(fragment)
         if (len(self._write_buffer) <= FrameOffset.LENGTH
-                or len(self._write_buffer) < self._write_buffer[FrameOffset.LENGTH] + ENCRYPTED_FRAME_OVERHEAD):
+                or len(self._write_buffer) < self._write_buffer[FrameOffset.LENGTH] + self.scooter.frame_overhead):
             return
-        reply = self._scooter.receive(bytes(self._write_buffer))
+        reply = self.scooter.receive(bytes(self._write_buffer))
         self._write_buffer.clear()
         if reply is not None and self._notify is not None:
             for fragment_of_reply in _att_fragments(reply):

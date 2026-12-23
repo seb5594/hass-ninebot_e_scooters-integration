@@ -11,6 +11,7 @@ import re
 
 from ..protocols.ninebot.packet import DeviceId
 from .serials import NINEBOT_SERIAL, inspect_ninebot_serial
+from .xiaomi_products import PRODUCTS_BY_CLOUD_MODEL
 
 
 AUTO_MODEL = "auto"
@@ -19,6 +20,8 @@ LEGACY_AUTO_MODELS = frozenset({"Automatisch"})
 BLE129 = "xiaomi_ble129"
 M365_PRO_CRYPTO = "xiaomi_m365_pro_crypto"
 M365_LEGACY = "xiaomi_m365_legacy"
+# Newer Xiaomi scooters: only a host with the key of the owner's Xiaomi account may log in.
+XIAOMI_KEY_LOGIN = "xiaomi_key_login"
 UNVERIFIED = "unverified"
 
 NINEBOT_ES = "ninebot_es"
@@ -107,8 +110,15 @@ PROFILES: tuple[ModelProfile, ...] = (
                  ("35802", "38191", "35803", "35804", "35806", "41839")),
     ModelProfile("Mi Electric Scooter 4 Lite", XIAOMI, UNVERIFIED,
                  ("46416", "46419", "46415", "46418", "46417")),
-    ModelProfile("Mi Electric Scooter 4 Ultra", XIAOMI, UNVERIFIED, ("40595", "37829", "40594")),
     ModelProfile("Mi Electric Scooter 4 Go", XIAOMI, UNVERIFIED, ("45482", "45480", "45481")),
+    # Other projects read the last four of these on real scooters. The 4 Ultra has the same
+    # maker and Bluetooth module as the 4 Pro (2nd Gen), but nobody has published a reading of
+    # it yet (docs/XIAOMI_KEY_LOGIN.md).
+    ModelProfile("Xiaomi Electric Scooter 4 Ultra", XIAOMI, XIAOMI_KEY_LOGIN, ("40595", "37829", "40594")),
+    ModelProfile("Xiaomi Electric Scooter 4 Pro (2nd Gen)", XIAOMI, XIAOMI_KEY_LOGIN),
+    ModelProfile("Xiaomi Electric Scooter 5", XIAOMI, XIAOMI_KEY_LOGIN),
+    ModelProfile("Xiaomi Electric Scooter 5 Pro", XIAOMI, XIAOMI_KEY_LOGIN),
+    ModelProfile("Xiaomi Electric Scooter 5 Max", XIAOMI, XIAOMI_KEY_LOGIN),
     # Family entries for scooters whose exact model the owner does not know.
     ModelProfile("Ninebot ES", SEGWAY_NINEBOT, NINEBOT_ES),
     ModelProfile("Ninebot Max", SEGWAY_NINEBOT, NINEBOT_MAX),
@@ -167,7 +177,8 @@ class ModelIdentification:
 def identify_model(serial: str | bytes | None, advertised_name: str | None = None) -> ModelIdentification:
     """Identify only complete, known scooter serials; names reveal at most a brand.
 
-    The one exception is the E2 Pro, whose factory name carries the model.
+    The exceptions are the E2 Pro, whose factory name carries the model, and newer Xiaomi
+    scooters, which advertise their cloud model as name.
     """
     if isinstance(serial, bytes):
         serial = serial.rstrip(b"\x00").decode("ascii", errors="replace")
@@ -193,6 +204,8 @@ def identify_model(serial: str | bytes | None, advertised_name: str | None = Non
         )
     if E2_PRO_NAME.fullmatch(advertised_name):
         return ModelIdentification("Ninebot E2 Pro", SEGWAY_NINEBOT, "advertisement_name")
+    if (product := PRODUCTS_BY_CLOUD_MODEL.get(name)) is not None:
+        return ModelIdentification(product.model, XIAOMI, "advertisement_name")
     if name.startswith(XIAOMI_NAME_PREFIX):
         return ModelIdentification(None, XIAOMI, "advertisement_name")
     if name.startswith(NINEBOT_NAME_PREFIXES) or NINEBOT_SERIAL.fullmatch(advertised_name or ""):
@@ -214,6 +227,11 @@ def identify_generation(answering_board: int) -> ModelIdentification | None:
 def uses_ninebot_word_registers(profile: ModelProfile | None) -> bool:
     """Whether a profile is polled through the Ninebot word registers."""
     return profile is not None and profile.protocol in NINEBOT_WORD_REGISTER_PROTOCOLS
+
+
+def needs_login_key(profile: ModelProfile | None) -> bool:
+    """Whether the scooter only lets in a host that has the key of its owner."""
+    return profile is not None and profile.protocol == XIAOMI_KEY_LOGIN
 
 
 def configured_model(value: str) -> str:

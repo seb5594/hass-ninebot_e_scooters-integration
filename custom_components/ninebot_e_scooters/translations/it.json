@@ -54,6 +54,48 @@
           "sensor_groups": "Batteria, contachilometri, autonomia e connessione sono sempre inclusi. I gruppi qui sotto cambiano poco con il monopattino fermo, quindi partono disattivati. Puoi cambiarlo in seguito nelle opzioni.",
           "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
+      },
+      "login_key": {
+        "title": "Questo monopattino ha bisogno della chiave",
+        "description": "Il {model} risponde solo al suo proprietario, quindi Home Assistant ha bisogno della chiave associata al tuo account Xiaomi. Se il monopattino è nuovo, aggiungilo prima nell'app Mi Home.\n\nLa chiave viene recuperata una sola volta; in seguito tutto rimane in locale tramite Bluetooth. La chiave cambia quando il monopattino viene aggiunto nuovamente in Mi Home. A quel punto Home Assistant la richiede qui.",
+        "menu_options": {
+          "xiaomi_account": "Accedi a Xiaomi (consigliato)",
+          "manual_key": "Ho già la chiave"
+        }
+      },
+      "xiaomi_account": {
+        "title": "Accedi a Xiaomi",
+        "description": "1. Scansiona questo codice con il tuo telefono, ad esempio con lo scanner dell'app Mi Home, oppure [apri la pagina di accesso]({sign_in_url}).\n2. Autorizza l'accesso con l'account che ha aggiunto il monopattino in Mi Home.\n3. Torna qui e prosegui.\n\n![Codice QR della pagina di accesso]({qr_code_url})\n\nHome Assistant non vede mai la tua password. Legge la chiave di questo monopattino e in seguito dimentica l'accesso."
+      },
+      "scooter_pin": {
+        "title": "PIN del monopattino",
+        "description": "Il tuo account protegge la chiave con il PIN che hai impostato per il monopattino in Mi Home. Home Assistant lo utilizza una sola volta per sbloccare la chiave e non lo memorizza.",
+        "data": {
+          "pin": "PIN"
+        },
+        "data_description": {
+          "pin": "Hai dimenticato il PIN? Imposta un nuovo PIN per il monopattino in Mi Home e ricomincia da qui."
+        }
+      },
+      "manual_key": {
+        "title": "Inserisci la chiave",
+        "description": "Incolla la chiave Bluetooth del monopattino che un altro strumento ha letto dal tuo account Xiaomi.",
+        "data": {
+          "account_key": "Chiave (64 caratteri esadecimali)",
+          "pin": "PIN del monopattino (facoltativo)"
+        },
+        "data_description": {
+          "account_key": "La chiave BLE crittografata dal cloud Xiaomi oppure la chiave sbloccata, spesso denominata LTMK. Il token e la chiave beacon, più breve, non funzionano.",
+          "pin": "Necessario per la chiave crittografata: il PIN che hai impostato per il monopattino in Mi Home. Lascia vuoto se inserisci la LTMK."
+        }
+      },
+      "xiaomi_unreachable": {
+        "title": "Xiaomi non risponde",
+        "description": "Home Assistant non è riuscito a connettersi ai server di Xiaomi oppure non ha compreso la loro risposta. Verifica la connessione a Internet e riprova.",
+        "menu_options": {
+          "xiaomi_account": "Riprova",
+          "manual_key": "Ho già la chiave"
+        }
       }
     },
     "progress": {
@@ -65,14 +107,23 @@
       "name_required": "Inserisci il nome Bluetooth trasmesso esatto",
       "no_devices_found": "Nessun monopattino trovato. Cerca di nuovo.",
       "model_required": "Seleziona il modello o la serie Ninebot prima di aggiungere questo dispositivo.",
-      "invalid_pairing_password": "La password è composta esattamente da 32 caratteri esadecimali (16 byte)."
+      "invalid_pairing_password": "La password è composta esattamente da 32 caratteri esadecimali (16 byte).",
+      "sign_in_pending": "Xiaomi non ha ancora segnalato l'accesso. Autorizzalo prima, poi prosegui da qui.",
+      "sign_in_expired": "L'accesso non è stato completato in tempo. Ecco un nuovo codice.",
+      "no_key_in_account": "Questo account non dispone della chiave del monopattino. Accedi con l'account che lo ha aggiunto in Mi Home.",
+      "key_refused": "Il monopattino ha rifiutato questa chiave. Accetta solo quella dell'account che lo ha aggiunto per ultimo in Mi Home.",
+      "pin_refused": "Il monopattino non ha accettato la chiave. Controlla il PIN.",
+      "invalid_pin": "Il PIN è composto da 4 a 8 cifre.",
+      "invalid_login_key": "La chiave è composta esattamente da 64 caratteri esadecimali (32 byte)."
     },
     "abort": {
       "no_devices_found": "Nessun monopattino Ninebot/Xiaomi compatibile trovato nelle vicinanze.",
       "already_configured": "Questo monopattino è già configurato.",
       "not_supported": "Il dispositivo Bluetooth trovato non è un monopattino Ninebot/Xiaomi compatibile.",
       "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino.",
-      "reconfigured": "Home Assistant ora usa il monopattino selezionato. Senza una password ti chiederà di premere il pulsante di accensione del monopattino per associarlo."
+      "reconfigured": "Home Assistant ora usa il monopattino selezionato. Senza una password ti chiederà di premere il pulsante di accensione del monopattino per associarlo.",
+      "key_saved": "La chiave è stata salvata. Home Assistant si riconnette al monopattino.",
+      "scooter_replaced": "Home Assistant ora usa il monopattino selezionato."
     }
   },
   "entity": {

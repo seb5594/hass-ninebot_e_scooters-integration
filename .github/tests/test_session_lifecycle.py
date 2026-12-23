@@ -23,7 +23,7 @@ async def polled_scooter(runtime):  # noqa: F811
     """A coordinator with a live session that has read the battery once."""
     coordinator, _updates = runtime("Ninebot Max G2")
     answer_quickly(coordinator)
-    simulated = SimulatedScooter(NAME, b"01GXE2319C0338", {0x22: {0x32: words(80)}},
+    simulated = SimulatedScooter(NAME, b"01GXE2319C1234", {0x22: {0x32: words(80)}},
                                  stored_password=SAVED_PASSWORD)
     client = SimulatedGattClient(simulated)
     await bring_into_range(coordinator, client, NAME)

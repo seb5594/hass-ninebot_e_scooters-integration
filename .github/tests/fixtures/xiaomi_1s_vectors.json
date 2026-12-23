@@ -1,18 +1,18 @@
 {
-  "provenance": "Synthetic vectors from the unchanged supplied 0.9.13 crypto implementation; not radio captures.",
-  "name": "MIScooter5977",
+  "provenance": "Synthetic vectors from the crypto of release 1.0.0b5, which reproduces those of the supplied 0.9.13 implementation byte for byte; not radio captures.",
+  "name": "MIScooter1234",
   "vectors": [
     {
       "logical": "5aa5003e215b00",
-      "encrypted": "5aa50005cfede7000045ff0000"
+      "encrypted": "5aa500aa07c3ca000045ff0000"
     },
     {
       "logical": "5aa5103e215c00000102030405060708090a0b0c0d0e0f",
-      "encrypted": "5aa5104b1617eea83e0dda970a9574df14efe3cf4ba993dae35f300002"
+      "encrypted": "5aa510c2119c0b99a06df0a353fd0889f26b7425e932e8acd102470002"
     },
     {
       "logical": "5aa5013e2001b020",
-      "encrypted": "5aa50121de462583b1da95180003"
+      "encrypted": "5aa501e2b2b4138954a1c29e0003"
     }
   ]
 }

@@ -1,10 +1,12 @@
 from source_helpers import parse_source
-import ast, asyncio, dataclasses, re, secrets, types, logging
+import ast, asyncio, dataclasses, functools, re, secrets, types, logging
 from pathlib import Path
-from custom_components.ninebot_e_scooters.helpers.discovery import is_scooter_advertisement, needs_explicit_model
+from custom_components.ninebot_e_scooters.helpers.discovery import (
+    advertised_model, is_scooter_advertisement, needs_explicit_model)
 from custom_components.ninebot_e_scooters.helpers import sensor_groups
 from custom_components.ninebot_e_scooters.helpers.utilities import parse_app_key
-from custom_components.ninebot_e_scooters.models.profiles import AUTO_MODEL, configured_model
+from custom_components.ninebot_e_scooters.models.profiles import (
+    AUTO_MODEL, PROFILES_BY_NAME, configured_model, needs_login_key)
 src = Path(__file__).resolve().parents[2] / 'custom_components' / 'ninebot_e_scooters'
 parsed=parse_source((src/'config_flow.py').read_text())
 configs=[n for n in parsed.body if isinstance(n,(ast.FunctionDef,ast.ClassDef))]
@@ -81,6 +83,10 @@ namespace={'__name__':'fake_flow','__builtins__':__builtins__, 'Any':object,
     'SelectSelectorMode': types.SimpleNamespace(LIST='list', DROPDOWN='dropdown'),
     'is_scooter_advertisement': is_scooter_advertisement,
     'needs_explicit_model': needs_explicit_model,
+    'advertised_model': advertised_model, 'needs_login_key': needs_login_key,
+    'PROFILES_BY_NAME': PROFILES_BY_NAME, 'partial': functools.partial,
+    'CONF_LOGIN_KEY': 'login_key', 'CONF_CLOUD_MODEL': 'cloud_model',
+    'KeyLoginSteps': type('KeyLoginSteps', (), {}), 'KeyRequest': object,
     'identify_model': lambda serial, _name: types.SimpleNamespace(model='Mi Electric Scooter 1S' if serial.startswith('25700/') else None),
     'async_attempt_pairing': fake_async_attempt_pairing,
     'supports_progress_task': lambda flow: False,
@@ -105,33 +111,33 @@ async def main():
     assert r['step_id']=='retry_scan'
     # With a real HA-discovered MIScooter, the config flow must show it by name
     # without initiating a separate Bluetooth connection.
-    fake_bt.devices=[Info('D8:9B:B1:50:DD:25','MIScooter5977',[])]
+    fake_bt.devices=[Info('D8:9B:B1:DD:EE:FF','MIScooter1234',[])]
     got=Flow();got.hass=FakeHass();got.context={};got.flow_id='fake-flow-id'
     r=await got.async_step_user()
-    assert r['step_id']=='user' and 'MIScooter5977' in list(r['data_schema'].values())[0]['D8:9B:B1:50:DD:25']
+    assert r['step_id']=='user' and 'MIScooter1234' in list(r['data_schema'].values())[0]['D8:9B:B1:DD:EE:FF']
     assert 'model' in r['data_schema']
     assert r['data_schema']['sensor_groups']['multiple'] is True
-    r=await got.async_step_user({'address':'D8:9B:B1:50:DD:25'})
-    assert r['type']=='entry' and r['data']['bluetooth_name']=='MIScooter5977'
+    r=await got.async_step_user({'address':'D8:9B:B1:DD:EE:FF'})
+    assert r['type']=='entry' and r['data']['bluetooth_name']=='MIScooter1234'
     assert r['options']=={'model':AUTO_MODEL,'sensor_groups':[]}
     picked=Flow();picked.hass=FakeHass();picked.context={};picked.flow_id='fake-flow-id'
     await picked.async_step_user()
-    r=await picked.async_step_user({'address':'D8:9B:B1:50:DD:25',
+    r=await picked.async_step_user({'address':'D8:9B:B1:DD:EE:FF',
         'sensor_groups':['temperatures','riding','retired_group']})
     assert r['options']['sensor_groups']==['riding','temperatures']
-    FakeStore.contents['D8:9B:B1:50:DD:25']='25700/12345678'
+    FakeStore.contents['D8:9B:B1:DD:EE:FF']='25700/12345678'
     saved=Flow();saved.hass=FakeHass();saved.context={};saved.flow_id='fake-flow-id'
     r=await saved.async_step_user()
-    assert 'MIScooter5977 (Mi Electric Scooter 1S)' in r['data_schema']['address']['D8:9B:B1:50:DD:25']
+    assert 'MIScooter1234 (Mi Electric Scooter 1S)' in r['data_schema']['address']['D8:9B:B1:DD:EE:FF']
     another=Flow();another.hass=FakeHass();another.context={};another.flow_id='fake-flow-id'
     await another.async_step_user()
-    r=await another.async_step_user({'address':'D8:9B:B1:50:DD:25','model':'Mi Electric Scooter 1S'})
+    r=await another.async_step_user({'address':'D8:9B:B1:DD:EE:FF','model':'Mi Electric Scooter 1S'})
     assert r['options']['model']=='Mi Electric Scooter 1S'
     # Manual fallback is optional, not required for the normal path.
     manual=Flow();manual.hass=FakeHass();manual.context={};manual.flow_id='fake-flow-id'
-    r=await manual.async_step_retry_scan({'manual_address':'D8:9B:B1:50:DD:25','manual_name':'MIScooter5977'})
+    r=await manual.async_step_retry_scan({'manual_address':'D8:9B:B1:DD:EE:FF','manual_name':'MIScooter1234'})
     assert r['type']=='entry'
-    r=await manual.async_step_retry_scan({'manual_address':'NOT-MAC','manual_name':'MIScooter5977'})
+    r=await manual.async_step_retry_scan({'manual_address':'NOT-MAC','manual_name':'MIScooter1234'})
     assert r['errors']['manual_address']=='invalid_address'
 
     # Test actual coordinator write method with a simulated Bleak client.
