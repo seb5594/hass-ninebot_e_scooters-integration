@@ -1,0 +1,24 @@
+{
+    "accepted": [
+        {
+            "rule": "B324",
+            "path": "custom_components/ninebot_e_scooters/protocols/ninebot/crypto.py",
+            "reason": "The scooter derives its session keys with SHA-1; another hash would not be understood"
+        },
+        {
+            "rule": "B305",
+            "path": "custom_components/ninebot_e_scooters/protocols/ninebot/crypto.py",
+            "reason": "Encrypts single blocks, from which the protocol of the scooter builds its own chained mode"
+        },
+        {
+            "rule": "B324",
+            "path": "custom_components/ninebot_e_scooters/helpers/xiaomi_cloud.py",
+            "reason": "Xiaomi's servers expect requests signed with SHA-1"
+        },
+        {
+            "rule": "B324",
+            "path": "docs/tools/fetch_xiaomi_ble_credentials.py",
+            "reason": "Xiaomi's sign-in expects an MD5 of the password and requests signed with SHA-1"
+        }
+    ]
+}

@@ -3,9 +3,9 @@ name: Compatibility
 on:
   push:
     branches: [main, dev]
-    paths: ['custom_components/**', '.github/ha_tests/**', 'tests_ha/**', '.github/tests/**', '.github/tests_support/**', 'tests/**', '.github/workflows/compat.yml', '.github/ha-compatibility.json', 'hacs.json']
+    paths: ['custom_components/**', '.github/ha_tests/**', 'tests_ha/**', '.github/tests/**', '.github/tests_support/**', '.github/start_check.py', 'tests/**', '.github/workflows/compat.yml', '.github/ha-compatibility.json', 'hacs.json']
   pull_request:
-    paths: ['custom_components/**', '.github/ha_tests/**', 'tests_ha/**', '.github/tests/**', '.github/tests_support/**', 'tests/**', '.github/workflows/compat.yml', '.github/ha-compatibility.json', 'hacs.json']
+    paths: ['custom_components/**', '.github/ha_tests/**', 'tests_ha/**', '.github/tests/**', '.github/tests_support/**', '.github/start_check.py', 'tests/**', '.github/workflows/compat.yml', '.github/ha-compatibility.json', 'hacs.json']
   schedule:
     - cron: '41 5 * * *' # Daily: discover new stable and alpha/beta/RC packages from PyPI.
   workflow_dispatch:
@@ -55,7 +55,7 @@ jobs:
           settings = json.loads(path.read_text()) if path.exists() else {}
           if not isinstance(settings, dict):
               raise SystemExit(".github/ha-compatibility.json must contain an object")
-          unknown = set(settings) - {"five_year", "probe_backwards"}
+          unknown = set(settings) - {"five_year", "probe_backwards", "start_check"}
           if unknown:
               raise SystemExit(f"Unknown Home Assistant compatibility setting(s): {sorted(unknown)}")
           for name in ("five_year", "probe_backwards"):
@@ -78,8 +78,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Core 2022 releases pin lru-dict 1.1.7, which predates the stricter GCC default.
-      CFLAGS: ${{ startsWith(matrix.homeassistant, '2022.') && '-Wno-error=incompatible-pointer-types' || '' }}
+      # Core pins packages from before GCC 14, such as ruamel.yaml 0.15.100 until 2021.9 and lru-dict 1.1.7 in 2022.
+      CFLAGS: -Wno-error=incompatible-pointer-types
     strategy:
       fail-fast: false
       matrix:
