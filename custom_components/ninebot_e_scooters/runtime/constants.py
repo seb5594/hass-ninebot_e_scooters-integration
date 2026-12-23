@@ -1,6 +1,10 @@
 """Connection timing and the existing Xiaomi read schedule."""
 
 from __future__ import annotations
+
+import math
+from typing import NamedTuple
+
 from ..protocols.ninebot.packet import (
     DeviceId,
     RegisterReadSize,
@@ -54,6 +58,43 @@ SCANNER_ALTERNATIVE_MIN_RSSI = -85
 SCANNER_SOURCE_COOLDOWN = 90.0
 
 SHORT_SESSION_SECONDS = 120.0
+
+# Versions, dates and serial numbers cannot change during a session: an update needs the
+# Bluetooth connection for itself, a new battery or controller a scooter without power. So
+# once they are known, one read per session is enough, and it waits until the session has
+# proven stable.
+ONCE_PER_SESSION = math.inf
+KNOWN_STATIC_READ_DELAY = 60.0
+
+
+class OptionalRead(NamedTuple):
+    """A register of the M365 or M365 Pro that is read next to the core values."""
+
+    name: str
+    target: DeviceId
+    register: int
+    length: int
+    field: str  # The reading it provides.
+    pause: float  # Seconds until the next read.
+    static: bool = False
+
+
+# The firmware version comes with the serial number.
+_SERIAL = OptionalRead(
+    "serial", DeviceId.ESC, Xiaomi1sEscRegister.GENERAL_INFO, RegisterReadSize.GENERAL_INFO,
+    field="serial", pause=300.0, static=True)
+_MANUFACTURE_DATE = OptionalRead(
+    "manufacture_date", DeviceId.BMS, Xiaomi1sBmsRegister.MANUFACTURE_DATE,
+    RegisterReadSize.BMS_MANUFACTURE_DATE, field="battery_manufacture_date", pause=120.0, static=True)
+_RIDE_MODE = OptionalRead(
+    "ride_mode", DeviceId.ESC, Xiaomi1sEscRegister.WORK_MODE, RegisterReadSize.WORD,
+    field="work_mode", pause=30.0)
+_BATTERY_HEALTH = OptionalRead(
+    "battery_health", DeviceId.BMS, Xiaomi1sBmsRegister.BATTERY_HEALTH, RegisterReadSize.WORD,
+    field="battery_health_percent", pause=120.0)
+
+M365_OPTIONAL_READS = (_SERIAL, _MANUFACTURE_DATE, _RIDE_MODE, _BATTERY_HEALTH)
+M365_PRO_OPTIONAL_READS = (_SERIAL, _MANUFACTURE_DATE, _BATTERY_HEALTH)
 
 EXTRA_READ_REGISTERS: tuple[tuple[str, int, int, int], ...] = (
     # On the first successful sessions prioritise readings requested by the

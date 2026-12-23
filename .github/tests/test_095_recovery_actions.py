@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import datetime
 from protocol_scope import UTC
 import logging
+import math
 from pathlib import Path
 import time
 from types import SimpleNamespace
@@ -168,7 +169,7 @@ def test_ninebot_families_have_independent_read_only_transport_records():
         assert not profiles.supports_write(model, profiles.ModelIdentification(model, "Segway-Ninebot", "test"), "is_lock_on")
 
 
-def test_static_versions_run_once_while_cell_data_gets_fresh_reads():
+def test_static_versions_are_read_once_per_session_while_cell_data_stays_fresh():
     extras = (("controller_general_info", 0x20, 0x10, 0x16),
               ("ble_version_esc", 0x20, 0x68, 2),
               ("battery_cell_voltages", 0x22, 0x40, 0x1B))
@@ -177,14 +178,17 @@ def test_static_versions_run_once_while_cell_data_gets_fresh_reads():
         TARGET_ESC=0x20, CMD_READ=1, CMD_READ_ACK=4,
         EXTRA_READ_REGISTERS=extras,
         STATIC_EXTRA_NAMES={"controller_general_info", "ble_version_esc"},
+        ONCE_PER_SESSION=math.inf,
         ScooterConnectionError=ScooterConnectionError,
         _LOGGER=logging.getLogger("test"),
     ))
 
+    settings_wait = {key: 10**12 for key in ("ride_mode", "supplementary", "cruise", "tail_light")}
+
     async def check():
-        obj = SimpleNamespace(_initial_telemetry=None, _next_setting_read_at={
-            key: 10**12 for key in ("ride_mode", "supplementary", "cruise", "tail_light")},
-            _setting_read_at={}, _extra_index=0, _dynamic_extra_index=0,
+        obj = SimpleNamespace(
+            _initial_telemetry=None, _next_setting_read_at=dict(settings_wait),
+            _setting_read_at={}, _extra_index=0,
             _extra_supported={}, _extra_payload_lengths={}, _stage="ready",
             data=None, poll_interval=10)
         registers = []
@@ -201,7 +205,12 @@ def test_static_versions_run_once_while_cell_data_gets_fresh_reads():
         assert registers.count(0x10) == 1
         assert registers.count(0x68) == 1
         assert registers.count(0x40) == 3
-        assert obj._extra_index == 3 and obj._dynamic_extra_index == 2
+
+        registers.clear()
+        obj._next_setting_read_at = dict(settings_wait)  # A new session begins.
+        for _ in range(5):
+            await read(obj)
+        assert [registers.count(index) for index in (0x10, 0x68, 0x40)] == [1, 1, 3]
 
     asyncio.run(check())
 

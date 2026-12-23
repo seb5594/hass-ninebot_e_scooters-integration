@@ -124,7 +124,7 @@ def test_optional_read_does_not_hide_an_actual_gatt_disconnection():
             _next_setting_read_at={key: 10**12 for key in
                                    ("ride_mode", "supplementary", "cruise", "tail_light")},
             _setting_read_at={},
-            _extra_index=0, _dynamic_extra_index=0,
+            _extra_index=0,
             _extra_supported={}, _extra_payload_lengths={},
             _stage="ble129_session_ready",
             data=SimpleNamespace(battery_health_percent=90,

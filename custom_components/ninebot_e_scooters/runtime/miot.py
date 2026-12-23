@@ -100,17 +100,19 @@ class MiotMixin:
             # It may be this property that silences the scooter, so try without it for a while.
             silent = wanted[len(replies)]
             self._next_property_read_at[silent.address] = now + UNKNOWN_PROPERTY_INTERVAL
-        await self._async_read_module_version(link)
+        await self._async_read_module_version(link, now)
         return replies
 
-    async def _async_read_module_version(self, link: MiotLink) -> None:
-        """Read the version of the Bluetooth module once; it is not worth a failed session."""
-        if self._module_version is not None or link.needs_new_login:
+    async def _async_read_module_version(self, link: MiotLink, now: float) -> None:
+        """Read the version of the Bluetooth module now and then; it is not worth a failed session."""
+        if now < self._next_module_version_read_at or link.needs_new_login:
             return
         try:
-            self._module_version = await link.async_module_version() or ""
+            self._module_version = await link.async_module_version()
         except LINK_ERRORS:
             _LOGGER.debug("Could not read the version of the Bluetooth module", exc_info=True)
+            return
+        self._next_module_version_read_at = now + STATIC_READ_INTERVAL
 
     def _apply_property(self, data: ScooterData, reply: PropertyReply) -> bool:
         """Store one value and note for the diagnostics what the scooter answered."""

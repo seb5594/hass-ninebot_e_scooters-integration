@@ -20,7 +20,8 @@ CLS = next(node for node in TREE.body if isinstance(node, ast.ClassDef) and node
 
 
 def method(name, namespace):
-    node = next(node for node in CLS.body if isinstance(node, ast.AsyncFunctionDef) and node.name == name)
+    node = next(node for node in CLS.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name)
     module = ast.Module(body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0), node], type_ignores=[])
     add_protocol_symbols(namespace)
     exec(compile(ast.fix_missing_locations(module), str(COORD), "exec"), namespace)

@@ -48,6 +48,10 @@ class TestedGarage(Garage):
         assert self.advertise()
         return await poll(self.coordinator)
 
+    async def visit_after(self, seconds: float) -> ScooterData:
+        self.let_time_pass(seconds)
+        return await self.visit()
+
 
 @pytest.fixture
 def garage(runtime, monkeypatch):  # noqa: F811
@@ -127,9 +131,10 @@ def test_a_scooter_that_stands_still_costs_little(garage):
             assert len(parked.scooter.requests) == 2
             assert set(CORE) <= asked and not static & asked
 
-        parked.let_time_pass(24 * 3600)
+        parked.scooter.module_version = b"2.5.3_0041"
+        assert (await parked.visit_after(300)).ble_version == "2.5.3_0037"
         parked.scooter.requests.clear()
-        await parked.visit()
+        assert (await parked.visit_after(24 * 3600)).ble_version == "2.5.3_0041"
         assert static <= {address for request in parked.scooter.requests for address in request}
         await parked.coordinator.async_shutdown()
     asyncio.run(check())

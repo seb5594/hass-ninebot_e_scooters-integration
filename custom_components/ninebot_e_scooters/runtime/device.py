@@ -23,6 +23,7 @@ from ..models.profiles import (
     uses_ninebot_word_registers,
 )
 from ..models.transports import CLASSIC_HANDSHAKE, transport_for_family
+from ..protocols.data import ScooterData
 from ..protocols.ninebot.packet import DeviceId
 from .constants import TELEMETRY_CACHE_SECONDS, VISIT_INTERVAL, VISIT_TOLERANCE
 import logging
@@ -60,7 +61,7 @@ class DeviceMixin:
         """Record model evidence without replacing the selected connection profile."""
         finding = identify_model(serial, self.device_name)
         previous = self._model_identification
-        if finding.model and previous.model and finding.model != previous.model:
+        if finding.model and previous.model and finding.model != previous.model and not self._model_conflict:
             self._model_conflict = True
             _LOGGER.warning("Scooter dashboard and controller serials indicate different models; writes disabled")
         if finding.model or (finding.serial_prefix and not previous.model):
@@ -157,8 +158,8 @@ class DeviceMixin:
         registers = getattr(self.transport_profile, "registers", None)
         return None if registers is None else registers.provided_fields
 
-    def _sync_model_to_registry(self) -> None:
-        """Update the HA device label only after a successful telemetry refresh."""
+    def _sync_device_registry(self, data: ScooterData) -> None:
+        """Keep model and firmware version on the device page current; both can change later."""
         if getattr(self, "_auto_model_pending", False) and self.detected_model:
             self.model = self.detected_model
             self._auto_model_pending = False
@@ -166,7 +167,8 @@ class DeviceMixin:
                 self.entry,
                 options={**self.entry.options, CONF_MODEL: self.model},
             )
-        if self._registered_model == self.display_model:
+        details = (self.display_model, data.firmware_version)
+        if self._registered_details == details:
             return
         try:
             registry = device_registry.async_get(self.hass)
@@ -176,13 +178,13 @@ class DeviceMixin:
             ), None)
             if device is None:
                 return
-            if device.model != self.display_model:
-                registry.async_update_device(
-                    device.id,
-                    model=self.display_model,
-                    manufacturer=self._model_identification.brand or MANUFACTURER,
-                )
-            self._registered_model = self.display_model
+            registry.async_update_device(
+                device.id,
+                model=self.display_model,
+                manufacturer=self._model_identification.brand or MANUFACTURER,
+                sw_version=data.firmware_version or device.sw_version,
+            )
+            self._registered_details = details
         except Exception:
             # Device metadata is optional; never interrupt validated telemetry.
             _LOGGER.debug("Could not update scooter model in HA device registry", exc_info=True)

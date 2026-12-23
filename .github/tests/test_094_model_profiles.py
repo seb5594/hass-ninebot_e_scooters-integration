@@ -53,7 +53,7 @@ def test_ble129_pro2_uses_shared_transport_but_cannot_receive_1s_writes():
     assert not profiles.supports_write(const.MODEL, pro2, "work_mode")
 
 
-def test_conflicting_serials_disable_writes_without_changing_selected_model():
+def test_conflicting_serials_disable_writes_without_changing_selected_model(caplog):
     import logging
 
     scope = dict(identify_model=profiles.identify_model,
@@ -72,22 +72,25 @@ def test_conflicting_serials_disable_writes_without_changing_selected_model():
                           _model_conflict=False)
     identify(obj, b"25700/00015977")
     assert obj._model_identification.model == const.MODEL
-    identify(obj, "25701/00015977")
-    assert obj._model_conflict
+    for serial in ("25701/00015977", "25700/00015977", "25701/00015977"):  # Both boards, session after session.
+        identify(obj, serial)
+        assert obj._model_conflict
     assert obj.model == const.MODEL
+    assert [record.getMessage() for record in caplog.records] == [
+        "Scooter dashboard and controller serials indicate different models; writes disabled"]
 
 
-def test_verified_model_updates_ha_device_metadata_without_changing_entry():
+def test_the_device_page_follows_model_and_firmware_without_changing_the_entry():
     import logging
 
     tree = parse_source((PACKAGE_PATH / "coordinator.py").read_text())
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ScooterCoordinator")
     node = next(node for node in cls.body
-                if isinstance(node, ast.FunctionDef) and node.name == "_sync_model_to_registry")
+                if isinstance(node, ast.FunctionDef) and node.name == "_sync_device_registry")
     registry_updates = []
     domain = "ninebot_e_scooters"
-    replaced = SimpleNamespace(id="replaced-device-id", identifiers={(domain, "CC:DD")}, model="Mi Electric Scooter")
-    device = SimpleNamespace(id="stable-device-id", identifiers={(domain, "AA:BB")}, model=const.MODEL)
+    replaced = SimpleNamespace(id="replaced-device-id", identifiers={(domain, "CC:DD")}, sw_version="V1.3.4")
+    device = SimpleNamespace(id="stable-device-id", identifiers={(domain, "AA:BB")}, sw_version="V1.5.5")
     registry = SimpleNamespace(
         async_update_device=lambda *args, **kwargs: registry_updates.append((args, kwargs)),
     )
@@ -99,41 +102,39 @@ def test_verified_model_updates_ha_device_metadata_without_changing_entry():
     module = ast.Module(body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0),
                               node], type_ignores=[])
     exec(compile(ast.fix_missing_locations(module), "<device-registry>", "exec"), scope)
-    sync = scope["_sync_model_to_registry"]
+    sync = scope["_sync_device_registry"]
     obj = SimpleNamespace(display_model="Mi Electric Scooter Pro 2", model=const.MODEL,
-                          address="AA:BB", hass=object(), _registered_model=None,
+                          address="AA:BB", hass=object(), _registered_details=None,
                           entry=SimpleNamespace(entry_id="entry"),
                           _model_identification=profiles.identify_model("25701/00015977"))
-    sync(obj)
-    sync(obj)
-    assert registry_updates == [(('stable-device-id',), {
-        "model": "Mi Electric Scooter Pro 2", "manufacturer": "Xiaomi",
-    })]
+    for firmware_version in (None, None, "V1.5.7", "V1.5.7"):
+        sync(obj, SimpleNamespace(firmware_version=firmware_version))
+    pro_2 = {"model": "Mi Electric Scooter Pro 2", "manufacturer": "Xiaomi"}
+    assert registry_updates == [
+        (("stable-device-id",), {**pro_2, "sw_version": "V1.5.5"}),  # Not read yet: keep what is known.
+        (("stable-device-id",), {**pro_2, "sw_version": "V1.5.7"}),
+    ]
     assert obj.model == const.MODEL
 
 
 def test_new_auto_config_entry_persists_the_verified_model_without_reload():
     import logging
 
-    tree = parse_source((PACKAGE_PATH / "coordinator.py").read_text())
-    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ScooterCoordinator")
-    sync = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "_sync_model_to_registry")
-    scope = dict(device_registry=SimpleNamespace(
-                     async_get=lambda _hass: None, async_entries_for_config_entry=lambda *_args: []),
-                 CONF_MODEL="model", DOMAIN="ninebot_e_scooters", MANUFACTURER="Xiaomi",
-                 _LOGGER=logging.getLogger("scooter-test"))
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[sync], type_ignores=[])),
-                 "<auto-model>", "exec"), scope)
+    sync = method("_sync_device_registry", dict(
+        device_registry=SimpleNamespace(
+            async_get=lambda _hass: None, async_entries_for_config_entry=lambda *_args: []),
+        CONF_MODEL="model", DOMAIN="ninebot_e_scooters", MANUFACTURER="Xiaomi",
+        _LOGGER=logging.getLogger("scooter-test")))
     updates = []
     entry = SimpleNamespace(options={"model": profiles.AUTO_MODEL}, entry_id="entry")
     hass = SimpleNamespace(config_entries=SimpleNamespace(
         async_update_entry=lambda actual, **kw: updates.append((actual, kw))))
     obj = SimpleNamespace(_auto_model_pending=True, detected_model=const.MODEL,
                           model=profiles.AUTO_MODEL, address="AA:BB", hass=hass,
-                          entry=entry, _registered_model=None, display_model=const.MODEL)
+                          entry=entry, _registered_details=None, display_model=const.MODEL)
     obj._model_identification = profiles.identify_model("25700/00015977")
-    scope["_sync_model_to_registry"](obj)
-    scope["_sync_model_to_registry"](obj)
+    for _ in range(2):
+        sync(obj, SimpleNamespace(firmware_version=None))
     assert obj.model == const.MODEL
     assert len(updates) == 1 and updates[0][1] == {"options": {"model": const.MODEL}}
 

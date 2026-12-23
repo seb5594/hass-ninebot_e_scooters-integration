@@ -48,7 +48,8 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._auto_model_pending = self.model == AUTO_MODEL
         self._model_identification = identify_model(None, name)
         self._model_conflict = False
-        self._registered_model: str | None = None
+        # Model and firmware version as the device page shows them.
+        self._registered_details: tuple[str, str | None] | None = None
         self.poll_interval = poll_interval
         # Fixed for the lifetime of this coordinator; changing them reloads the entry.
         self.sensor_groups = selected_sensor_groups(entry.options)
@@ -79,6 +80,7 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._next_property_read_at: dict[PropertyId, float] = {}
         self._property_findings: dict[str, dict[str, Any]] = {}
         self._module_version: str | None = None
+        self._next_module_version_read_at = 0.0
         self._readings_moved_at = float("-inf")
         self._last_visit_at: datetime | None = None
 
@@ -125,9 +127,10 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._recovery_scan_count = 0
         self._existing_key_retries = 0
         self._extra_index = 0
-        self._dynamic_extra_index = 0
         self._extra_supported: dict[str, bool] = {}
         self._extra_payload_lengths: dict[str, int] = {}
+        # Board and register of every reply that could not be decoded; one warning each.
+        self._reported_layouts: set[tuple[int, int]] = set()
         self._last_protocol = "BLE129/NinebotCrypto"
         self._retry_not_before = 0.0
         self._gatt_retry_cooldown = GATT_RETRY_COOLDOWN

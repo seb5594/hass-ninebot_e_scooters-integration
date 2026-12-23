@@ -93,6 +93,8 @@ class KeyLoginScooter:
                  longest_reply: int | None = None) -> None:
         self.login_key = login_key
         self.properties = dict(PARKED_SCOOTER if properties is None else properties)
+        # Told outside the properties, by a characteristic that needs no login.
+        self.module_version = b"2.5.3_0037"
         # The properties of every request, in the order in which they were asked for.
         self.requests: list[list[tuple[int, int]]] = []
         self.logins = 0
@@ -287,7 +289,7 @@ class KeyLoginClient:
 
     async def read_gatt_char(self, characteristic) -> bytearray:
         assert characteristic.number == MODULE_VERSION
-        return bytearray(b"2.5.3_0037\x00\x00")
+        return bytearray(self._scooter.module_version + b"\x00\x00")
 
     async def disconnect(self) -> None:
         self.is_connected = False
@@ -370,6 +372,7 @@ class Garage:
         coordinator = self.coordinator
         coordinator._readings_moved_at -= seconds
         coordinator._retry_not_before -= seconds
+        coordinator._next_module_version_read_at -= seconds
         for address in coordinator._next_property_read_at:
             coordinator._next_property_read_at[address] -= seconds
         for name in ("_last_telemetry_at", "_last_visit_at"):

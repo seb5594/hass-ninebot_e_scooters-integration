@@ -355,7 +355,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         **CELL_VOLTS,
     ),
     *(_cell_voltage(index) for index in range(1, BATTERY_CELL_COUNT + 1)),
-    # Device information: versions and dates that only change with new hardware.
+    # Device information: versions and dates that only change with an update or new hardware.
     _diagnostic(
         key="firmware_version",
         sensor_group=DEVICE_INFO,

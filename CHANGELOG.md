@@ -24,6 +24,15 @@
   scooters. What is known about the 4 Ultra points to the same protocol, but nobody has published a
   reading of it. If you own one, please report how it went.
   [docs/XIAOMI_KEY_LOGIN.md](docs/XIAOMI_KEY_LOGIN.md) tells what is proven and what is not.
+- **A firmware update or a new battery shows up.** Versions, serial number, date of manufacture
+  and designed capacity were read once and then kept, on a Ninebot, M365 and M365 Pro even across
+  restarts of Home Assistant. They are now read again on every new connection, and the device page
+  follows the firmware version.
+- **The battery health of an M365 and M365 Pro moves again.** It never went beyond its first
+  reading. It is now refreshed every two minutes while the scooter is connected.
+- **One warning instead of hundreds.** If a reply cannot be decoded, for example because a
+  replacement battery knows no date of manufacture, the log says so once per register and no longer
+  every two minutes.
 
 ## 2026.12.23
 

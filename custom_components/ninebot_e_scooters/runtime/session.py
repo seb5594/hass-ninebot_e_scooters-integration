@@ -657,6 +657,7 @@ class SessionMixin:
         """Open the original M365 55 AA NUS session, without a pairing key."""
         ble_device = self._take_advertised_device()
         self._stage = "m365_legacy_gatt_connect"
+        self._next_setting_read_at = {}
         self._gatt_attempt_active = True
         try:
             self._client = await self._async_establish_client(ble_device)

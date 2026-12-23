@@ -108,6 +108,12 @@ ordered by target/index; byte-offset structures follow wire order. The Xiaomi
 optional read schedule retains its existing priority order to preserve which
 measurements appear first on the reference scooter.
 
+Versions, serial numbers and dates of manufacture cannot change while a scooter is connected.
+Until such a value is known it is asked for like any other. From then on one read per session is
+enough, and it waits until the session is a minute old. The newer Xiaomi scooters, whose sessions
+are short, are asked once a day instead. The coordinator also keeps the firmware version on the
+device page current; Home Assistant itself only takes it over when it adds an entity.
+
 Silence is expensive, because a read waits 1.2 seconds for its reply. `BoardWatch` therefore
 gives up on a Ninebot board for the rest of a poll after two unanswered reads, unless the board
 answered something else in that poll, and asks a silent board once per poll until it is back.

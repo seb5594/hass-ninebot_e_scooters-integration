@@ -17,6 +17,7 @@ from ..protocols.ninebot.registers import (
     RegisterMap,
     RegisterSpec,
 )
+from .constants import KNOWN_STATIC_READ_DELAY, ONCE_PER_SESSION
 
 OPTIONAL_READ_INTERVAL = 60
 UNANSWERED_READ_INTERVAL = 300
@@ -109,6 +110,7 @@ class NinebotMixin:
             return replies
         loop = asyncio.get_running_loop()
         now = loop.time()
+        self._let_known_registers_wait(now)
         if untried := [spec for spec in registers.optional
                        if _optional_key(spec) not in self._next_setting_read_at]:
             deadline = now + FIRST_READ_BUDGET
@@ -128,14 +130,19 @@ class NinebotMixin:
                 break
         return replies
 
+    def _let_known_registers_wait(self, now: float) -> None:
+        """Spend the first poll of a session on values that may have changed since the last one."""
+        for spec in self._register_map.optional:
+            if spec.static and self._is_known(spec.fields[0]):
+                self._next_setting_read_at.setdefault(_optional_key(spec), now + KNOWN_STATIC_READ_DELAY)
+
     async def _async_read_optional(
         self, spec: RegisterSpec, now: float, replies: list[NinebotPacket]
     ) -> bool:
-        """Read one optional block unless it is static and known; True if a request went out."""
+        """Read one optional block; True if a request went out."""
         key = _optional_key(spec)
-        self._next_setting_read_at[key] = now + OPTIONAL_READ_INTERVAL
-        if spec.static and self.data is not None and getattr(self.data, spec.fields[0]) is not None:
-            return False
+        is_settled = spec.static and self._is_known(spec.fields[0])
+        self._next_setting_read_at[key] = ONCE_PER_SESSION if is_settled else now + OPTIONAL_READ_INTERVAL
         ask = self._boards.may_answer(spec.target)
         response = await self._async_read_ninebot_block(spec) if ask else None
         if response is not None:

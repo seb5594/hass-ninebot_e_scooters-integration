@@ -33,7 +33,8 @@ from custom_components.ninebot_e_scooters.const import (  # noqa: E402
 from custom_components.ninebot_e_scooters.helpers.storage import storage_key  # noqa: E402
 from custom_components.ninebot_e_scooters.models.profiles import AUTO_MODEL  # noqa: E402
 from custom_components.ninebot_e_scooters.protocols.ninebot.packet import DeviceId  # noqa: E402
-from custom_components.ninebot_e_scooters.runtime import connection  # noqa: E402
+from custom_components.ninebot_e_scooters.protocols.ninebot.registers import CLASSIC_REGISTERS  # noqa: E402
+from custom_components.ninebot_e_scooters.runtime import connection, ninebot  # noqa: E402
 from custom_components.ninebot_e_scooters.runtime.constants import TELEMETRY_SAVE_DELAY  # noqa: E402
 
 from scooter_simulator import (  # noqa: E402
@@ -48,7 +49,7 @@ ADDRESS = "AA:BB:CC:DD:EE:01"
 NAME = "NBScooter1234"
 PASSWORD = "ab" * 16
 PARKED_MAX_G2 = {
-    DeviceId.ESC: {0x1D: words(0), 0x25: words(2350), 0x29: (120123).to_bytes(4, "little")},
+    DeviceId.ESC: {0x1A: words(0x0128), 0x1D: words(0), 0x25: words(2350), 0x29: (120123).to_bytes(4, "little")},
     DeviceId.BMS: {0x31: words(7650, 80, 12, 4120), 0x35: bytes((45, 46))},
 }
 
@@ -110,6 +111,27 @@ async def test_the_device_page_names_the_recognised_model(hass, live_scooter):
     (device,) = device_registry.async_entries_for_config_entry(device_registry.async_get(hass), entry.entry_id)
     assert (device.manufacturer, device.model) == ("Segway-Ninebot", "Ninebot Max G2")
     assert entry.options[CONF_MODEL] == "Ninebot Max G2"
+
+
+async def test_the_device_page_follows_a_firmware_update(hass, live_scooter, monkeypatch):
+    """Home Assistant takes the version over from the entities, but only when it adds them."""
+    entry, client = live_scooter
+    coordinator, scooter = entry.runtime_data, client.scooter
+
+    def shown_version():
+        registry = device_registry.async_get(hass)
+        (device,) = device_registry.async_entries_for_config_entry(registry, entry.entry_id)
+        return device.sw_version
+
+    assert shown_version() == "V1.2.8"
+    scooter.store(DeviceId.ESC, 0x1A, words(0x0129))
+    await coordinator._async_disconnect()
+    scooter.accept_new_link()
+    monkeypatch.setattr(ninebot, "KNOWN_STATIC_READ_DELAY", 0)
+    await bring_into_range(coordinator, SimulatedGattClient(scooter), NAME)
+    for _ in CLASSIC_REGISTERS.optional:
+        await coordinator.async_refresh()
+    assert shown_version() == "V1.2.9"
 
 
 async def test_readings_are_written_once_in_a_while(hass, hass_storage, live_scooter):
