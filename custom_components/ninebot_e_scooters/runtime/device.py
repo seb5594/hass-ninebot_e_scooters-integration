@@ -99,6 +99,11 @@ class DeviceMixin:
         return self._login_key.hex() if self._login_key is not None else None
 
     @property
+    def lacks_login_key(self) -> bool:
+        """Whether the scooter only answers its owner and nobody has provided the key yet."""
+        return self.needs_login_key and self._login_key is None
+
+    @property
     def waits_for_login_key(self) -> bool:
         """Whether the scooter is left alone until its owner has provided another key."""
         return self._login_blocked

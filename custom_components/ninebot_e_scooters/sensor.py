@@ -476,7 +476,9 @@ async def async_setup_entry(
     # Existing IDs may still be referenced by dashboards and automations.
     async_remove_entities(hass, Platform.SENSOR, coordinator.address,
                           (*OBSOLETE_SENSOR_KEYS, *switched_off_keys))
-    if provided is not None:
+    # Enabling makes Home Assistant reload the entry a little later, which closes the dialog
+    # that asks for a missing key. Without the key there is nothing to show anyway.
+    if provided is not None and not coordinator.lacks_login_key:
         async_enable_entities(hass, Platform.SENSOR, coordinator.address, wanted_keys)
     async_add_entities(ScooterSensor(coordinator, description) for description in wanted)
 

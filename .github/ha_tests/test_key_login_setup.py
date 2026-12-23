@@ -4,6 +4,7 @@ The scooter and the servers of Xiaomi are the simulators of the regular suite. E
 in between is real: the dialog, the config entry, the first session and the entities.
 """
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -11,11 +12,15 @@ import pytest
 
 pytest.importorskip("pytest_homeassistant_custom_component")
 
-from homeassistant.config_entries import ConfigEntryState  # noqa: E402
+from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY, ConfigEntryState  # noqa: E402
 from homeassistant.const import CONF_ADDRESS, MAJOR_VERSION, MINOR_VERSION  # noqa: E402
 from homeassistant.helpers import device_registry, entity_registry  # noqa: E402
 from homeassistant.helpers.translation import async_get_translations  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
+from homeassistant.util import dt as dt_util  # noqa: E402
+from pytest_homeassistant_custom_component.common import (  # noqa: E402
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.ninebot_e_scooters import config_flow_key, diagnostics  # noqa: E402
 from custom_components.ninebot_e_scooters.const import (  # noqa: E402
@@ -395,6 +400,29 @@ async def test_choosing_such_a_model_in_the_options_asks_for_the_key(hass):
     options = await hass.config_entries.options.async_init(entry.entry_id)
     assert CONF_PAIRING_PASSWORD not in options["data_schema"].schema
     hass.config_entries.options.async_abort(options["flow_id"])
+
+    # The reported range starts disabled on a 1S and enabled on the new model. Home Assistant
+    # reloads an entry some time after one of its sensors was enabled, and that closes the dialog.
+    # So this has to wait until the owner has entered the key.
+    async def let_home_assistant_reload():
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=RELOAD_AFTER_UPDATE_DELAY + 1))
+        await hass.async_block_till_done()
+
+    coordinator = entry.runtime_data
+    await let_home_assistant_reload()
+    assert entry.runtime_data is coordinator
+    (still_open,) = hass.config_entries.flow.async_progress()
+    assert still_open["flow_id"] == flow["flow_id"]
+
+    dialog = Dialog(hass, {**flow, "type": "menu", "menu_options": ["manual_key"]})
+    await dialog.choose("manual_key")
+    assert (await dialog.send(account_key=LOGIN_KEY.hex()))["reason"] == "key_saved"
+    await hass.async_block_till_done()
+    registry = entity_registry.async_get(hass)
+    reported_range = registry.async_get_entity_id("sensor", DOMAIN, f"{ADDRESS}_remaining_range")
+    assert registry.async_get(reported_range).disabled_by is None
+    await let_home_assistant_reload()
+    assert entry.state is ConfigEntryState.LOADED and not entry.runtime_data.lacks_login_key
 
 
 @pytest.mark.skipif(HA_VERSION < (2024, 4), reason="reconfigure flows arrived in 2024.4")

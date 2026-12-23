@@ -227,6 +227,16 @@ def test_cells_an_earlier_release_disabled_are_enabled_again(platforms):
     assert platforms.registry.disabled_by[flags] == RegistryEntryDisabler.USER
 
 
+def test_sensors_of_a_scooter_without_its_key_are_enabled_later(platforms):
+    """Home Assistant reloads the entry after that, which would close the question for the key."""
+    model = "Xiaomi Electric Scooter 4 Ultra"
+    reported = platforms.registry.add("sensor", f"{ADDRESS}_remaining_range", RegistryEntryDisabler.INTEGRATION)
+    platforms.set_up(model)
+    assert platforms.registry.disabled_by[reported] == RegistryEntryDisabler.INTEGRATION
+    platforms.set_up(model, data={"login_key": "ab" * 32})
+    assert platforms.registry.disabled_by[reported] is None
+
+
 def test_status_codes_start_hidden(platforms):
     _coordinator, added = platforms.set_up("Ninebot E2 Pro", ALL_GROUPS)
     hidden = {entity.entity_description.key for entity in added["sensor"]
