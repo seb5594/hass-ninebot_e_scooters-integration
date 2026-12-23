@@ -25,13 +25,13 @@ def test_saved_session_probe_timeout_after_transport_reset_reports_disconnection
         old_queue = state._packet_queue
 
         async def write(_payload):
-            async def reset_transport():
-                await asyncio.sleep(0.002)
+            def reset_transport():
                 state._crypto = None
                 state._client = None
                 state._packet_queue = asyncio.Queue()
 
-            asyncio.create_task(reset_transport())
+            # Runs as soon as the request waits for its reply, long before that times out.
+            asyncio.get_running_loop().call_soon(reset_transport)
 
         state._async_write_packet = write
         state._stage = "ble129_saved_session_probe"
