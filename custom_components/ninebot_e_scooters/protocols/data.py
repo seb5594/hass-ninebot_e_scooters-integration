@@ -27,6 +27,8 @@ class ScooterData:
     battery_temperature_1_c: float | None = None
     battery_temperature_2_c: float | None = None
     battery_cell_voltages: tuple[float, ...] = ()
+    # Only some scooters report it; the others are judged by the sign of the current.
+    is_charging: bool | None = None
 
     speed_kmh: float | None = None
     speed_average_kmh: float | None = None
