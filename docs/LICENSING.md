@@ -21,4 +21,16 @@ Zwei Dinge gehören zur Einordnung dazu:
 - Die 16 Byte `FIRMWARE_SEED` sind ein Wert aus der Scooter-Firmware. Ohne ihn spricht kein
   Programm mit diesen Scootern; er steht in jeder öffentlichen Implementierung.
 
+## Neuere Xiaomi-Scooter
+
+Die Anmeldung mit dem Schlüssel des Besitzers (`protocols/miot/crypto.py`,
+`protocols/miot/frames.py`) und die Anfragen an das Xiaomi-Konto (`helpers/xiaomi_cloud.py`)
+gehen auf Projekte zurück, die ebenfalls unter der MIT-Lizenz stehen. Ihre Copyright-Vermerke
+und der Lizenztext liegen der Integration in
+[NOTICE.md](../custom_components/ninebot_e_scooters/NOTICE.md) bei und müssen bei einer
+Weitergabe erhalten bleiben.
+
+Von Projekten unter einer anderen Lizenz oder ohne Lizenz wurden nur Fakten übernommen, also
+Nummern, Datentypen und Einheiten der Messwerte, aber kein Code.
+
 [THIRD_PARTY.md](THIRD_PARTY.md) dokumentiert die Herkunft der übrigen Teile.

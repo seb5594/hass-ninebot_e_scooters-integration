@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thank you for testing! Most models were implemented from public protocol documentation
-        and only one has been verified on real hardware, so **every report decides which
+        and only a few have been verified on real hardware, so **every report decides which
         model is marked as working**. A one-line "works" helps as much as a bug report.
 
         Deutsch ist willkommen.
@@ -20,6 +20,8 @@ body:
         - Xiaomi Mi Electric Scooter Essential
         - Xiaomi M365 (four-dot display)
         - Xiaomi M365 Pro
+        - Xiaomi Electric Scooter 4 Ultra
+        - Xiaomi Electric Scooter 4 Pro (2nd Gen) / 5 / 5 Pro / 5 Max
         - Ninebot ES1 / ES2 / ES3 / ES4
         - Ninebot Max G30 family
         - Ninebot E22 / E25 / E45
@@ -38,7 +40,7 @@ body:
         - Everything works
         - Works, but some values or controls are missing or wrong
         - Found only after adding it manually
-        - Pairing or connecting fails
+        - Setup, pairing or connecting fails
         - Does not work at all
     validations:
       required: true
@@ -49,11 +51,11 @@ body:
       description: Tick everything that works. Leave out what does not.
       options:
         - label: The scooter was found automatically
-        - label: Setup and pairing finished
+        - label: Setup finished (pairing, or the key from the Xiaomi account)
         - label: Battery level and odometer match the manufacturer app
         - label: Speed, trip distance and riding data (if enabled)
         - label: It reconnects by itself after a Home Assistant restart
-        - label: Lock, cruise control or tail light can be switched (Xiaomi only)
+        - label: Lock, cruise control or tail light can be switched (Xiaomi 1S; on the Ninebot E2 Pro only the lock)
   - type: dropdown
     id: bluetooth
     attributes:

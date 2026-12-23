@@ -6,6 +6,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
+from urllib.parse import unquote
 
 import pytest
 
@@ -100,3 +101,12 @@ def test_readme_count_matches_the_model_table(readme, summary):
          "Verified on hardware", "Auf Hardware geprüft", "Verificado em hardware", "Verificato su hardware")))
     announced = re.search(summary, text, re.IGNORECASE)
     assert announced and (int(announced[1]), int(announced[2])) == (verified, len(table_rows))
+
+
+@pytest.mark.parametrize("readme", ["README.md", "docs/README.de.md", "docs/README.pt-BR.md", "docs/README.it.md"])
+def test_report_links_name_a_choice_of_the_form(readme):
+    """GitHub silently ignores a prefilled model that is not worded like one of the options."""
+    form = (REPO / ".github/ISSUE_TEMPLATE/scooter-report.yml").read_text()
+    choices = set(re.findall(r"^        - (.+)$", form, re.MULTILINE))
+    links = re.findall(r"scooter-report\.yml&model=([^)\s]+)\)", (REPO / readme).read_text())
+    assert links and {unquote(model) for model in links} <= choices

@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+- **Xiaomi 4 Ultra, 4 Pro (2nd Gen), 5, 5 Pro and 5 Max, as an experiment.** These scooters know no
+  pairing with a button. They only answer a host that has the key the Xiaomi account of the owner
+  keeps for them. Setup recognizes them by their product number and fetches that key once: scan a
+  QR code or open a link, allow the sign-in on Xiaomi's own page, enter the PIN of the scooter.
+  Home Assistant never sees the password and stores neither the sign-in nor the PIN. A key that
+  another tool has read can be entered as well. From then on everything runs over Bluetooth, as
+  with every other model.
+- **What they show:** battery level, charging state, remaining capacity, range, odometer, voltage,
+  current and power. With the optional sensor groups also temperatures, battery health, charge
+  cycles, energy delivered, average speed, trip distance, ride mode, error code, serial number and
+  versions. They are read-only; no setting is ever written. The current speed is not available.
+- **Mi Home keeps working next to it.** Such a scooter takes one connection at a time, so Home
+  Assistant only stays connected while the values change and otherwise looks every five minutes. The
+  connection sensor stays on in between.
+- **A changed key is noticed.** Adding the scooter in Mi Home again gives it a new key. After two
+  refusals Home Assistant asks for it and leaves the scooter alone until then.
+- **Renamed Xiaomi scooters are found.** So far only the 1S was recognized by its product number,
+  whatever name it had been given. Now the M365, M365 Pro, Pro 2 and Essential are as well.
+- **Not yet confirmed for the 4 Ultra.** Other projects have read the four sibling models on real
+  scooters. What is known about the 4 Ultra points to the same protocol, but nobody has published a
+  reading of it. If you own one, please report how it went.
+  [docs/XIAOMI_KEY_LOGIN.md](docs/XIAOMI_KEY_LOGIN.md) tells what is proven and what is not.
+
 ## 2026.12.23
 
 - **No more button presses after the first pairing.** A Max G2 remembers the password Home

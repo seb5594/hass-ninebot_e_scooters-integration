@@ -26,6 +26,17 @@ login with a stored password. The register contents follow the public sources, s
 tests show that a model resolves to its adapter, asks only for documented registers and
 decodes them. They cannot show that a source matches a given firmware.
 
+`.github/tests/key_login_simulator.py` is the counterpart for the newer Xiaomi scooters: the
+scooter's half of the login, written from the protocol description without using code of the
+integration. It refuses another key, reports changes nobody asked for, claims to have lost
+fragments, swallows requests and answers fewer properties than it was asked for, because scooters
+do all of that.
+`test_key_login_protocol.py` also decodes packets recorded from a real 5 Max, and makes sure that
+the pairing secret and the factory reset (3.6 and 4.6) are never asked for.
+`xiaomi_cloud_simulator.py` takes the place of the Xiaomi servers. It checks the token and both
+signatures of every request and encrypts its answers with an RC4 of its own. No test contacts
+Xiaomi. None of this proves anything about a 4 Ultra, see [XIAOMI_KEY_LOGIN.md](XIAOMI_KEY_LOGIN.md).
+
 The regular suite uses Home Assistant doubles; `helpers/compat.py` is loaded for real, around those
 doubles. A second suite in `.github/ha_tests` runs the integration inside a genuine Home
 Assistant core: config, options and reconfigure flows, entity creation and naming, asset
@@ -53,6 +64,16 @@ behave with a real adapter. The README tells which models were verified on hardw
 5. Test temporary range loss and competing-app disconnection. Verify key retention and growing retry pauses.
 6. Physically verify controls while stationary. Confirm controls become unavailable with stale speed or link loss.
 7. Reload/unload during a pending request; ensure old-client cleanup precedes a new client.
+
+## Newer Xiaomi scooters
+
+1. Add the scooter in Mi Home, set it up through the sign-in, and once more with a key by hand.
+2. Compare every value with Mi Home, switched on, then while charging. Check the sign of the current.
+3. Download the diagnostics. `properties` shows the type and the value for each address, and whether
+   it was used. A value that Mi Home knows, but that was not used here, hints at another property list.
+4. Leave it parked for ten minutes and connect Mi Home in between. Switch it off and on again.
+5. Enter a wrong PIN once. The dialog has to ask again instead of saving the scooter.
+6. Never ask for or write 3.6 and 4.6, and never publish the key or the PIN.
 
 ## Each new Ninebot model
 

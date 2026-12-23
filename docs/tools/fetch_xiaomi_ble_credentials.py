@@ -6,12 +6,12 @@ BLE pairing ("P4", in docs/PROTOCOL_SOURCES.md) needs a key fetched from
 Xiaomi's cloud. A peer-reviewed paper on that exact protocol (cited in that
 file) says otherwise: pairing is confirmed locally, by holding the scooter's
 headlight button, the same way this integration's own Ninebot and Xiaomi 1S
-pairing already works, and needs no cloud account or pre-shared key. What
-this script fetches is still real and still useful for a device that was
-already bound through Mi Home (so it does not need pairing again), or for
-other Xiaomi BLE devices (such as passive sensors) that do rely on a
-cloud-issued key the same way — just not, as far as that paper establishes,
-for pairing with a scooter from scratch.
+pairing already works, and needs no cloud account or pre-shared key. The
+scooters Xiaomi released later (4 Ultra, 5, 5 Pro and others) do ask for a key
+from the account, but for another, longer one, which the integration fetches
+itself during setup (docs/XIAOMI_KEY_LOGIN.md). What this script fetches opens
+no scooter; it is still useful for other Xiaomi BLE devices, such as passive
+sensors, that rely on a cloud-issued key.
 
 Run this yourself, on your own machine. It is not part of the Home Assistant
 integration and nothing it does goes through Home Assistant or this
@@ -38,9 +38,8 @@ What this can get, and what it cannot:
     public that could be found; the attempt may simply fail, and if it
     does, this script says so plainly rather than guessing at a result.
 
-Nothing fetched here is used automatically: copy the values this script
-prints into this integration's configuration yourself, if and when it
-offers a field for them.
+The integration has no use for these values: the field for a key in its setup
+expects the longer one.
 
 Protocol reference: this reimplements the openly published Xiaomi cloud
 login and request-signing algorithm that PiotrMachowski/Xiaomi-cloud-tokens-
@@ -274,7 +273,7 @@ def main() -> None:
 
     for index, device in enumerate(devices):
         print(f"  [{index}] {device.get('name')!r} (model {device.get('model')}, did {device.get('did')})")
-    choice = input("\nWhich one is the scooter? Enter its number: ").strip()
+    choice = input("\nWhich device? Enter its number: ").strip()
     try:
         device = devices[int(choice)]
     except (ValueError, IndexError):

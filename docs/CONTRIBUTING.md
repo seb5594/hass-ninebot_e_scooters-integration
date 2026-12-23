@@ -66,6 +66,22 @@ Test short data, wrong source/destination and unsupported opcodes too. Controlle
 `0x17` contains pairing credentials and must not become telemetry. Keep uncertain
 reads optional and backed off. Missing optional registers must not destroy good sessions.
 
+## Add a value of a newer Xiaomi scooter
+
+The scooters that ask for their owner's key have MIoT properties in place of registers. Add a
+`PropertySpec` to `KEY_LOGIN_PROPERTIES` in `protocols/miot/properties.py` and name the source in
+the module docstring:
+
+```python
+PropertySpec(PropertyId(3, 12), "battery_health_percent", ValueType.UINT8, bounds=PERCENT)
+```
+
+The type and the bounds matter as much as the address: a reply of another type, or outside of the
+bounds, is dropped. Only what is worth a request on every poll belongs in `core`. A model that
+numbers its values differently, like the Elite or the 6 series, needs a `PropertyMap` of its own.
+Never add 3.6, the pairing secret of the owner, or 4.6, which resets the scooter.
+[XIAOMI_KEY_LOGIN.md](XIAOMI_KEY_LOGIN.md) describes the protocol.
+
 ## New authentication and controls
 
 A new frame prefix or handshake needs a separate implementation. `5A A5`,
@@ -84,7 +100,7 @@ authorize a write. Review [THIRD_PARTY.md](THIRD_PARTY.md) before publication.
 1. Fork the repository and create a branch, for example `model/g30-variant`.
 2. Make one focused change; add protocol fixtures and run the checks above.
 3. Open a pull request describing the model/firmware, expected behavior and test results.
-4. Include hardware evidence before changing a profile to verified. Never submit app keys.
+4. Include hardware evidence before changing a profile to verified. Never submit app keys, login keys or PINs.
 
 For reports without code, follow [COMPATIBILITY.md](COMPATIBILITY.md). A successful
 read on one firmware is a result for that firmware, not a claim for a whole family.
