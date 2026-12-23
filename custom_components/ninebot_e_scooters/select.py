@@ -43,7 +43,7 @@ class ScooterKersSelect(ScooterEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         if option not in KERS_VALUES:
-            raise ValueError("Ungültige KERS-Stufe")
+            raise ValueError("Unknown KERS level")
         await self.coordinator.async_set_kers_mode(KERS_VALUES[option])
 
 
@@ -73,5 +73,5 @@ class ScooterRideModeSelect(ScooterEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         if option not in RIDE_MODE_VALUES_1S:
-            raise ValueError("Ungültiger Fahrmodus")
+            raise ValueError("Unknown riding mode")
         await self.coordinator.async_set_ride_mode(RIDE_MODE_VALUES_1S[option])

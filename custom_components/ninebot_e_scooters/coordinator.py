@@ -27,7 +27,7 @@ from .runtime.session import SessionMixin
 from .runtime.requests import RequestsMixin
 from .runtime.telemetry import TelemetryMixin
 from .runtime.controls import ControlsMixin
-from .runtime.ninebot import NinebotMixin
+from .runtime.ninebot import BoardWatch, NinebotMixin
 from .helpers.utilities import ConnectionBackoff, parse_app_key
 from .runtime.errors import ScooterConnectionError as ScooterConnectionError
 
@@ -54,6 +54,9 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         transport = self.transport_profile
         self._host_id = transport.host_id if transport is not None else DeviceId.PHONE
         self._ninebot_optional_index = 0
+        self._boards = BoardWatch()
+        # Optional registers without a reply and when to try them again; survives reconnects.
+        self._unanswered_until: dict[str, float] = {}
         stored_key = entry.data.get("app_key")
         if stored_key:
             self._app_key = parse_app_key(stored_key)
@@ -63,7 +66,6 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
 
         self._pairing_completed = bool(entry.data.get("paired", False))
         self._pairing_failed = False  # retained for older diagnostics; transient timeouts never set it
-        self._last_pairing_notice_at = 0.0
         self._last_transport_notice_at = 0.0
         self._transport_failures = 0
         self._command_lock = asyncio.Lock()
@@ -79,19 +81,16 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._pairing_serial: bytes | None = None
         self._pending_pair_confirmation: NinebotPacket | None = None
         self._pending_pair_ack: NinebotPacket | None = None
-        self._last_raw_packets: tuple[str, ...] = ()
         self._last_services: tuple[str, ...] = ()
         self._last_characteristics: tuple[str, ...] = ()
         self._handshake_board = DeviceId.DASHBOARD
         # From the 0x5B reply: whether some host has already paired with the scooter.
         self._scooter_has_session_password: bool | None = None
-        self._last_notification: str | None = None
         self._last_error: str | None = None
         self._last_telemetry_at: datetime | None = None
         self._telemetry_store = Store(hass, 1, storage_key(address), private=True)
         self._feedback_invitation = FeedbackInvitation(hass, entry.entry_id, address)
-        self._saved_snapshot: dict[str, Any] | None = None
-        self._last_saved_at = 0.0
+        self._save_pending = False
         self._last_speed_at: datetime | None = None
         self._setting_read_at: dict[str, datetime] = {}
         self._next_setting_read_at: dict[str, float] = {}

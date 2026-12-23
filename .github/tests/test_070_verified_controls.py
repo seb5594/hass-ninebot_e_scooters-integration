@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2] / "custom_components" / "ninebot_e_sc
 
 def test_short_kers_reply_does_not_claim_cruise_or_light():
     data = protocol.ScooterData(is_cruise_on=True, is_tail_light_on=True)
-    reply = protocol.ScooterMessage(0x20, 1, 0x7B, b"\x02\x00", b"")
+    reply = protocol.ScooterMessage(0x20, 1, 0x7B, b"\x02\x00")
     assert protocol.apply_message(data, reply)
     assert data.kers_mode == 2
     assert data.is_cruise_on is True and data.is_tail_light_on is True
@@ -31,7 +31,7 @@ def test_short_kers_reply_does_not_claim_cruise_or_light():
 
 def test_unknown_lock_word_does_not_unlock_a_locked_scooter():
     data = protocol.ScooterData(is_lock_on=True)
-    reply = protocol.ScooterMessage(0x20, 1, 0xB2, b"\x00\x08", b"")
+    reply = protocol.ScooterMessage(0x20, 1, 0xB2, b"\x00\x08")
     assert not protocol.apply_message(data, reply)
     assert data.is_lock_on is True
 
@@ -49,7 +49,7 @@ def test_1s_write_uses_03_and_waits_for_verified_readback():
     namespace = dict(asyncio=asyncio, replace=replace, datetime=datetime, UTC=UTC,
         NinebotPacket=PKT.NinebotPacket, ScooterMessage=protocol.ScooterMessage,
         apply_message=protocol.apply_message, make_read=PKT.make_read,
-        ScooterConnectionError=RuntimeError, SOURCE_PHONE=0x3E, TARGET_ESC=0x20,
+        ScooterConnectionError=RuntimeError, control_error=RuntimeError, SOURCE_PHONE=0x3E, TARGET_ESC=0x20,
         CMD_READ=1, CMD_READ_ACK=4, CMD_WRITE=2, CMD_WRITE_NO_REPLY=3,
         CMD_WRITE_ACK=5, _LOGGER=SimpleNamespace(info=lambda *args: None))
     add_protocol_symbols(namespace)
@@ -147,6 +147,7 @@ def test_saved_key_reads_before_requesting_pairing_again():
         obj._extra_supported = {}
         obj._extra_payload_lengths = {}
         obj._next_setting_read_at = {}
+        obj._unanswered_until = {}
         obj._pairing_completed = True
         obj._app_key = bytes(16)
         obj._last_seen_rssi = -40
@@ -192,18 +193,18 @@ def test_saved_pairing_key_does_not_reload_scooter_entry():
             reloaded.append(entry_id)
 
         hass = SimpleNamespace(config_entries=SimpleNamespace(async_reload=reload))
-        key = "ab" * 16
-        entry = SimpleNamespace(entry_id="scooter", options={}, data={"app_key": key},
-            runtime_data=SimpleNamespace(poll_interval=10, model="Mi Electric Scooter 1S",
+        key, address = "ab" * 16, "AA:BB:CC:DD:EE:FF"
+        entry = SimpleNamespace(entry_id="scooter", options={}, data={"address": address, "app_key": key},
+            runtime_data=SimpleNamespace(poll_interval=10, model="Mi Electric Scooter 1S", address=address,
                                          sensor_groups=frozenset(), app_key_hex=key))
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == []
         # A completed pairing stores the key that is already in use.
-        entry.data = {"app_key": key, "paired": True}
+        entry.data = {"address": address, "app_key": key, "paired": True}
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == []
         # A pairing password from the options form replaces it.
-        entry.data = {"app_key": "cd" * 16, "paired": True}
+        entry.data = {"address": address, "app_key": "cd" * 16, "paired": True}
         await namespace["_async_options_updated"](hass, entry)
         assert reloaded == ["scooter"]
         reloaded.clear()

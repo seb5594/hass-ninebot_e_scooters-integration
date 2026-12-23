@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2] / 'custom_components' / 'ninebot_e_sc
 
 
 def reply(index, payload, source=0x20):
-    return protocol.ScooterMessage(direction=source, read_write=1, attribute=index, payload=payload, raw=b'')
+    return protocol.ScooterMessage(direction=source, read_write=1, attribute=index, payload=payload)
 
 
 def test_legacy_12x_ble_version_and_invalid_unknown():

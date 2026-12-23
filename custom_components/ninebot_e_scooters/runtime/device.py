@@ -150,7 +150,10 @@ class DeviceMixin:
             return
         try:
             registry = device_registry.async_get(self.hass)
-            device = registry.async_get_device(identifiers={(DOMAIN, self.address)})
+            device = next((
+                device for device in device_registry.async_entries_for_config_entry(registry, self.entry.entry_id)
+                if (DOMAIN, self.address) in device.identifiers
+            ), None)
             if device is None:
                 return
             if device.model != self.display_model:
@@ -178,9 +181,13 @@ class DeviceMixin:
 
     @property
     def telemetry_stale(self) -> bool:
-        """True unless a completed telemetry read and BLE session are current."""
+        """True unless a completed telemetry read and BLE session are current.
+
+        In standby a scooter keeps its session but answers no read, so the age
+        of the last answer counts as well.
+        """
         return (
-            self._last_telemetry_at is None
+            not self.telemetry_cache_valid
             or not self.last_update_success
             or not self._session_ready
         )
@@ -282,7 +289,6 @@ class DeviceMixin:
             "characteristics": list(self._last_characteristics),
             "handshake_board": f"0x{self._handshake_board:02X}",
             "scooter_has_session_password": self._scooter_has_session_password,
-            "last_notification": self._last_notification,
             "raw_notification_count": self._raw_notification_count,
             "notification_callback_errors": self._notification_callback_errors,
             "rejected_crypto_frames": self._rejected_crypto_frames,
@@ -293,7 +299,7 @@ class DeviceMixin:
             "recovery_scan_count": self._recovery_scan_count,
             "existing_key_retries": self._existing_key_retries,
             "optional_registers": dict(self._extra_supported),
+            "unanswered_registers": sorted(self._unanswered_until),
             "optional_payload_lengths": dict(self._extra_payload_lengths),
-            "data": self.data.as_dict(include_raw=False) if self.data else {},
-            "raw_packets": list(self._last_raw_packets),
+            "data": self.data.as_dict() if self.data else {},
         }

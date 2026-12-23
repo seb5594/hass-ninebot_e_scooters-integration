@@ -34,7 +34,7 @@ package.__path__ = [str(PACKAGE_PATH)]
 sys.modules["custom_components.ninebot_e_scooters"] = package
 
 const = load_module("const")
-wire = load_module("protocols.constants")
+packets = load_module("protocols.ninebot.packet")
 protocol = load_module("protocols.xiaomi")
 
 PacketParser = protocol.PacketParser
@@ -43,8 +43,8 @@ ScooterData = protocol.ScooterData
 apply_message = protocol.apply_message
 parse_message = protocol.parse_message
 
-MOTOR_TO_MASTER = wire.MOTOR_TO_MASTER
-READ = wire.READ
+MOTOR_TO_MASTER = packets.LegacyM365Reply.ESC
+READ = packets.PacketOpcode.READ
 
 
 def test_packet_roundtrip() -> None:
@@ -100,6 +100,25 @@ def test_motor_info_mapping_matches_m365py_layout() -> None:
     assert data.frame_temperature_c == 28.0
 
 
+def test_a_long_day_does_not_turn_uptime_and_trip_negative() -> None:
+    """Both are unsigned: nine hours of charging already pass the signed range."""
+    import struct
+
+    payload = bytes(8) + struct.pack("<HhHIHHh", 80, 0, 0, 1000, 40_000, 36_000, -15)
+    data = ScooterData()
+    assert apply_message(data, protocol.ScooterMessage(
+        direction=0x20, read_write=0x01, attribute=0xB0, payload=payload.ljust(32, b"\x00")))
+    assert (data.trip_distance_m, data.uptime_s) == (40_000, 36_000)
+    assert data.frame_temperature_c == -1.5
+
+
+def test_derived_battery_values_stay_readable() -> None:
+    data = ScooterData(battery_voltage_v=36.92, battery_current_a=-0.07,
+                       battery_cell_voltages=(3.692, 3.671, 3.688))
+    assert data.battery_power_w == -2.6
+    assert data.battery_cell_delta_v == 0.021
+
+
 def test_battery_info_current_scales_by_100_not_10() -> None:
     import struct
 
@@ -107,7 +126,7 @@ def test_battery_info_current_scales_by_100_not_10() -> None:
     data = ScooterData()
     message = protocol.ScooterMessage(
         direction=0x22, read_write=0x01, attribute=0x31,
-        payload=payload, raw=b"",
+        payload=payload,
     )
     assert apply_message(data, message)
     assert data.battery_current_a == -3.45

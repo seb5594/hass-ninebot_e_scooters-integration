@@ -1,6 +1,6 @@
 """Every selectable model, driven through a full session against a simulated scooter.
 
-Only the Xiaomi 1S has been checked on hardware. For the other models these
+The README tells which models have been checked on hardware. For the others these
 tests are the closest substitute: the simulator holds a register file laid out
 as the public sources document it (docs/PROTOCOL_SOURCES.md) and answers the
 real coordinator over fragmented, encrypted GATT. They prove that each model
@@ -10,6 +10,7 @@ they cannot prove that the sources match every firmware.
 
 import asyncio
 import struct
+import sys
 
 import pytest
 
@@ -60,6 +61,8 @@ from test_runtime_import import runtime  # noqa: F401  (pytest fixture)
 
 READ_ONLY_SESSION_COMMANDS = {CMD_INIT, CMD_PING, CMD_PAIR, CMD_READ}
 NINEBOT_NAME = "NBScooter1234"
+SAVED_PASSWORD = bytes.fromhex("ab" * 16)  # The key the runtime fixture stores.
+NOBODY_PRESSES_THE_BUTTON = 10_000
 
 
 def classic_ninebot_boards(serial: bytes) -> dict:
@@ -144,6 +147,105 @@ def test_classic_ninebot_pairs_and_reads_every_documented_register(
     asyncio.run(check())
 
 
+async def connect_classic_ninebot(runtime, model, serial, **options):  # noqa: F811
+    """A coordinator that is about to poll a classic Ninebot, and the scooter itself."""
+    scooter, _ = runtime(model)
+    answer_quickly(scooter)
+    transport = scooter.transport_profile
+    simulated = SimulatedScooter(NINEBOT_NAME, serial, classic_ninebot_boards(serial),
+                                 host_id=transport.host_id, **options)
+    await bring_into_range(scooter, SimulatedGattClient(simulated, transport.uart), NINEBOT_NAME)
+    return scooter, simulated
+
+
+@pytest.fixture
+def button_window(runtime, monkeypatch):  # noqa: F811
+    """Nobody waits half a minute for a button press in these tests."""
+    session = sys.modules["custom_components.ninebot_e_scooters.runtime.session"]
+    monkeypatch.setattr(session, "STORED_KEY_RECOVERY_TIMEOUT", 0.5)
+    monkeypatch.setattr(session, "PAIRING_RETRY_INTERVAL", 0.05)
+    monkeypatch.setattr(session, "PAIRING_RETRY_PAUSE", 0.0)
+
+
+@pytest.mark.usefixtures("button_window")
+@pytest.mark.parametrize("model,serial,revealed_model", CLASSIC_NINEBOT_SCOOTERS,
+                         ids=[scooter[0] for scooter in CLASSIC_NINEBOT_SCOOTERS])
+def test_classic_ninebot_reconnects_without_the_power_button(
+        runtime, model, serial, revealed_model):  # noqa: F811
+    """Issue 42: a Max G2 asked for the button on every reconnect, although it knew the password."""
+    async def check():
+        scooter, simulated = await connect_classic_ninebot(
+            runtime, model, serial, stored_password=SAVED_PASSWORD,
+            pings_until_button_press=NOBODY_PRESSES_THE_BUTTON)
+
+        data = await poll(scooter)
+
+        assert scooter._authentication_mode == "stored_password_login"
+        assert simulated.commands()[:2] == [CMD_INIT, CMD_PAIR]
+        assert CMD_PING not in simulated.commands(), "0x5C asks the owner for the button"
+        assert data.battery_percent == 80
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+def test_the_button_is_pressed_once_and_never_again(runtime):  # noqa: F811
+    async def check():
+        scooter, simulated = await connect_classic_ninebot(
+            runtime, "Ninebot Max G2", b"01GXE2319C0338", pings_until_button_press=1)
+        scooter._pairing_completed = False
+        await poll(scooter)
+        assert scooter._authentication_mode == "first_pairing"
+
+        for _ in range(2):
+            await scooter._async_disconnect()
+            simulated.accept_new_link()
+            await bring_into_range(scooter, SimulatedGattClient(simulated), NINEBOT_NAME)
+            await poll(scooter)
+            assert scooter._authentication_mode == "stored_password_login"
+            assert CMD_PING not in simulated.commands()
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+@pytest.mark.usefixtures("button_window")
+@pytest.mark.parametrize("pings_until_button_press,expected_mode", [
+    pytest.param(0, "stored_key_exchange", id="confirmed-at-once"),
+    pytest.param(5, "stored_key_reconfirmed", id="button-pressed"),
+])
+def test_a_password_replaced_by_the_vendor_app_can_be_set_again(
+        runtime, pings_until_button_press, expected_mode):  # noqa: F811
+    async def check():
+        scooter, simulated = await connect_classic_ninebot(
+            runtime, "Ninebot Max G2", b"01GXE2319C0338", stored_password=bytes(16),
+            pings_until_button_press=pings_until_button_press)
+
+        data = await poll(scooter)
+
+        assert scooter._authentication_mode == expected_mode
+        assert simulated.stored_password == SAVED_PASSWORD
+        assert data.battery_percent == 80
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("stored_password,expected_mode,first_commands", [
+    pytest.param(None, "verified_read_after_5b", [CMD_INIT, CMD_READ], id="nothing-stored"),
+    pytest.param(SAVED_PASSWORD, "stored_password_login", [CMD_INIT, CMD_PAIR], id="ours-stored"),
+])
+def test_the_scooter_says_whether_a_login_is_worth_trying(
+        runtime, stored_password, expected_mode, first_commands):  # noqa: F811
+    """Firmware that serves reads without a login is not slowed down by a hopeless one."""
+    async def check():
+        scooter, simulated = await connect_classic_ninebot(
+            runtime, "Ninebot G30D", b"N4GEC2110C1234", stored_password=stored_password,
+            answers_before_login=True)
+        await poll(scooter)
+        assert scooter._authentication_mode == expected_mode
+        assert simulated.commands()[:2] == first_commands
+        await scooter.async_shutdown()
+    asyncio.run(check())
+
+
 def xiaomi_boards() -> dict:
     """Register file of a parked, unlocked Xiaomi scooter as the 1S lays it out."""
     lock_and_flags = bytes(8)
@@ -164,7 +266,8 @@ def test_other_xiaomi_models_read_the_shared_blocks_and_stay_read_only(
     async def check():
         scooter, _ = runtime(model)
         answer_quickly(scooter)
-        simulated = SimulatedScooter(name, serial, xiaomi_boards(), read_reply_command=CMD_READ)
+        simulated = SimulatedScooter(name, serial, xiaomi_boards(), read_reply_command=CMD_READ,
+                                     answers_before_login=True)
         await bring_into_range(scooter, SimulatedGattClient(simulated), name)
 
         data = await poll(scooter, times=2)

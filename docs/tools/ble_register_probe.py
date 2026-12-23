@@ -320,7 +320,7 @@ def poll_like_the_integration(read, packet_module, registers_module, map_name: s
         f"unanswered: {' '.join(missing) or 'none'}")
     for field in fields(data):
         value = getattr(data, field.name)
-        if value in (None, (), "") or field.name == "raw_packets":
+        if value in (None, (), ""):
             continue
         if field.name == "serial":
             value = f"{str(value)[:7]}xxxxxxx"

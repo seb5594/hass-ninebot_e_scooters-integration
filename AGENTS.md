@@ -45,7 +45,10 @@ Home Assistant is not installed in this environment. CI runs the same suite, plu
   (`README.md`, `docs/README.*.md`); a change to the model table goes into all four, and
   `test_feedback_invitation.py` checks that the verified count matches the table.
 - Entity unique IDs (`{address}_{key}`) never change.
-- Every Ninebot family is read-only. Writes exist only for the verified Xiaomi 1S profile.
+- Ninebot families are read-only, except for the lock of the E2 Pro
+  (`RegisterMap.writable_fields`). All other writes exist only for the verified Xiaomi 1S profile.
+- A command that is refused or not confirmed raises `control_error(key)`. The key needs its
+  English text in `runtime/errors.py` and a translation under `exceptions`.
 - Entities are created only when the scooter's register map can fill them
   (`RegisterMap.provided_fields`, `sensor.SENSOR_FIELDS`). A new sensor key needs an entry
   there if its key is not the `ScooterData` field name.

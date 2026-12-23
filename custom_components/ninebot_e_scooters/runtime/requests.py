@@ -34,7 +34,6 @@ class RequestsMixin:
         """Accumulate BLE fragments and decode complete Ninebot frames."""
         if not payload:
             return
-        self._last_notification = payload.hex()
         self._raw_notification_count += 1
         _LOGGER.debug("Scooter BLE <- encrypted fragment: length=%d", len(payload))
         self._rx_buffer.extend(payload)
@@ -115,7 +114,7 @@ class RequestsMixin:
             self._last_frame_issue = None
             # Only log message metadata; payload may include serial/key material.
             self._last_reply_command = f"0x{packet.command:02X}/0x{packet.index:02X}"
-            _LOGGER.info(
+            _LOGGER.debug(
                 "Scooter BLE received: src=0x%02X dst=0x%02X "
                 "command=0x%02X argument=0x%02X payload_len=%d",
                 packet.source, packet.target,
@@ -215,7 +214,7 @@ class RequestsMixin:
                 if packet is None:
                     raise ScooterConnectionError("Scooter GATT link was lost during pairing")
                 if matches(packet) and (request.command == CMD_INIT or packet.index == PairingStatus.CONFIRMED):
-                    _LOGGER.info(
+                    _LOGGER.debug(
                         "Scooter BLE accepted late reply: command=0x%02X",
                         packet.command,
                     )
@@ -235,12 +234,12 @@ class RequestsMixin:
         logical = request.pack()
         encrypted = encrypted_override if encrypted_override is not None else crypto.encrypt(logical)
         # 0x5C contains raw application key. Do not log the logical bytes.
-        _LOGGER.info(
+        _LOGGER.debug(
             "Scooter BLE sending: phase=%s command=0x%02X argument=0x%02X frame_len=%d",
             self._stage, request.command, request.index, len(encrypted),
         )
         await self._async_write_packet(encrypted)
-        _LOGGER.info("Scooter BLE write completed: phase=%s", self._stage)
+        _LOGGER.debug("Scooter BLE write completed: phase=%s", self._stage)
         if (self._client is not client or not client.is_connected
                 or self._crypto is not crypto or self._packet_queue is not packet_queue):
             raise ScooterConnectionError("Scooter GATT link was lost during BLE129 write")

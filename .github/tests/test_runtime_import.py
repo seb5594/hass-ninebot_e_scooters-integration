@@ -32,8 +32,8 @@ def runtime(monkeypatch):
         def __init__(self, *args, **kwargs):
             self.saved = None
 
-        def async_delay_save(self, callback, delay):
-            self.saved = callback()
+        def async_delay_save(self, data_func, delay):
+            self.pending = data_func
 
         async def async_save(self, data):
             self.saved = data
@@ -58,8 +58,12 @@ def runtime(monkeypatch):
 
     module("bleak", BleakClient=object)
     module("bleak.exc", BleakError=BleakError)
+    async def no_stale_link(address):
+        return None
+
     module("bleak_retry_connector", BleakClientWithServiceCache=object,
-           BleakOutOfConnectionSlotsError=BleakError, establish_connection=no_connect)
+           BleakOutOfConnectionSlotsError=BleakError, establish_connection=no_connect,
+           get_device=no_stale_link, close_stale_connections=no_connect)
     module("homeassistant", __path__=[])
     module("homeassistant.const", MAJOR_VERSION=2026, MINOR_VERSION=9, Platform=SimpleNamespace(
         SENSOR="sensor", BINARY_SENSOR="binary_sensor", SWITCH="switch", LOCK="lock", SELECT="select"))
@@ -73,7 +77,7 @@ def runtime(monkeypatch):
     module("homeassistant.core", CoreState=state, HomeAssistant=object)
     module("homeassistant.exceptions", HomeAssistantError=HAError)
     registry = module("homeassistant.helpers.device_registry", DeviceInfo=dict,
-                      async_get=lambda hass: SimpleNamespace(async_get_device=lambda **kwargs: None))
+                      async_get=lambda hass: None, async_entries_for_config_entry=lambda registry, entry_id: [])
     issues = module("homeassistant.helpers.issue_registry", async_create_issue=lambda *args, **kwargs: None,
                     async_delete_issue=lambda *args, **kwargs: None,
                     IssueSeverity=SimpleNamespace(WARNING="warning", ERROR="error"))
@@ -95,9 +99,13 @@ def runtime(monkeypatch):
     hass = SimpleNamespace(state=state.running, config_entries=SimpleNamespace(
         async_update_entry=lambda entry, **kwargs: updates.append(kwargs)))
 
+    def create_background_task(hass, target, name, eager_start=True):
+        return asyncio.get_running_loop().create_task(target, name=name)
+
     def create(model):
         entry = SimpleNamespace(data={"app_key": "ab" * 16, "paired": True},
-                                options={"model": model}, entry_id="test")
+                                options={"model": model}, entry_id="test",
+                                async_create_background_task=create_background_task)
         return implementation.ScooterCoordinator(hass, entry, "AA:BB:CC:DD:EE:FF", "NBScooter1234"), updates
     return create
 
@@ -155,7 +163,8 @@ def test_saved_session_handles_fragmented_encrypted_gatt_without_new_pairing(run
     async def check():
         scooter, updates = runtime(model)
         scooter.device_name = name
-        simulated = SimulatedScooter(name, serial, boards, host_id=scooter._host_id, read_reply_command=1)
+        simulated = SimulatedScooter(name, serial, boards, host_id=scooter._host_id, read_reply_command=1,
+                                     answers_before_login=True)
         client = SimulatedGattClient(simulated)
 
         async def establish(device):

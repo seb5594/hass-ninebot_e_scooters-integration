@@ -68,40 +68,6 @@ def test_link_lost_during_packet_write_never_starts_waiting_on_replaced_queue():
     asyncio.run(check())
 
 
-def test_config_entry_unload_waits_until_in_flight_request_finishes():
-    tree = parse_source(COORD.read_text())
-    klass = next(node for node in tree.body if isinstance(node, ast.ClassDef)
-                 and node.name == "ScooterCoordinator")
-    shutdown = next(node for node in klass.body if isinstance(node, ast.AsyncFunctionDef)
-                    and node.name == "async_shutdown")
-    unit = ast.Module(body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0),
-                            shutdown], type_ignores=[])
-    namespace = {"asyncio": asyncio}
-    exec(compile(ast.fix_missing_locations(unit), str(COORD), "exec"), namespace)
-
-    async def check():
-        lock = asyncio.Lock()
-        calls = []
-
-        async def disconnect():
-            calls.append("disconnected")
-
-        state = SimpleNamespace(
-            _shutting_down=False, data=None, _saved_snapshot=None,
-            _rearm_task=None, _command_lock=lock, _async_disconnect=disconnect,
-            _packet_queue=asyncio.Queue(),
-        )
-        async with lock:
-            unload = asyncio.create_task(namespace["async_shutdown"](state))
-            await asyncio.sleep(0)
-            assert state._shutting_down and not calls
-            assert state._packet_queue.get_nowait() is None
-        await unload
-        assert calls == ["disconnected"]
-
-    asyncio.run(check())
-
-
 def test_connected_translation_is_renamed_without_changing_entity_identity():
     import json
 

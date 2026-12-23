@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from .data import ScooterData
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum
@@ -38,10 +37,6 @@ from .constants import (
     ATTR_SUPPLEMENTARY,
     ATTR_TAIL_LIGHT,
     ATTR_TRIP_INFO,
-    MASTER_TO_BATTERY,
-    MASTER_TO_MOTOR,
-    READ,
-    WRITE,
 )
 
 HEADER = b"\x55\xAA"
@@ -97,7 +92,6 @@ class ScooterMessage:
     read_write: int
     attribute: int
     payload: bytes
-    raw: bytes
 
 
 def _format_packed_version(value: int) -> str:
@@ -105,75 +99,6 @@ def _format_packed_version(value: int) -> str:
     text = f"{value:04x}"
     text = text.lstrip("0") or "0"
     return f"V{'.'.join(text)}"
-
-
-def make_read(direction: int, attribute: int, parameter: int) -> bytes:
-    """Build a read command."""
-    return ScooterCommand(direction, READ, attribute, bytes([parameter])).build()
-
-
-def make_write(direction: int, attribute: int, payload: bytes) -> bytes:
-    """Build a write command."""
-    return ScooterCommand(direction, WRITE, attribute, payload).build()
-
-
-def standard_read_commands() -> tuple[tuple[str, bytes], ...]:
-    """Return the supported legacy M365 read requests."""
-    return (
-        (
-            "general_info",
-            make_read(MASTER_TO_MOTOR, ATTR_GENERAL_INFO, RegisterReadSize.GENERAL_INFO),
-        ),
-        (
-            "motor_info",
-            make_read(MASTER_TO_MOTOR, ATTR_MOTOR_INFO, RegisterReadSize.FAST_TELEMETRY),
-        ),
-        (
-            "battery_info",
-            make_read(MASTER_TO_BATTERY, ATTR_BATTERY_INFO, RegisterReadSize.TRIP_AND_BATTERY),
-        ),
-        (
-            "cell_voltages",
-            make_read(MASTER_TO_BATTERY, ATTR_BATTERY_CELL_VOLTAGES, RegisterReadSize.BMS_CELLS),
-        ),
-        (
-            "trip_info",
-            make_read(MASTER_TO_MOTOR, ATTR_TRIP_INFO, RegisterReadSize.TRIP_AND_BATTERY),
-        ),
-        (
-            "distance_left",
-            make_read(MASTER_TO_MOTOR, ATTR_DISTANCE_LEFT, RegisterReadSize.WORD),
-        ),
-        (
-            "speed",
-            make_read(MASTER_TO_MOTOR, ATTR_SPEED, RegisterReadSize.WORD),
-        ),
-        (
-            "cruise",
-            make_read(MASTER_TO_MOTOR, ATTR_CRUISE, RegisterReadSize.WORD),
-        ),
-        (
-            "tail_light",
-            make_read(MASTER_TO_MOTOR, ATTR_TAIL_LIGHT, RegisterReadSize.WORD),
-        ),
-        (
-            "lock",
-            make_read(MASTER_TO_MOTOR, ATTR_GET_LOCK, RegisterReadSize.WORD),
-        ),
-        (
-            "supplementary",
-            make_read(MASTER_TO_BATTERY, ATTR_SUPPLEMENTARY, RegisterReadSize.SUPPLEMENTARY),
-        ),
-    )
-
-
-def tail_light_command(enabled: bool) -> bytes:
-    """Build the tail-light write command."""
-    return make_write(
-        MASTER_TO_MOTOR,
-        ATTR_TAIL_LIGHT,
-        b"\x02\x00" if enabled else b"\x00\x00",
-    )
 
 
 def parse_message(raw: bytes) -> ScooterMessage | None:
@@ -208,7 +133,6 @@ def parse_message(raw: bytes) -> ScooterMessage | None:
         read_write=raw[LegacyFrameOffset.COMMAND],
         attribute=raw[LegacyFrameOffset.REGISTER],
         payload=payload,
-        raw=raw,
     )
 
 
@@ -399,7 +323,8 @@ def apply_message(data: ScooterData, message: ScooterMessage) -> bool:
             uptime_raw,
             temperature_raw,
         ) = struct.unpack_from(
-            "<HhHIhhh",
+            # m365py reads trip and uptime as signed; uptime turned negative after nine hours.
+            "<HhHIHHh",
             message.payload,
             Xiaomi1sFastTelemetry.VALUES_OFFSET,
         )
@@ -514,12 +439,3 @@ def apply_message(data: ScooterData, message: ScooterMessage) -> bool:
         return True
 
     return False
-
-
-def merge_messages(messages: Iterable[ScooterMessage]) -> ScooterData:
-    """Convert protocol messages into one data object."""
-    data = ScooterData()
-    for message in messages:
-        apply_message(data, message)
-    data.raw_packets = tuple(message.raw.hex() for message in messages)[-20:]
-    return data

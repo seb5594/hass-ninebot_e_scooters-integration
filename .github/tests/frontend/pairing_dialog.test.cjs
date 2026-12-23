@@ -8,18 +8,22 @@ const vm = require("node:vm");
 
 const BUTTON_REQUEST = '<img src="/api/ninebot_e_scooters/power_button.gif">';
 
-function frontend(language) {
+function frontend(language, answers = []) {
   const elements = [];
   const timers = new Map();
   let nextTimer = 1;
   const listeners = {};
   let receive;
+  let everySecond;
   const connection = {
     connected: true,
+    subscriptions: 0,
     subscribeMessage(callback, request) {
       assert.equal(request.type, "persistent_notification/subscribe");
+      connection.subscriptions += 1;
       receive = callback;
-      return Promise.resolve(() => {});
+      const error = answers.shift();
+      return error ? Promise.reject(error) : Promise.resolve(() => {});
     },
   };
   const document = {
@@ -43,7 +47,8 @@ function frontend(language) {
   const filename = path.join(__dirname, "../../../custom_components/ninebot_e_scooters/assets/pairing_dialog.js");
   vm.runInNewContext(fs.readFileSync(filename, "utf8"), {
     document,
-    setInterval() {},
+    setInterval(callback) { everySecond = callback; return "every second"; },
+    clearInterval(id) { if (id === "every second") everySecond = undefined; },
     setTimeout(callback) { timers.set(nextTimer, callback); return nextTimer++; },
     clearTimeout(id) { timers.delete(id); },
   });
@@ -60,8 +65,48 @@ function frontend(language) {
   function notifyOnly(type, id, message = BUTTON_REQUEST) {
     receive({ type, notifications: { [id]: { notification_id: id, message } } });
   }
-  return { elements, document, notify, notifyOnly, elapse, listeners };
+  // Lets the answer to the last request arrive before the next second passes.
+  async function seconds(count) {
+    for (let second = 0; second < count; second += 1) {
+      await new Promise(setImmediate);
+      everySecond?.();
+    }
+    await new Promise(setImmediate);
+  }
+  return {
+    connection, elements, document, notify, notifyOnly, elapse, listeners, seconds,
+    isWaiting: () => everySecond !== undefined,
+  };
 }
+
+test("the page stops looking for the connection once it is subscribed", async () => {
+  const view = frontend();
+  await view.seconds(3);
+  assert.equal(view.connection.subscriptions, 1);
+  assert.equal(view.isWaiting(), false);
+});
+
+test("a subscription that fails is tried again", async () => {
+  const view = frontend("en", [{ code: 3, message: "Connection lost" }]);
+  await view.seconds(3);
+  assert.equal(view.connection.subscriptions, 2);
+  assert.equal(view.isWaiting(), false);
+});
+
+test("a Home Assistant without the notification stream is asked only once", async () => {
+  const view = frontend("en", [{ code: "unknown_command" }, { code: "unknown_command" }]);
+  await view.seconds(3);
+  assert.equal(view.connection.subscriptions, 1);
+  assert.equal(view.isWaiting(), false);
+});
+
+test("nothing is requested while the frontend is offline", async () => {
+  const view = frontend("en", [{ code: 3, message: "Connection lost" }]);
+  view.connection.connected = false;
+  await view.seconds(3);
+  assert.equal(view.connection.subscriptions, 1);
+  assert.equal(view.isWaiting(), true);
+});
 
 test("pairing opens a centered accessible modal and dismisses on completion", () => {
   const view = frontend();

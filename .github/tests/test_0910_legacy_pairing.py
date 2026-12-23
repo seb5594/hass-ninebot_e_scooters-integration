@@ -145,7 +145,7 @@ const document = {
   };}
 };
 const timers = [];
-vm.runInNewContext(process.argv[1], {document, setInterval() {}, Promise,
+vm.runInNewContext(process.argv[1], {document, setInterval() {}, clearInterval() {}, Promise,
   setTimeout(callback) { timers.push(callback); return timers.length; }, clearTimeout() {}});
 const elapse = () => { while (timers.length) timers.shift()(); };
 const id="ninebot_e_scooters_pair_test";

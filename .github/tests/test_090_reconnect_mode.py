@@ -29,7 +29,7 @@ def method(name, namespace):
 
 def test_controller_mode_accepts_only_known_two_byte_values():
     data = protocol.ScooterData(work_mode=0)
-    reply = lambda source, raw: protocol.ScooterMessage(source, 1, 0x75, raw, b"")
+    reply = lambda source, raw: protocol.ScooterMessage(source, 1, 0x75, raw)
     assert protocol.apply_message(data, reply(0x20, b"\x02\x00"))
     assert data.work_mode == 2
     assert not protocol.apply_message(data, reply(0x22, b"\x01\x00"))
@@ -38,7 +38,8 @@ def test_controller_mode_accepts_only_known_two_byte_values():
 
 
 def test_1s_mode_write_requires_live_register_and_verified_readback():
-    func = method("async_set_ride_mode", {"MODEL": "1S", "ScooterConnectionError": ScooterConnectionError})
+    func = method("async_set_ride_mode", {"MODEL": "1S", "ScooterConnectionError": ScooterConnectionError,
+                                           "control_error": ScooterConnectionError})
 
     async def check():
         writes = []
@@ -133,7 +134,7 @@ def test_5c00_does_not_fake_authenticated_reconnect():
             _pending_ble_device=SimpleNamespace(name="MIScooter"), _pending_ble_name="MIScooter",
             _pending_seen_at=asyncio.get_running_loop().time(), address="AA:BB",
             device_name="MIScooter", _rx_buffer=bytearray(), _packet_queue=asyncio.Queue(),
-            _next_setting_read_at={}, _pairing_completed=True, _app_key=bytes(16))
+            _next_setting_read_at={}, _unanswered_until={}, _pairing_completed=True, _app_key=bytes(16))
         obj._identify_serial = lambda _serial: None
 
         reads = []

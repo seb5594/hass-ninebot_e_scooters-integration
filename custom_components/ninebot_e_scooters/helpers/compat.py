@@ -20,6 +20,7 @@ from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import Entity
 
 try:  # Home Assistant 2024.7+
@@ -52,11 +53,10 @@ __all__ = [
     "async_register_scooter_callback",
     "async_register_static_files",
     "async_request_active_scan",
-    "async_update_reload_and_abort",
     "clear_advertisement_history",
     "create_background_task",
-    "describe_unreachable_scooter",
     "description_dataclass",
+    "error_translation",
     "sensor_description_attributes",
     "supports_progress_task",
 ]
@@ -85,25 +85,19 @@ def sensor_description_attributes(**attributes: Any) -> dict[str, Any]:
     }
 
 
+def error_translation(domain: str, key: str) -> dict[str, str]:
+    """Arguments of an error that the frontend shows in the language of its user (2023.12+)."""
+    if "translation_key" not in inspect.signature(HomeAssistantError.__init__).parameters:
+        return {}
+    return {"translation_domain": domain, "translation_key": key}
+
+
 def _accepts(function: Callable[..., Any], keyword: str) -> bool:
     """Tell whether a Home Assistant function takes the given keyword argument."""
     parameters = inspect.signature(function).parameters
     return keyword in parameters or any(
         parameter.kind is inspect.Parameter.VAR_KEYWORD for parameter in parameters.values()
     )
-
-
-def async_update_reload_and_abort(
-    flow: Any, entry: ConfigEntry, updates: dict[str, Any], reason: str
-) -> ConfigFlowResult:
-    """Merge `updates` into the entry data, reload it and end the flow.
-
-    Home Assistant 2024.11+ merges `data_updates` itself; earlier releases only
-    know `data`, which replaces the stored data as a whole.
-    """
-    if _accepts(flow.async_update_reload_and_abort, "data_updates"):
-        return flow.async_update_reload_and_abort(entry, data_updates=updates, reason=reason)
-    return flow.async_update_reload_and_abort(entry, data={**entry.data, **updates}, reason=reason)
 
 
 def async_create_flow_task(
@@ -199,16 +193,6 @@ def clear_advertisement_history(hass: HomeAssistant, address: str) -> None:
     clear = getattr(bluetooth, "async_clear_advertisement_history", None)
     if clear is not None:
         clear(hass, address)
-
-
-def describe_unreachable_scooter(hass: HomeAssistant, address: str) -> str:
-    """Explain why no Bluetooth path to the scooter exists, as precisely as possible."""
-    diagnose = getattr(bluetooth, "async_address_reachability_diagnostics", None)
-    intent = getattr(bluetooth, "BluetoothReachabilityIntent", None)
-    if diagnose is not None and intent is not None:
-        return str(diagnose(hass, address, intent.CONNECTION))
-    scanners = bluetooth.async_scanner_count(hass, connectable=True)
-    return f"{scanners} connectable Bluetooth scanner(s) available, none has seen {address}"
 
 
 def async_register_scooter_callback(

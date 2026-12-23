@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -17,6 +18,22 @@ TO_REDACT = (
     "address", "serial", "app_key", "bluetooth_name", "device_name", "title",
     "last_bluez_path", "last_seen_scanner_source", "connected_scanner_source", "scanner_source",
 )
+REDACTED = "**REDACTED**"
+# Error texts name the scooter or a proxy as AA:BB:CC:DD:EE:FF, BlueZ paths as AA_BB_CC_DD_EE_FF.
+BLUETOOTH_ADDRESS = re.compile(r"(?:[0-9A-F]{2}[:_-]){5}[0-9A-F]{2}", re.IGNORECASE)
+
+
+def _redact_texts(value: Any, scooter_name: str) -> Any:
+    """Remove Bluetooth addresses and the scooter's name from texts at any depth."""
+    if isinstance(value, dict):
+        return {key: _redact_texts(item, scooter_name) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact_texts(item, scooter_name) for item in value]
+    if not isinstance(value, str):
+        return value
+    value = BLUETOOTH_ADDRESS.sub(REDACTED, value)
+    # The name ends with digits of the serial number.
+    return value.replace(scooter_name, REDACTED) if scooter_name else value
 
 
 async def async_get_config_entry_diagnostics(
@@ -34,11 +51,6 @@ async def async_get_config_entry_diagnostics(
     if coordinator is not None:
         diagnostics = dict(coordinator.diagnostics)
         services = list(getattr(coordinator, "_last_services", ()))
-        # Raw binary notifications can contain device-identifying content.
-        # The counters, last decoded reply and validation errors are sufficient
-        # for the current connection/pairing troubleshooting workflow.
-        diagnostics.pop("last_notification", None)
-        diagnostics.pop("raw_packets", None)
         # Scanner identifiers can also be dictionary keys, outside HA's field redaction.
         for name in ("scanner_short_disconnects", "scanner_retry_cooldown_remaining_s"):
             if isinstance(diagnostics.get(name), dict):
@@ -46,11 +58,7 @@ async def async_get_config_entry_diagnostics(
                     f"scanner_{index}": value
                     for index, value in enumerate(diagnostics[name].values(), start=1)
                 }
-        address = entry.data.get("address")
-        if address and isinstance(diagnostics.get("last_error"), str):
-            diagnostics["last_error"] = diagnostics["last_error"].replace(
-                address, "**REDACTED**"
-            )
+        diagnostics = _redact_texts(diagnostics, entry.data.get("bluetooth_name", entry.title))
 
     return {
         "diagnostics_schema": 2,

@@ -18,8 +18,9 @@ except ImportError:  # pragma: no cover
 from homeassistant.components import bluetooth
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.loader import async_get_integration
 
@@ -100,17 +101,29 @@ async def _async_options_updated(hass: HomeAssistant, entry: NinebotScooterConfi
     # actual option, or the first successful pairing would tear down its link.
     # A pairing password entered in the options replaces the key in use.
     coordinator = entry.runtime_data
-    if (coordinator.app_key_hex != entry.data.get("app_key")
+    if (coordinator.address != entry.data["address"]
+            or coordinator.app_key_hex != entry.data.get("app_key")
             or coordinator.poll_interval != int(entry.options.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL))
             or coordinator.model != configured_model(entry.options.get(CONF_MODEL, MODEL))
             or coordinator.sensor_groups != selected_sensor_groups(entry.options)):
         await hass.config_entries.async_reload(entry.entry_id)
 
 
+def _correct_unique_id(hass: HomeAssistant, entry: NinebotScooterConfigEntry) -> None:
+    """Reconfiguring used to leave the ID of the previous scooter behind (up to 2026.12.21).
+
+    Home Assistant then kept discovering the current scooter as a new one.
+    """
+    address = entry.data["address"]
+    if not any(other.unique_id == address for other in hass.config_entries.async_entries(DOMAIN)):
+        hass.config_entries.async_update_entry(entry, unique_id=address)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntry) -> bool:
     """Create entities at boot; register Bluetooth only when startup is finished."""
     setup_at = asyncio.get_running_loop().time()
     _LOGGER.info("Xiaomi Scooter config-entry setup started (HA state=%s)", hass.state)
+    _correct_unique_id(hass, entry)
     coordinator = ScooterCoordinator(
         hass,
         entry=entry,
@@ -124,6 +137,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
         # Releases before 2023.12 keep only a weak reference to the listener,
         # so it has to be a module-level function rather than a closure.
         entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+
+    async def _release_scooter(_event) -> None:
+        """Hang up with Home Assistant; BlueZ would keep the link open without it."""
+        await coordinator.async_shutdown()
+
+    entry.async_on_unload(hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _release_scooter))
 
     bluetooth_activated = False
     refresh_task: asyncio.Task | None = None
@@ -227,6 +246,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
                 coordinator._client is not None and coordinator._client.is_connected
             ) or coordinator._pending_ble_device is not None or coordinator._command_lock.locked():
                 return
+            await coordinator.async_close_stale_link()
             try:
                 await async_request_active_scan(hass, duration=4.0)
             except Exception:
@@ -279,22 +299,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntr
         entry.async_on_unload(_cancel_start_listener)
     return True
 
-# REMOVED: Keep config-entry deletion separate from this model-support change.
-# It needs its own Home Assistant lifecycle test before it is introduced.
-#
-# async def async_remove_config_entry_device(
-#     hass: HomeAssistant, entry: NinebotScooterConfigEntry, device_entry
-# ) -> bool:
-#     """Offer Delete on the device page.
-#
-#     An entry holds exactly one scooter, so deleting the scooter's device deletes
-#     the entry with it; any other device of the entry is a leftover and just goes.
-#     """
-#     address = entry.data["address"].upper()
-#     if any(domain == DOMAIN and identifier.upper() == address
-#            for domain, identifier in device_entry.identifiers):
-#         hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
-#     return True
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: NinebotScooterConfigEntry, device: DeviceEntry
+) -> bool:
+    """Offer Delete for the device of a scooter that was replaced by another one.
+
+    Reconfiguring leaves that device behind, because dashboards and automations may
+    still use its entities. The current scooter is deleted together with its entry.
+    """
+    return (DOMAIN, entry.data["address"]) not in device.identifiers
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: NinebotScooterConfigEntry) -> None:

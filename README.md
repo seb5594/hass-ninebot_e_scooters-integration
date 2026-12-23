@@ -131,10 +131,11 @@ The default polling interval is ten seconds; the options allow five to 120 secon
 scooter 20–30 seconds is often enough.
 
 A working session stays open. After an interruption the next attempt needs a fresh Bluetooth
-sighting. A stored session is checked first with an encrypted read. Timeouts do not replace the
-app key. Repeated failures lengthen the pause; an unconfirmed pairing is retried after one
-minute at the earliest. This is meant to reduce unnecessary reconnects. Connection tones
-triggered by the firmware can still occur.
+sighting. A Ninebot that still knows the password from the first pairing is logged in with it,
+without pressing the power button. Other stored sessions are checked with an encrypted read first.
+Timeouts do not replace the app key. Repeated failures lengthen the pause; an unconfirmed pairing
+is retried after one minute at the earliest. This is meant to reduce unnecessary reconnects.
+Connection tones triggered by the firmware can still occur.
 
 Battery level, capacity, voltage, current and power, the odometer, the range reported by the
 scooter and the connection are always created. Further sensors come in groups that start switched
@@ -144,13 +145,16 @@ device information and raw status codes. Tick them during setup or later under *
 unticking a group removes its sensors again. The model and firmware are also shown on the
 device page.
 
-Measured values carry `last_live_telemetry` and `value_is_cached`. After more than ten minutes
-old values are no longer reported as available. The 1S reference range is a simple estimate from
-the battery percentage.
+Every measured value carries `value_is_cached`, which is `false` while the scooter is connected.
+When the connection is lost, the last values stay visible: `value_is_cached` turns `true` and
+`last_live_telemetry` tells when they were read. The state "Charging" is the only exception: ten
+minutes after the last reading it becomes unknown, because the scooter may have been unplugged in
+the meantime. The 1S reference range is a simple estimate from the battery percentage.
 
 Lock, tail light, recuperation, ride mode and cruise control stay limited to the confirmed
-Xiaomi 1S profile. Controls need current standstill telemetry and confirmed read-back. For
-Ninebot these control entities stay unavailable.
+Xiaomi 1S profile. The Ninebot E2 Pro can be locked and unlocked as well; all other Ninebot
+models are read-only and get no controls. Controls need current standstill telemetry and confirmed
+read-back.
 
 ### Ninebot E2 Pro with BlueZ
 

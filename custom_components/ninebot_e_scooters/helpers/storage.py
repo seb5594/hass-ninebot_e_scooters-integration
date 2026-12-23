@@ -16,14 +16,13 @@ def storage_key(address: str) -> str:
 
 
 def snapshot(address: str, data: ScooterData, last_read_at: datetime | None) -> dict[str, Any]:
-    """Return JSON-safe measurements, omitting raw packets and crypto material."""
+    """Return JSON-safe measurements; crypto material is no part of them."""
     return {
         "address": address.upper(),
         "last_read_at": last_read_at.isoformat() if last_read_at is not None else None,
         "values": {
             field.name: list(value) if isinstance(value, tuple) else value
             for field in fields(ScooterData)
-            if field.name != "raw_packets"
             if (value := getattr(data, field.name)) is not None
         },
     }
@@ -36,7 +35,7 @@ def restore(payload: Any, address: str) -> tuple[ScooterData | None, datetime | 
     values = payload.get("values")
     if not isinstance(values, dict):
         return None, None
-    allowed = {field.name for field in fields(ScooterData)} - {"raw_packets"}
+    allowed = {field.name for field in fields(ScooterData)}
     cleaned = {name: value for name, value in values.items() if name in allowed}
     text_fields = {"serial", "firmware_version", "bms_version", "ble_version"}
     bool_fields = {"is_cruise_on", "is_tail_light_on", "is_lock_on"}
@@ -69,7 +68,7 @@ def restore(payload: Any, address: str) -> tuple[ScooterData | None, datetime | 
         cleaned["battery_cell_voltages"] = tuple(cells)
     data = ScooterData(**cleaned)
     if not any(getattr(data, field.name) is not None for field in fields(ScooterData)
-               if field.name not in ("raw_packets", "battery_cell_voltages")):
+               if field.name != "battery_cell_voltages"):
         return None, None
     try:
         last_read_at = datetime.fromisoformat(payload["last_read_at"])

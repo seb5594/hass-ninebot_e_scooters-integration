@@ -118,7 +118,9 @@ O intervalo de consulta padrão é de dez segundos; as opções permitem de cinc
 Para um patinete parado, 20–30 segundos costuma bastar.
 
 Uma sessão que funciona fica aberta. Depois de uma interrupção, a próxima tentativa precisa de
-um novo anúncio Bluetooth. Uma sessão salva é conferida primeiro com uma leitura criptografada.
+um novo anúncio Bluetooth. Um Ninebot que ainda lembra a senha do primeiro pareamento é conectado
+com ela, sem apertar o botão liga/desliga. As outras sessões salvas são conferidas primeiro com uma
+leitura criptografada.
 Timeouts não substituem a chave do app. Falhas repetidas aumentam a pausa; um pareamento não
 confirmado é tentado de novo depois de no mínimo um minuto. Isso serve para reduzir reconexões
 desnecessárias. Sons de conexão disparados pelo firmware ainda podem acontecer.
@@ -131,14 +133,17 @@ dispositivo e códigos de status brutos. Marque-os na configuração ou depois e
 desmarcar um grupo remove os sensores dele. O modelo e o firmware também aparecem na página do
 dispositivo.
 
-Os valores medidos trazem `last_live_telemetry` e `value_is_cached`. Depois de mais de dez
-minutos, valores antigos deixam de ser informados como disponíveis. A autonomia de referência
-do 1S é uma estimativa simples a partir da porcentagem da bateria.
+Cada valor medido traz `value_is_cached`, que é `false` enquanto o patinete está conectado. Quando
+a conexão cai, os últimos valores continuam visíveis: `value_is_cached` passa a `true` e
+`last_live_telemetry` indica quando eles foram lidos. O estado "Carregando" é a única exceção: dez
+minutos após a última leitura ele passa a ser desconhecido, porque o patinete pode ter sido
+desconectado do carregador nesse intervalo. A autonomia de referência do 1S é uma estimativa
+simples a partir da porcentagem da bateria.
 
 Trava, luz traseira, recuperação de energia, modo de pilotagem e controle de cruzeiro ficam
-restritos ao perfil confirmado do Xiaomi 1S. Os controles precisam de telemetria atual com o
-patinete parado e de confirmação por leitura. No Ninebot essas entidades de controle ficam
-indisponíveis.
+restritos ao perfil confirmado do Xiaomi 1S. O Ninebot E2 Pro também pode ser travado e
+destravado; todos os outros modelos Ninebot são somente leitura e não têm controles. Os controles
+precisam de telemetria atual com o patinete parado e de confirmação por leitura.
 
 ### Ninebot E2 Pro com BlueZ
 

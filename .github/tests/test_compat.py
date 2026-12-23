@@ -36,15 +36,6 @@ class FullBluetooth:
     def async_clear_advertisement_history(self, hass, address):
         self.cleared.append(address)
 
-    def async_address_reachability_diagnostics(self, hass, address, intent):
-        return f"diagnostics for {address} ({intent})"
-
-    class BluetoothReachabilityIntent:
-        CONNECTION = "connection"
-
-    def async_scanner_count(self, hass, connectable=True):
-        return 2
-
 
 class OldBluetooth:
     """A release from 2023: only the callback, no optional features."""
@@ -58,9 +49,6 @@ class OldBluetooth:
     def async_register_callback(self, hass, callback, match_dict, mode):
         self.registered = dict(match=match_dict, mode=mode)
         return lambda: None
-
-    def async_scanner_count(self, hass, connectable=True):
-        return 1
 
 
 def test_callback_registration_passes_every_feature_a_recent_release_offers():
@@ -94,13 +82,6 @@ def test_active_scan_and_history_reset_delegate_where_available():
     assert bluetooth.scans == [{"duration": 4.0}] and bluetooth.cleared == ["AA:BB"]
 
 
-def test_unreachable_scooter_is_explained_with_or_without_reachability_diagnostics():
-    assert "diagnostics for AA:BB (connection)" in load_compat(FullBluetooth()).describe_unreachable_scooter(
-        object(), "AA:BB")
-    assert load_compat(OldBluetooth()).describe_unreachable_scooter(object(), "AA:BB") == (
-        "1 connectable Bluetooth scanner(s) available, none has seen AA:BB")
-
-
 @dataclass
 class StaticPath:
     url_path: str
@@ -128,25 +109,14 @@ def test_static_files_fall_back_to_the_blocking_registration_of_old_releases():
     assert registered == [("/a.js", "/files/a.js", True)]
 
 
-class Flow:
-    """Flow of a recent release: the entry data is merged by Home Assistant."""
+def test_errors_carry_their_translation_where_home_assistant_accepts_one():
+    assert load_compat().error_translation("ninebot_e_scooters", "scooter_moving") == {
+        "translation_domain": "ninebot_e_scooters", "translation_key": "scooter_moving"}
 
-    def async_update_reload_and_abort(self, entry, *, data_updates=None, data=None, reason):
-        return dict(data_updates=data_updates, data=data, reason=reason)
+    class PlainError(Exception):
+        """The base error up to 2023.11."""
 
-
-class OldFlow:
-    def async_update_reload_and_abort(self, entry, *, data=None, reason):
-        return dict(data=data, reason=reason)
-
-
-def test_reconfiguration_merges_entry_data_itself_only_on_old_releases():
-    entry = SimpleNamespace(data={"address": "old", "paired": True})
-    compat = load_compat()
-    assert compat.async_update_reload_and_abort(Flow(), entry, {"address": "new"}, "done") == dict(
-        data_updates={"address": "new"}, data=None, reason="done")
-    assert compat.async_update_reload_and_abort(OldFlow(), entry, {"address": "new"}, "done") == dict(
-        data={"address": "new", "paired": True}, reason="done")
+    assert load_compat(error=PlainError).error_translation("ninebot_e_scooters", "scooter_moving") == {}
 
 
 class EntryWithEagerStart:

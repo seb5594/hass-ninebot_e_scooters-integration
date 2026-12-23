@@ -114,8 +114,10 @@ Der Standard-Leseabstand beträgt zehn Sekunden; in den Optionen sind fünf bis 
 Sekunden möglich. Für einen geparkten Scooter sind 20–30 Sekunden oft ausreichend.
 
 Eine funktionierende Sitzung bleibt bestehen. Nach einem Abbruch braucht der nächste
-Versuch eine neue, aktuelle Bluetooth-Sichtung. Zuerst wird eine gespeicherte Sitzung
-mit einem verschlüsselten Lesezugriff geprüft. Timeouts ersetzen den App-Key nicht.
+Versuch eine neue, aktuelle Bluetooth-Sichtung. Ein Ninebot, der das Passwort vom ersten
+Pairing noch kennt, wird direkt damit angemeldet, ohne dass die Einschalttaste gedrückt werden
+muss. Andere gespeicherte Sitzungen werden zuerst mit einem verschlüsselten Lesezugriff
+geprüft. Timeouts ersetzen den App-Key nicht.
 Wiederholte Fehler verlängern die Pause; ein nicht bestätigtes Pairing wird frühestens
 nach einer Minute erneut versucht. Das soll unnötige Verbindungswechsel reduzieren.
 Firmwaregesteuerte Verbindungstöne können trotzdem auftreten.
@@ -128,13 +130,17 @@ Temperaturen, Akkuzustand, Geräteinformationen und Statuscodes als Rohwert. Sie
 bei der Einrichtung oder später unter **Konfigurieren** ankreuzen; eine abgewählte Gruppe
 entfernt ihre Sensoren wieder. Modell und Firmware stehen zusätzlich auf der Geräteseite.
 
-Messwerte besitzen `last_live_telemetry` und `value_is_cached`. Nach mehr als zehn Minuten
-werden alte Messwerte nicht mehr als verfügbar markiert. Die 1S-Referenzreichweite ist eine
+Jeder Messwert trägt das Attribut `value_is_cached`. Es ist `false`, solange der Scooter
+verbunden ist. Bricht die Verbindung ab, bleiben die letzten Werte sichtbar: `value_is_cached`
+wechselt auf `true`, und `last_live_telemetry` nennt den Zeitpunkt der Messung. Die einzige
+Ausnahme ist „Wird geladen“: Zehn Minuten nach der letzten Messung wird dieser Zustand unbekannt,
+weil der Scooter inzwischen vom Ladegerät getrennt sein kann. Die 1S-Referenzreichweite ist eine
 einfache Akkuprozent-Schätzung.
 
 Schloss, Rücklicht, Rekuperation, Fahrmodus und Tempomat bleiben auf das bestätigte
-Xiaomi-1S-Profil begrenzt. Steuerungen benötigen aktuelle Stillstandstelemetrie und
-bestätigte Rücklesung. Bei Ninebot bleiben diese Steuerentitäten nicht verfügbar.
+Xiaomi-1S-Profil begrenzt. Der Ninebot E2 Pro lässt sich zusätzlich sperren und entsperren;
+alle anderen Ninebot-Modelle werden nur gelesen und erhalten keine Steuerungen. Steuerungen
+benötigen aktuelle Stillstandstelemetrie und bestätigte Rücklesung.
 
 ### Ninebot E2 Pro mit BlueZ
 

@@ -46,6 +46,8 @@ LOCKED_STATUS_BIT = 0x0002
 # An erased or never written version word.
 BLANK_VERSION_WORDS = (0x0000, 0xFFFF)
 PERCENT_FIELDS = frozenset({"battery_percent", "battery_health_percent"})
+# Digits of the finest scale below, 0.001.
+SCALED_DECIMALS = 3
 
 Encoding = Literal[
     "unsigned", "signed", "version", "serial", "status",
@@ -290,7 +292,10 @@ def _decode(spec: RegisterSpec, raw: bytes) -> tuple[Any, ...] | None:
         return number, bool(number & LOCKED_STATUS_BIT)
     if spec.fields[0] in PERCENT_FIELDS and number > 100:
         return None
-    return (number if spec.scale == 1.0 else number * spec.scale,)
+    if spec.scale == 1.0:
+        return (number,)
+    # 302 * 0.1 is 30.200000000000003, and 0 * -0.01 is -0.0 until 0.0 is added.
+    return (round(number * spec.scale, SCALED_DECIMALS) + 0.0,)
 
 
 def _decode_serial(raw: bytes) -> str | None:

@@ -20,8 +20,8 @@ def test_0913_encrypted_wire_vectors_remain_identical():
 
 def test_xiaomi_controller_and_bms_offsets_cannot_be_mixed():
     data = ScooterData(battery_percent=50, is_tail_light_on=False)
-    assert not apply_message(data, ScooterMessage(0x22, 1, 0x7D, b"\x02\x00", b""))
-    assert not apply_message(data, ScooterMessage(0x20, 1, 0x31, bytes(10), b""))
-    assert not apply_message(data, ScooterMessage(0x20, 5, 0x7D, b"\x02\x00", b""))
+    assert not apply_message(data, ScooterMessage(0x22, 1, 0x7D, b"\x02\x00"))
+    assert not apply_message(data, ScooterMessage(0x20, 1, 0x31, bytes(10)))
+    assert not apply_message(data, ScooterMessage(0x20, 5, 0x7D, b"\x02\x00"))
     assert data.battery_percent == 50
     assert data.is_tail_light_on is False

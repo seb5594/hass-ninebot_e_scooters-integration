@@ -56,14 +56,16 @@ class ScooterData:
     is_lock_on: bool | None = None
     kers_mode: int | None = None
 
-    raw_packets: tuple[str, ...] = ()
-
     @property
     def battery_power_w(self) -> float | None:
-        """Return instantaneous battery power when both inputs are known."""
+        """Return instantaneous battery power when both inputs are known.
+
+        The current comes in steps of 10 mA, about 0.4 W, so more digits would only
+        repeat the ripple of the voltage.
+        """
         if self.battery_voltage_v is None or self.battery_current_a is None:
             return None
-        return self.battery_voltage_v * self.battery_current_a
+        return round(self.battery_voltage_v * self.battery_current_a, 1)
 
     @property
     def battery_cell_min_v(self) -> float | None:
@@ -81,23 +83,14 @@ class ScooterData:
 
     @property
     def battery_cell_delta_v(self) -> float | None:
-        """Return the cell voltage spread."""
+        """Return the cell voltage spread, in whole millivolts like the cells."""
         if not self.battery_cell_voltages:
             return None
-        return max(self.battery_cell_voltages) - min(self.battery_cell_voltages)
+        return round(max(self.battery_cell_voltages) - min(self.battery_cell_voltages), 3)
 
-    def as_dict(self, *, include_raw: bool = False) -> dict[str, Any]:
+    def as_dict(self) -> dict[str, Any]:
         """Return every known value, stored or derived, as a serializable dictionary."""
-        values: dict[str, Any] = {
-            field.name: getattr(self, field.name)
-            for field in fields(self)
-            if field.name != "raw_packets"
-        }
+        values: dict[str, Any] = {field.name: getattr(self, field.name) for field in fields(self)}
         values["battery_cell_voltages"] = list(self.battery_cell_voltages)
         values.update({name: getattr(self, name) for name in DERIVED_VALUES})
-        data = {name: value for name, value in values.items() if value is not None}
-
-        if include_raw:
-            data["raw_packets"] = list(self.raw_packets)
-
-        return data
+        return {name: value for name, value in values.items() if value is not None}

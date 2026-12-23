@@ -30,17 +30,14 @@
       },
       "reconfigure": {
         "title": "Riconfigura il monopattino Ninebot/Xiaomi",
-        "description": "Seleziona il dispositivo Bluetooth da usare.",
+        "description": "Scegli il monopattino che sostituisce quello attuale. L'intervallo di lettura e i sensori aggiuntivi rimangono invariati. Il monopattino precedente mantiene la propria pagina del dispositivo finché non lo elimini da lì.",
         "data": {
-          "address": "Monopattino"
-        }
-      },
-      "init": {
-        "title": "Opzioni del monopattino Ninebot/Xiaomi",
-        "description": "Scegli l'intervallo di lettura e il profilo del modello. Il rilevamento automatico richiede un numero di serie completo noto. I comandi restano disattivati sulle varianti non verificate.",
-        "data": {
-          "poll_interval": "Intervallo di lettura",
-          "model": "Modello del monopattino"
+          "address": "Monopattino",
+          "model": "Modello del monopattino (automatico se sconosciuto)",
+          "pairing_password": "Password del monopattino (facoltativa)"
+        },
+        "data_description": {
+          "pairing_password": "Solo se il monopattino conosce già una password: quella dell'app del produttore o quella usata prima da Home Assistant (32 caratteri esadecimali). Home Assistant accede con essa, senza premere il pulsante di accensione e senza dissociare l'app. Lascia vuoto per associare con una breve pressione del pulsante di accensione."
         }
       },
       "retry_scan": {
@@ -74,7 +71,8 @@
       "no_devices_found": "Nessun monopattino Ninebot/Xiaomi compatibile trovato nelle vicinanze.",
       "already_configured": "Questo monopattino è già configurato.",
       "not_supported": "Il dispositivo Bluetooth trovato non è un monopattino Ninebot/Xiaomi compatibile.",
-      "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino."
+      "cannot_connect": "Impossibile stabilire una connessione Bluetooth con il monopattino.",
+      "reconfigured": "Home Assistant ora usa il monopattino selezionato. Senza una password ti chiederà di premere il pulsante di accensione del monopattino per associarlo."
     }
   },
   "entity": {
@@ -289,6 +287,29 @@
       "options": {
         "auto": "Automatico"
       }
+    }
+  },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "Questo comando non è stato verificato per il modello di monopattino riconosciuto."
+    },
+    "control_not_ready": {
+      "message": "Il monopattino deve essere connesso, acceso e fermo."
+    },
+    "scooter_moving": {
+      "message": "Il monopattino è in movimento oppure non ha comunicato la propria velocità."
+    },
+    "setting_unknown": {
+      "message": "Il monopattino non ha ancora comunicato l'impostazione attuale. Riprova tra un attimo."
+    },
+    "no_bluetooth_signal": {
+      "message": "Al momento non arriva alcun segnale Bluetooth dal monopattino. Non è stato modificato nulla."
+    },
+    "command_not_accepted": {
+      "message": "Il monopattino non ha accettato il comando."
+    },
+    "command_not_confirmed": {
+      "message": "Il comando è stato inviato, ma il monopattino non ha confermato la modifica."
     }
   },
   "issues": {

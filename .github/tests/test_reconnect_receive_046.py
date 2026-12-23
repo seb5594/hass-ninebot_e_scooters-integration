@@ -29,7 +29,7 @@ def environment():
         'MAX_BLE129_PAYLOAD':128, 'CMD_PING':0x5C, 'CMD_PAIR':0x5D}
     handler=method('_handle_notification',ns)
     scooter=SimpleNamespace(
-       _last_notification=None,_raw_notification_count=0,
+       _raw_notification_count=0,
        _rx_buffer=bytearray(),_rejected_crypto_frames=0,_last_frame_issue=None,
        _crypto=NinebotCrypto('MIScooter5977'),
        _packet_queue=asyncio.Queue(),_last_reply_command=None,

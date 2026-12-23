@@ -3,8 +3,11 @@ from source_helpers import parse_source
 import ast
 import asyncio
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 COMPONENT = Path(__file__).resolve().parents[2] / 'custom_components' / 'ninebot_e_scooters'
 MOD = parse_source((COMPONENT / 'diagnostics.py').read_text())
@@ -32,11 +35,11 @@ def home_assistant_redact_data(data, to_redact):
 
 
 def load_function():
+    """The module without its imports, most of which need Home Assistant."""
     future = next(n for n in MOD.body if isinstance(n, ast.ImportFrom) and n.module == '__future__')
-    rule = next(n for n in MOD.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'TO_REDACT' for t in n.targets))
-    function = next(n for n in MOD.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'async_get_config_entry_diagnostics')
-    tree = ast.fix_missing_locations(ast.Module(body=[future, rule, function], type_ignores=[]))
-    ns = {'async_redact_data': home_assistant_redact_data, 'CONF_POLL_INTERVAL': 'poll_interval'}
+    code = [n for n in MOD.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
+    tree = ast.fix_missing_locations(ast.Module(body=[future, *code], type_ignores=[]))
+    ns = {'async_redact_data': home_assistant_redact_data, 'CONF_POLL_INTERVAL': 'poll_interval', 're': re}
     exec(compile(tree, str(COMPONENT / 'diagnostics.py'), 'exec'), ns)
     return ns['async_get_config_entry_diagnostics'], ns['TO_REDACT']
 
@@ -53,7 +56,6 @@ def test_http_500_redaction_regression_and_json():
         'address':'D8:9B:B1:50:DD:25', 'serial':'PRIVATE_SERIAL', 'app_key':'very_secret_key',
         'stage':'ble129_existing_key_5c','raw_notification_count':3,'message_counter':2,
         'last_error':'Device D8:9B:B1:50:DD:25 timed out',
-        'last_notification':'secret_notification_hex','raw_packets':['secret_raw_packets'],
         'data':{'serial':'PRIVATE_SERIAL','battery_percent':87},
     })
     result=asyncio.run(get_diag(None,fake_entry(coordinator)))
@@ -64,7 +66,7 @@ def test_http_500_redaction_regression_and_json():
     assert result['coordinator']['data']['battery_percent']==87
     assert result['coordinator']['address']=='**REDACTED**'
     assert result['entry']['data']['app_key']=='**REDACTED**'
-    for sensitive in ('very_secret_key','PRIVATE_SERIAL','D8:9B:B1:50:DD:25','secret_notification_hex','secret_raw_packets'):
+    for sensitive in ('very_secret_key','PRIVATE_SERIAL','D8:9B:B1:50:DD:25'):
         assert sensitive not in payload
 
 
@@ -91,3 +93,23 @@ def test_diagnostics_remove_scanner_addresses_in_values_and_dictionary_keys():
     assert private not in payload
     assert 'dev_AA_BB_CC_DD_EE_FF' not in payload
     assert result['coordinator']['scanner_short_disconnects'] == {'scanner_1': 2}
+
+
+@pytest.mark.parametrize("error, reported", [
+    # bleak-retry-connector starts its messages like this.
+    ("MIScooter5977 - D8:9B:B1:50:DD:25: Failed to connect after 4 attempt(s): TimeoutError",
+     "**REDACTED** - **REDACTED**: Failed to connect after 4 attempt(s): TimeoutError"),
+    # bleak, when BlueZ has dropped the device in the meantime.
+    ("'/org/bluez/hci0/dev_D8_9B_B1_50_DD_25'", "'/org/bluez/hci0/dev_**REDACTED**'"),
+    ("Error address=d8:9b:b1:50:dd:25 handle=14 on proxy 48:e7:29:aa:bb:cc",
+     "Error address=**REDACTED** handle=14 on proxy **REDACTED**"),
+    ("No reply within 2026-12-22T10:11:12.131415 (0x5B)", "No reply within 2026-12-22T10:11:12.131415 (0x5B)"),
+])
+def test_error_texts_give_neither_the_address_nor_the_name_away(error, reported):
+    """People attach this file to public issues."""
+    get_diag, _ = load_function()
+    coordinator = SimpleNamespace(_last_services=(), diagnostics={
+        "last_error": error, "last_failure_snapshot": {"attempts": [{"text": error}]}})
+    result = asyncio.run(get_diag(None, fake_entry(coordinator)))["coordinator"]
+    assert result["last_error"] == reported
+    assert result["last_failure_snapshot"] == {"attempts": [{"text": reported}]}

@@ -30,17 +30,14 @@
       },
       "reconfigure": {
         "title": "Reconfigurar patinete Ninebot/Xiaomi",
-        "description": "Selecione o dispositivo Bluetooth a usar.",
+        "description": "Escolha o patinete que substitui o atual. O intervalo de consulta e os sensores adicionais permanecem como estão. O patinete anterior mantém sua página de dispositivo até que você o exclua por lá.",
         "data": {
-          "address": "Patinete"
-        }
-      },
-      "init": {
-        "title": "Opções do patinete Ninebot/Xiaomi",
-        "description": "Escolha o intervalo de consulta e o perfil de modelo do patinete. A detecção automática precisa de um número de série completo conhecido. Os controles ficam desativados em variantes não verificadas.",
-        "data": {
-          "poll_interval": "Intervalo de consulta",
-          "model": "Modelo do patinete"
+          "address": "Patinete",
+          "model": "Modelo do patinete (automático se desconhecido)",
+          "pairing_password": "Senha do patinete (opcional)"
+        },
+        "data_description": {
+          "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
       },
       "retry_scan": {
@@ -74,7 +71,8 @@
       "no_devices_found": "Nenhum patinete Ninebot/Xiaomi compatível foi encontrado por perto.",
       "already_configured": "Este patinete já está configurado.",
       "not_supported": "O dispositivo Bluetooth encontrado não é um patinete Ninebot/Xiaomi compatível.",
-      "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete."
+      "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete.",
+      "reconfigured": "O Home Assistant agora usa o patinete selecionado. Sem uma senha, ele pedirá que você aperte o botão liga/desliga do patinete para parear."
     }
   },
   "entity": {
@@ -289,6 +287,29 @@
       "options": {
         "auto": "Automático"
       }
+    }
+  },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "Este controle não foi verificado para o modelo de patinete reconhecido."
+    },
+    "control_not_ready": {
+      "message": "O patinete precisa estar conectado, ligado e parado."
+    },
+    "scooter_moving": {
+      "message": "O patinete está em movimento ou não informou sua velocidade."
+    },
+    "setting_unknown": {
+      "message": "O patinete ainda não informou a configuração atual. Tente novamente daqui a pouco."
+    },
+    "no_bluetooth_signal": {
+      "message": "No momento não há sinal Bluetooth do patinete. Nada foi alterado."
+    },
+    "command_not_accepted": {
+      "message": "O patinete não aceitou o comando."
+    },
+    "command_not_confirmed": {
+      "message": "O comando foi enviado, mas o patinete não confirmou a alteração."
     }
   },
   "issues": {

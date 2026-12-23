@@ -7,6 +7,7 @@ cell voltages, and read-only families get no controls at all.
 
 import asyncio
 from dataclasses import dataclass, fields
+from datetime import datetime, timedelta
 import importlib
 # REMOVED: The device deletion lifecycle test belongs to a separate change.
 # importlib.util
@@ -17,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from protocol_scope import UTC
 from test_runtime_import import runtime  # noqa: F401  (fixture)
 
 PACKAGE = "custom_components.ninebot_e_scooters"
@@ -304,6 +306,44 @@ def test_sensor_values_attributes_and_availability(platforms):
         entity.native_value  # every value function copes with a partly known scooter
 
 
+def test_cell_voltages_show_millivolts(platforms):
+    """Healthy cells differ by a few millivolts, which one decimal would show as 0.0 V."""
+    precision = {description.key: description.suggested_display_precision
+                 for description in platforms.modules["sensor"].SENSORS}
+    cells = {key for key in precision if key.startswith("cell_")}
+    assert len(cells) == 13
+    assert {precision[key] for key in cells} == {3}
+    assert precision["battery_voltage"] == 1
+
+
+def test_a_live_reading_keeps_its_attributes_from_poll_to_poll(platforms):
+    """Home Assistant records a sensor again as soon as one of its attributes changes."""
+    coordinator, added = platforms.set_up("Ninebot Max G2")
+    battery = next(entity for entity in added["sensor"] if entity.entity_description.key == "battery_percent")
+    coordinator.data = platforms.modules["sensor"].ScooterData(battery_percent=80)
+    coordinator._session_ready = coordinator.last_update_success = True
+
+    now = datetime.now(UTC)
+    coordinator._last_telemetry_at = now - timedelta(seconds=10)
+    earlier = battery.extra_state_attributes
+    coordinator._last_telemetry_at = now
+    assert battery.extra_state_attributes == earlier == {"value_is_cached": False}
+
+
+@pytest.mark.parametrize(("session_ready", "age"), [
+    pytest.param(False, timedelta(seconds=10), id="link-lost"),
+    pytest.param(True, timedelta(minutes=11), id="scooter-in-standby"),
+])
+def test_a_remembered_reading_says_when_it_was_taken(platforms, session_ready, age):
+    coordinator, added = platforms.set_up("Ninebot E2 Pro")
+    battery = next(entity for entity in added["sensor"] if entity.entity_description.key == "battery_percent")
+    coordinator.data = platforms.modules["sensor"].ScooterData(battery_percent=80)
+    coordinator._session_ready, coordinator.last_update_success = session_ready, True
+    coordinator._last_telemetry_at = datetime.now(UTC) - age
+    assert battery.extra_state_attributes == {
+        "value_is_cached": True, "last_live_telemetry": coordinator._last_telemetry_at.isoformat()}
+
+
 def test_charging_and_connection_follow_the_session(platforms):
     sensor = platforms.modules["sensor"]
     coordinator, added = platforms.set_up("Mi Electric Scooter 1S")
@@ -312,11 +352,25 @@ def test_charging_and_connection_follow_the_session(platforms):
     assert not charging.available and charging.is_on is None
     coordinator._session_ready = True
     coordinator._client = SimpleNamespace(is_connected=True)
+    coordinator._last_telemetry_at = datetime.now(UTC)
     coordinator.data = sensor.ScooterData(battery_current_a=-1.5)
     assert connected.is_on is True
     assert charging.available and charging.is_on is True
     coordinator.data = sensor.ScooterData(battery_current_a=0.4)
     assert charging.is_on is False
+
+
+@pytest.mark.parametrize(("current", "state"), [
+    pytest.param(-1.5, None, id="out-of-reach-since-charging"),
+    pytest.param(0.0, False, id="parked"),
+])
+def test_an_old_reading_no_longer_claims_that_the_scooter_charges(platforms, current, state):
+    """It may have been unplugged long ago, and nobody would be told that charging ended."""
+    coordinator, added = platforms.set_up("Mi Electric Scooter 1S")
+    _connected, charging = added["binary_sensor"]
+    coordinator._last_telemetry_at = datetime.now(UTC) - timedelta(minutes=11)
+    coordinator.data = platforms.modules["sensor"].ScooterData(battery_current_a=current)
+    assert charging.is_on is state
 
 
 def test_controls_call_the_coordinator_and_reject_unknown_options(platforms):

@@ -1,5 +1,68 @@
 # Changelog
 
+## 2026.12.23
+
+- **No more button presses after the first pairing.** A Max G2 remembers the password Home
+  Assistant gave it, but the integration offered the same password again on every reconnect,
+  and the scooter answered by asking for the power button (or the headlight switch) each time.
+  Every Ninebot that reports a stored password is now logged in with it directly, the way the
+  Segway app does it. If the scooter has forgotten the password or knows another one, for
+  example after pairing with the app, the button request still appears once. (#42)
+- **Setup copes with a shaky connection.** A link that broke while the setup dialog was still
+  preparing it ended in "unknown error". The scooter is now added all the same and pairs as soon
+  as it is back in range. While waiting for the button, the dialog asks the scooter once a second
+  instead of as fast as it answers; the flood could swallow the confirmation.
+- **A parked scooter no longer fills the database.** Every sensor carried the time of the last
+  poll as an attribute, so Home Assistant recorded all of them again on every poll. At the
+  default interval that was about 60,000 rows a day for a connected scooter, and more than 200,000
+  with all sensor groups, even if no value changed. `last_live_telemetry` now appears only next to
+  remembered values, when `value_is_cached` is `true`. Templates that need the time of a live
+  reading can use `last_reported` of the state instead. Values of a scooter in standby count as
+  cached after ten minutes.
+- **The scooter comes back after a restart.** With a local Bluetooth adapter the connection
+  stayed open when Home Assistant stopped, and a connected scooter does not advertise, so the
+  next start could wait for it in vain. The scooter is now released when Home Assistant stops,
+  and a connection left over from a crash is closed before the first scan.
+- **Fewer writes to the SD card.** The last readings were saved every minute while the scooter
+  was connected. They are now written every 15 minutes at most, and still at once when Home
+  Assistant stops or the integration is reloaded.
+- **No more waiting for boards that are asleep.** Every unanswered read costs 1.2 seconds, and
+  a Ninebot with a sleeping or missing board was asked for each of its registers all the same.
+  Two unanswered reads now settle it, and one read per poll notices when the board is back: an E2
+  Pro in standby keeps the connection busy for 2.4 instead of 7.2 seconds. Registers a model does
+  not know are no longer asked for again right after every reconnect; the diagnostics list them
+  as `unanswered_registers`.
+- **Quieter logs.** Every radio frame wrote its own `info` line, about 15 per update. Those are
+  `debug` lines now, so a log at `info` shows connections and problems only.
+- **Values you can read.** Cell voltages show millivolts; with one decimal the difference between
+  the cells was always 0.0 V. Readings no longer carry digits the scooter never sent, such as
+  30.200000000000003 km/h, and battery power is rounded to 0.1 W. The uptime of a Xiaomi scooter
+  no longer turns negative after nine hours, for example while it charges overnight.
+- **No endless charging.** A scooter that went out of reach while it was charging stayed
+  "charging" until the next connection, however long that took. After ten minutes without a
+  reading the state becomes unknown.
+- **Replace a scooter without leftovers.** *Reconfigure* now hands the entry over completely:
+  its title, its model and the ID by which Home Assistant recognises a scooter follow the new
+  one. The form asks for the model where the scooter's name does not tell it, and takes the
+  password if it is known. Before, Home Assistant kept offering the new scooter as a new device,
+  read it with the model of the old one and ended with an untranslated message. The page of the
+  previous scooter stays, with its history, until it is deleted there. Entries that were changed
+  with an earlier release correct themselves.
+- **A typo no longer selects another scooter.** With several scooters in range, a mistyped
+  password brought the setup form back with the first one selected.
+- **Refused commands say why, in your language.** Locking a moving scooter, for example, always
+  answered in German on a Xiaomi 1S and always in English on an E2 Pro. These messages are now
+  translated like the rest of the integration. Home Assistant before 2023.12 shows them in English.
+- **Browser tabs rest.** The script behind the pairing dialog kept looking for its connection
+  once a second in every open Home Assistant tab. It stops as soon as it is connected. On releases
+  before 2023.6, which cannot answer it, it sent a request to the server every second.
+- **Diagnostics keep more to themselves.** The diagnostics file hides the scooter's address, name
+  and serial number, but an error message in it could still show the name, which ends with digits
+  of the serial number, the address the way Linux writes it, or the address of a Bluetooth proxy.
+  Files attached to issues before this release may contain them.
+- **Ready for Home Assistant 2027.8.** Current releases logged a warning after every start,
+  because the integration looked up its device in a way that will stop working then.
+
 ## 2026.12.21
 
 - **Xiaomi Pro 2 verified on hardware.** A Pro 2 has been read through this integration, so
@@ -44,9 +107,9 @@
 - **Only the entities a scooter can fill.** Scooters read through a register map get only
   the sensors their map can fill, all enabled by default, and only the controls their map
   can write. The manufacturer reference range, which only has a value for the 1S, is no
-  longer created for them. Registry entries an earlier release created for any of these
-  are removed, and sensors an earlier release created disabled are enabled again, unless
-  the user disabled them.
+  longer created for them. Registry entries an earlier release created for any of these stay,
+  because dashboards may refer to them, and can be deleted by hand. Sensors an earlier release
+  created disabled are enabled again, unless the user disabled them.
 - **Entities sorted by what they are for.** Battery level and power, charging, range,
   odometer, speed, average speed, trip distance, work mode and temperatures are sensors;
   voltage, current, capacity, charge cycles and counts, cell voltages, lifetime totals,
@@ -54,8 +117,6 @@
   flags start hidden; their changes still appear in the logbook.
 - Battery voltage shows one decimal, as the Segway app does, and total run and ride time
   show in hours instead of seconds.
-- **Delete a scooter from its device page.** The device page offers Delete next to Disable;
-  deleting the scooter removes its config entry as well.
 - **The power-button dialog no longer flashes.** The pairing notice appears only while the
   scooter waits for the button, and the dialog opens only for a notice that stays. The
   dialog follows the frontend language and recognises a request by its animation.

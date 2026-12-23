@@ -8,19 +8,17 @@ from bleak.exc import BleakError
 from bleak_retry_connector import (
     BleakClientWithServiceCache,
     BleakOutOfConnectionSlotsError,
+    close_stale_connections,
     establish_connection,
+    get_device,
 )
-from homeassistant.components import bluetooth
 from ..helpers.compat import (
     async_request_active_scan,
     clear_advertisement_history,
     create_background_task,
-    describe_unreachable_scooter,
 )
 from ..helpers.link_security import is_link_security_refusal, raise_link_security_issue
-from ..helpers.storage import snapshot
 from ..helpers.utilities import TIMEOUT_ERRORS
-from .errors import ScooterConnectionError
 from .constants import (
     DIRECT_GATT_TIMEOUT,
     GATT_CLEANUP_COOLDOWN,
@@ -29,6 +27,7 @@ from .constants import (
     SCANNER_RECENT_SECONDS,
     SCANNER_SOURCE_COOLDOWN,
     SHORT_SESSION_SECONDS,
+    STALE_LINK_TIMEOUT,
 )
 import logging
 
@@ -136,54 +135,40 @@ class ConnectionMixin:
             f"ninebot_e_scooters_rearm_{self.entry.entry_id}",
         )
 
-    async def async_test_gatt_connection(self) -> None:
-        """Verify that the scooter accepts a basic GATT connection."""
-        ble_device = bluetooth.async_ble_device_from_address(
-            self.hass,
-            self.address,
-            connectable=True,
-        )
-        if ble_device is None:
-            await async_request_active_scan(self.hass)
-            for _ in range(6):
-                await asyncio.sleep(0.5)
-                ble_device = bluetooth.async_ble_device_from_address(
-                    self.hass,
-                    self.address,
-                    connectable=True,
-                )
-                if ble_device is not None:
-                    break
-        if ble_device is None:
-            raise ScooterConnectionError(
-                "Home Assistant has no currently reachable Bluetooth path: "
-                f"{describe_unreachable_scooter(self.hass, self.address)}"
-            )
-        client = await self._async_establish_client(ble_device)
-        try:
-            self._last_services = tuple(
-                str(service.uuid).lower()
-                for service in client.services
-            )
-        except BleakError as err:
-            raise ScooterConnectionError(f"GATT connection failed: {err}") from err
-        finally:
-            if client.is_connected:
-                await client.disconnect()
+    async def async_close_stale_link(self) -> None:
+        """Hang up a connection that an earlier Home Assistant run left open.
+
+        BlueZ keeps the link when its owner crashes. A connected scooter does not
+        advertise, so it would look out of range until somebody switches it off.
+        """
+        async def close() -> None:
+            if (device := await get_device(self.address)) is not None:
+                await close_stale_connections(device)
+
+        # The lock keeps a connection attempt from being mistaken for a stale link.
+        async with self._command_lock:
+            try:
+                await asyncio.wait_for(close(), timeout=STALE_LINK_TIMEOUT)
+            except (BleakError, EOFError, OSError, *TIMEOUT_ERRORS):
+                _LOGGER.debug("Could not look for a stale scooter connection", exc_info=True)
 
     async def async_shutdown(self) -> None:
-        """Stop the BLE session and cancel this entry's advertisement rearm."""
+        """Keep the last readings, hang up and stop polling.
+
+        Runs when the entry is unloaded and when Home Assistant stops. Recent
+        releases call it once more after every unload.
+        """
+        if self._shutting_down:
+            return
         self._shutting_down = True
         # Interrupt an in-flight 0x5C/telemetry waiter before acquiring its
         # command lock. Otherwise unloading may wait for the full pairing window.
         if self._packet_queue.full():
             self._packet_queue.get_nowait()
         self._packet_queue.put_nowait(None)
-        if self.data is not None and self._last_telemetry_at is not None:
-            self._saved_snapshot = snapshot(self.address, self.data, self._last_telemetry_at)
-        if self._saved_snapshot is not None:
+        if self._save_pending:
             try:
-                await self._telemetry_store.async_save(self._saved_snapshot)
+                await self._telemetry_store.async_save(self._readings_to_save())
             except OSError:
                 _LOGGER.warning("Could not save scooter telemetry on unload", exc_info=True)
         if self._rearm_task is not None:
@@ -192,6 +177,8 @@ class ConnectionMixin:
         # vanish while the saved-session probe is awaiting a BLE reply.
         async with self._command_lock:
             await self._async_disconnect()
+        if (stop_polling := getattr(super(), "async_shutdown", None)) is not None:
+            await stop_polling()  # Home Assistant 2023.5+
 
     async def _async_establish_client(self, ble_device: Any) -> Any:
         """Connect to the fresh HA BLEDevice with managed BlueZ cleanup.

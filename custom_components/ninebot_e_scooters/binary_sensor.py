@@ -93,8 +93,15 @@ class ScooterChargingSensor(ScooterEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Negative current means energy flowing into the battery."""
+        """Negative current means energy flowing into the battery.
+
+        An old reading is no proof of that: the scooter may have been unplugged while
+        it was out of reach. "Not charging" stays, like every other remembered value.
+        """
         data = self.coordinator.data
         if data is None or data.battery_current_a is None:
             return None
-        return data.battery_current_a < 0
+        charging = data.battery_current_a < 0
+        if charging and not self.coordinator.telemetry_cache_valid:
+            return None
+        return charging

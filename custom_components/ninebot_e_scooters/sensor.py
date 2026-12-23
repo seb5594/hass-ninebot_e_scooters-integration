@@ -27,7 +27,7 @@ from homeassistant.const import (
 from homeassistant.helpers.entity import EntityCategory
 
 from .helpers.compat import description_dataclass, sensor_description_attributes
-from .const import DOMAIN, REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
+from .const import REFERENCE_RANGE_KM, RIDE_MODE_LABELS_1S
 from .coordinator import ScooterCoordinator
 from .entity import ScooterEntity, async_enable_entities, async_remove_entities
 from .protocols.data import ScooterData
@@ -71,6 +71,11 @@ VOLTAGE_VOLTS = {
     "device_class": SensorDeviceClass.VOLTAGE,
     "native_unit_of_measurement": UnitOfElectricPotential.VOLT,
     **sensor_description_attributes(suggested_display_precision=1),
+}
+# Cells differ by millivolts; at one decimal their spread always reads 0.0 V.
+CELL_VOLTS = {
+    **VOLTAGE_VOLTS,
+    **sensor_description_attributes(suggested_display_precision=3),
 }
 # Lifetime counters run into thousands of hours; seconds are unreadable there.
 LIFETIME_HOURS = {
@@ -129,7 +134,7 @@ def _cell_voltage(index: int) -> ScooterSensorDescription:
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: _cell(data.battery_cell_voltages, index),
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     )
 
 
@@ -333,7 +338,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.battery_cell_min_v,
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     ),
     _reading(
         key="cell_max_voltage",
@@ -341,7 +346,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.battery_cell_max_v,
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     ),
     _reading(
         key="cell_voltage_delta",
@@ -349,7 +354,7 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.battery_cell_delta_v,
-        **VOLTAGE_VOLTS,
+        **CELL_VOLTS,
     ),
     *(_cell_voltage(index) for index in range(1, BATTERY_CELL_COUNT + 1)),
     # Device information: versions and dates that only change with new hardware.
@@ -452,9 +457,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the always-on sensors and the optional groups the user switched on.
 
-    A sensor the scooter's register map cannot fill is neither created nor
-    kept in the registry, so a scooter without a battery board shows no
-    battery current or cell voltages that would stay unknown forever.
+    A sensor the scooter's register map cannot fill is not created, so a
+    scooter without a battery board shows no battery current or cell
+    voltages that would stay unknown forever.
     """
     coordinator: ScooterCoordinator = entry.runtime_data
     groups = selected_sensor_groups(entry.options)
@@ -506,14 +511,17 @@ class ScooterSensor(ScooterEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
-        """Mark restored or disconnected readings with their actual sample time."""
+        """Mark remembered readings and tell when they were taken.
+
+        A live reading gets no time stamp: Home Assistant records a sensor again
+        whenever an attribute changes, and that would be on every single poll.
+        """
         last_read = self.coordinator._last_telemetry_at
         if last_read is None:
             return None
-        return {
-            "last_live_telemetry": last_read.isoformat(),
-            "value_is_cached": self.coordinator.telemetry_stale,
-        }
+        if not self.coordinator.telemetry_stale:
+            return {"value_is_cached": False}
+        return {"value_is_cached": True, "last_live_telemetry": last_read.isoformat()}
 
     @property
     def native_value(self):

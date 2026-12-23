@@ -30,17 +30,14 @@
       },
       "reconfigure": {
         "title": "Reconfigure Ninebot/Xiaomi scooter",
-        "description": "Select the Bluetooth device to use.",
+        "description": "Choose the scooter that replaces the current one. The polling interval and the additional sensors stay as they are. The previous scooter keeps its device page until you delete it there.",
         "data": {
-          "address": "Scooter"
-        }
-      },
-      "init": {
-        "title": "Ninebot/Xiaomi scooter options",
-        "description": "Choose the polling interval and scooter model profile. Automatic detection needs a known full serial number. Controls remain disabled on unverified variants.",
-        "data": {
-          "poll_interval": "Polling interval",
-          "model": "Scooter model"
+          "address": "Scooter",
+          "model": "Scooter model (automatic if unknown)",
+          "pairing_password": "Scooter password (optional)"
+        },
+        "data_description": {
+          "pairing_password": "Only if the scooter already knows a password: the one of the vendor app, or the one Home Assistant used before (32 hex characters). Home Assistant then logs in with it, without a power-button press and without unpairing the app. Leave empty to pair with a short press of the power button."
         }
       },
       "retry_scan": {
@@ -74,7 +71,8 @@
       "no_devices_found": "No supported Ninebot/Xiaomi scooter was found nearby.",
       "already_configured": "This scooter is already configured.",
       "not_supported": "The discovered Bluetooth device is not a supported Ninebot/Xiaomi scooter.",
-      "cannot_connect": "Unable to establish a Bluetooth connection to the scooter."
+      "cannot_connect": "Unable to establish a Bluetooth connection to the scooter.",
+      "reconfigured": "Home Assistant now uses the selected scooter. Without a password, it will ask you to press the scooter's power button to pair."
     }
   },
   "entity": {
@@ -289,6 +287,29 @@
       "options": {
         "auto": "Automatic"
       }
+    }
+  },
+  "exceptions": {
+    "control_not_verified": {
+      "message": "This control has not been verified for the recognised scooter model."
+    },
+    "control_not_ready": {
+      "message": "The scooter has to be connected, switched on and standing still."
+    },
+    "scooter_moving": {
+      "message": "The scooter is moving or did not report its speed."
+    },
+    "setting_unknown": {
+      "message": "The scooter has not reported the current setting yet. Try again in a moment."
+    },
+    "no_bluetooth_signal": {
+      "message": "There is no current Bluetooth signal from the scooter. Nothing was changed."
+    },
+    "command_not_accepted": {
+      "message": "The scooter did not accept the command."
+    },
+    "command_not_confirmed": {
+      "message": "The command was sent, but the scooter did not confirm the change."
     }
   },
   "issues": {
