@@ -154,7 +154,11 @@ class TelemetryMixin:
         data = replace(self.data) if self.data is not None else ScooterData()
         decoded_count = 0
         registers = getattr(self.transport_profile, "registers", None)
+        reads_properties = getattr(self, "needs_login_key", False)
         for packet in replies:
+            if reads_properties:
+                decoded_count += self._apply_property(data, packet)
+                continue
             if getattr(self, "_uses_ninebot", lambda: False)():
                 if apply_ninebot_packet(data, packet, registers):
                     decoded_count += 1
@@ -236,6 +240,8 @@ class TelemetryMixin:
                     packet.index, len(packet.data),
                 )
 
+        if reads_properties:
+            await self._async_settle_session(data)
         if decoded_count == 0:
             raise UpdateFailed(
                 "Scooter replied to telemetry requests but none of the "
@@ -249,7 +255,8 @@ class TelemetryMixin:
         persistent_notification.async_dismiss(
             self.hass, f"ninebot_e_scooters_connection_{self.entry.entry_id}"
         )
-        self._last_telemetry_at = datetime.now(UTC)
+        if not reads_properties:
+            self._last_telemetry_at = datetime.now(UTC)
         self._feedback_invitation.note_live_reading(self.display_model, self.has_hardware_tested_profile)
         if getattr(self.transport_profile, "refuses_link_security", False):
             clear_link_security_issue(self.hass, self.entry.entry_id)
@@ -330,6 +337,8 @@ class TelemetryMixin:
         """Read the core telemetry registers."""
         if getattr(self, "_legacy_link", None) is not None:
             return await self._async_read_legacy_registers()
+        if getattr(self, "needs_login_key", False):
+            return await self._async_read_properties()
         if getattr(self, "_uses_ninebot", lambda: False)():
             return await self._async_read_ninebot_registers()
         m365_pro = getattr(self, "_uses_m365_pro_crypto", lambda: False)()

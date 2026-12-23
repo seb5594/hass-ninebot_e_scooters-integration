@@ -47,7 +47,7 @@ BATTERY_CELL_COUNT = 10
 OBSOLETE_SENSOR_KEYS = ("connection_status", "kers_mode", "detected_model", "last_telemetry")
 
 RIDE_MODE_STATES = {number: label.lower() for number, label in RIDE_MODE_LABELS_1S.items()}
-# Every name a register map can report; the E2 Pro has a walking mode.
+# Every name a register map can report; some scooters have a walking mode.
 RIDE_MODE_OPTIONS = sorted({*RIDE_MODE_STATES.values(), "walk"})
 
 # Device class and unit pairs shared by several sensors.
@@ -153,10 +153,8 @@ def _manufacture_date(data: ScooterData) -> date | None:
 
 def _work_mode(value: int | None, transport: object) -> str | None:
     """Name the ride mode with the numbering of the scooter's register map."""
-    names = getattr(getattr(transport, "registers", None), "work_modes", None)
-    if names is None:
-        return RIDE_MODE_STATES.get(value)
-    return names[value] if value is not None and 0 <= value < len(names) else None
+    names = getattr(getattr(transport, "registers", None), "work_modes", None) or RIDE_MODE_STATES
+    return names.get(value)
 
 
 def _reference_range_km(battery_percent: float | None, model: str) -> float | None:

@@ -18,7 +18,7 @@ coordinator = next(node for node in tree.body if isinstance(node, ast.ClassDef) 
 selected = [node for node in coordinator.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name in ("_async_establish_client", "_async_cleanup_disconnected_client",
                               "_async_disconnect", "async_on_live_advertisement",
-                              "async_note_scanner_advertisement",
+                              "async_note_scanner_advertisement", "_wake_reply_waiter", "_close_miot_link",
                               "_async_rearm_after_cooldown")]
 
 
@@ -82,7 +82,7 @@ def test_disconnect_cleanup_precedes_new_client_without_config_entry_reload():
         obj._scanner_short_disconnects = {}
         obj._packet_queue = asyncio.Queue()
         obj._rx_buffer = bytearray(b"junk")
-        obj._client = None
+        obj._client = obj._miot_link = None
         obj._rearm_calls = 0
         obj._rearm_advertisements = lambda: setattr(obj, "_rearm_calls", obj._rearm_calls + 1)
         scheduled = []

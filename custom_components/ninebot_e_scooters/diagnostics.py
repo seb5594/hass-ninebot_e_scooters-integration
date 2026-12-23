@@ -9,13 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .helpers.compat import async_redact_data
-from .const import CONF_POLL_INTERVAL
+from .const import CONF_LOGIN_KEY, CONF_POLL_INTERVAL
 from .coordinator import ScooterCoordinator
 
 # A list/set of field names, NOT a dict mapping fields to string replacements:
 # HA's helper treats mapping values as callable redaction functions.
 TO_REDACT = (
-    "address", "serial", "app_key", "bluetooth_name", "device_name", "title",
+    "address", "serial", "app_key", CONF_LOGIN_KEY, "bluetooth_name", "device_name", "title",
     "last_bluez_path", "last_seen_scanner_source", "connected_scanner_source", "scanner_source",
 )
 REDACTED = "**REDACTED**"

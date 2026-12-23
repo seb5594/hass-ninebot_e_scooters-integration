@@ -1,10 +1,12 @@
 from source_helpers import parse_source
-import ast, asyncio, dataclasses, re, secrets, types, logging
+import ast, asyncio, dataclasses, functools, re, secrets, types, logging
 from pathlib import Path
-from custom_components.ninebot_e_scooters.helpers.discovery import is_scooter_advertisement, needs_explicit_model
+from custom_components.ninebot_e_scooters.helpers.discovery import (
+    advertised_model, is_scooter_advertisement, needs_explicit_model)
 from custom_components.ninebot_e_scooters.helpers import sensor_groups
 from custom_components.ninebot_e_scooters.helpers.utilities import parse_app_key
-from custom_components.ninebot_e_scooters.models.profiles import AUTO_MODEL, configured_model
+from custom_components.ninebot_e_scooters.models.profiles import (
+    AUTO_MODEL, PROFILES_BY_NAME, configured_model, needs_login_key)
 src = Path(__file__).resolve().parents[2] / 'custom_components' / 'ninebot_e_scooters'
 parsed=parse_source((src/'config_flow.py').read_text())
 configs=[n for n in parsed.body if isinstance(n,(ast.FunctionDef,ast.ClassDef))]
@@ -81,6 +83,10 @@ namespace={'__name__':'fake_flow','__builtins__':__builtins__, 'Any':object,
     'SelectSelectorMode': types.SimpleNamespace(LIST='list', DROPDOWN='dropdown'),
     'is_scooter_advertisement': is_scooter_advertisement,
     'needs_explicit_model': needs_explicit_model,
+    'advertised_model': advertised_model, 'needs_login_key': needs_login_key,
+    'PROFILES_BY_NAME': PROFILES_BY_NAME, 'partial': functools.partial,
+    'CONF_LOGIN_KEY': 'login_key', 'CONF_CLOUD_MODEL': 'cloud_model',
+    'KeyLoginSteps': type('KeyLoginSteps', (), {}), 'KeyRequest': object,
     'identify_model': lambda serial, _name: types.SimpleNamespace(model='Mi Electric Scooter 1S' if serial.startswith('25700/') else None),
     'async_attempt_pairing': fake_async_attempt_pairing,
     'supports_progress_task': lambda flow: False,

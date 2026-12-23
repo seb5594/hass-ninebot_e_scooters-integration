@@ -7,6 +7,7 @@ import logging
 import re
 import secrets
 from collections.abc import Iterable, Mapping
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -28,7 +29,10 @@ from .helpers.compat import (
     async_request_active_scan,
     supports_progress_task,
 )
+from .config_flow_key import KeyLoginSteps, KeyRequest
 from .const import (
+    CONF_CLOUD_MODEL,
+    CONF_LOGIN_KEY,
     CONF_MODEL,
     CONF_PAIRING_PASSWORD,
     CONF_POLL_INTERVAL,
@@ -39,8 +43,15 @@ from .const import (
     MODEL,
     REPORT_URL,
 )
-from .models.profiles import AUTO_MODEL, CONFIGURABLE_MODELS, configured_model, identify_model
-from .helpers.discovery import is_scooter_advertisement, needs_explicit_model
+from .models.profiles import (
+    AUTO_MODEL,
+    CONFIGURABLE_MODELS,
+    PROFILES_BY_NAME,
+    configured_model,
+    identify_model,
+    needs_login_key,
+)
+from .helpers.discovery import advertised_model, is_scooter_advertisement, needs_explicit_model
 from .helpers.sensor_groups import (
     CONF_SENSOR_GROUPS,
     OPTIONAL_SENSOR_GROUPS,
@@ -51,6 +62,9 @@ from .helpers.utilities import parse_app_key
 from .runtime.flow_pairing import PairingOutcome, async_attempt_pairing
 
 _LOGGER = logging.getLogger(__name__)
+
+# Entry data that belongs to one physical scooter and must not reach its successor.
+SCOOTER_CREDENTIALS = ("app_key", "paired", CONF_LOGIN_KEY, CONF_CLOUD_MODEL)
 
 
 def _device_name(service_info: Any) -> str:
@@ -65,6 +79,16 @@ def _device_name(service_info: Any) -> str:
 def _is_supported(service_info: Any) -> bool:
     """Identify scooter names without matching every Nordic UART peripheral."""
     return is_scooter_advertisement(service_info)
+
+
+def _asks_for_key(model: str) -> bool:
+    """Whether scooters of this model know no pairing, only the key of their owner."""
+    return needs_login_key(PROFILES_BY_NAME.get(model))
+
+
+def _entry_title(name: str, model: str) -> str:
+    """The Bluetooth name, except for scooters that all advertise the same technical one."""
+    return model if _asks_for_key(model) else name
 
 
 def _sensor_groups_field(selected: Iterable[str]) -> dict[Any, Any]:
@@ -108,13 +132,20 @@ def _model_field(previous: Mapping[str, Any]) -> dict[Any, Any]:
     return {vol.Optional(CONF_MODEL, default=default): _model_selector()}
 
 
-def _setup_fields(previous: Mapping[str, Any] | None = None) -> dict[Any, Any]:
+def _password_field(model: str = AUTO_MODEL) -> dict[Any, Any]:
+    """The password of an earlier pairing, unless it is clear that the scooter knows no pairing."""
+    return {} if _asks_for_key(model) else {vol.Optional(CONF_PAIRING_PASSWORD): str}
+
+
+def _setup_fields(
+    previous: Mapping[str, Any] | None = None, recognized_model: str = AUTO_MODEL,
+) -> dict[Any, Any]:
     """Fields every setup form shares, prefilled with an earlier answer."""
     previous = previous or {}
     return {
         **_model_field(previous),
         **_sensor_groups_field(sensor_groups_option(previous)),
-        vol.Optional(CONF_PAIRING_PASSWORD): str,
+        **_password_field(recognized_model),
     }
 
 
@@ -135,7 +166,7 @@ def _setup_options(user_input: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
+class NinebotScooterConfigFlow(KeyLoginSteps, ConfigFlow, domain=DOMAIN):
     """Handle a config flow for the Xiaomi Mi Scooter."""
 
     VERSION = 1
@@ -153,6 +184,8 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _async_model_label(self, address: str, name: str) -> str:
         """Show an identified model from saved telemetry without extra pairing."""
+        if (model := self._settled_model(address, name, AUTO_MODEL)) != AUTO_MODEL:
+            return model
         address = address.upper()
         if address not in self._cached_model_labels:
             try:
@@ -168,6 +201,12 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._cached_model_labels[address] = ""
         model = self._cached_model_labels[address]
         return f"{name} ({model})" if model else name
+
+    def _settled_model(self, address: str, name: str, chosen: str) -> str:
+        """Replace the automatic choice where the scooter tells that it wants its owner's key."""
+        if chosen != AUTO_MODEL:
+            return chosen
+        return advertised_model(self._discovered_devices.get(address), name) or AUTO_MODEL
 
     async def _async_scan(self) -> dict[str, Any]:
         """Refresh HA's scanner cache without creating a second BLE scanner."""
@@ -221,11 +260,16 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
 
         A password the scooter already knows replaces the pairing: the session
         logs in with it, and no power-button press takes it from the vendor app.
+        Newer Xiaomi scooters know no pairing at all, only the key of their owner.
         """
-        if options[CONF_MODEL] == AUTO_MODEL and needs_explicit_model(name):
+        model = self._settled_model(address, name, options[CONF_MODEL])
+        if model == AUTO_MODEL and needs_explicit_model(name):
             return self._async_show_retry_scan_form(
                 address, name, options, errors={CONF_MODEL: "model_required"}
             )
+        if _asks_for_key(model):
+            return await self._async_ask_for_key(KeyRequest(
+                address, name, model, finish=partial(self._async_add_with_key, address, name, options)))
         if password is not None:
             return self.async_create_entry(title=name, options=options, data={
                 CONF_ADDRESS: address, "bluetooth_name": name, "app_key": password.hex(), "paired": True,
@@ -234,6 +278,18 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
             "address": address, "name": name, "options": options, "ble_device": ble_device,
         }
         return await self.async_step_pairing()
+
+    async def _async_add_with_key(
+        self, address: str, name: str, options: dict[str, Any], model: str, credentials: dict[str, Any],
+    ) -> ConfigFlowResult:
+        """Save a scooter that logs in with the key of its owner."""
+        # Fetching the key took a while; a second dialog may have been faster.
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=_entry_title(name, model),
+            data={CONF_ADDRESS: address, "bluetooth_name": name, **credentials},
+            options={**options, CONF_MODEL: model},
+        )
 
     def _async_show_retry_scan_form(
         self,
@@ -387,10 +443,12 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self._async_test_and_create_entry(
                     self._discovery_address, _setup_options(user_input), password
                 )
+        name = _device_name(self._discovered_devices.get(self._discovery_address))
+        model = self._settled_model(self._discovery_address, name, AUTO_MODEL)
         return self.async_show_form(
             step_id="bluetooth_confirm",
             description_placeholders={**self.context["title_placeholders"], "report_url": REPORT_URL},
-            data_schema=vol.Schema(_setup_fields(user_input)),
+            data_schema=vol.Schema(_setup_fields(user_input, model)),
             errors=errors,
         )
 
@@ -412,7 +470,8 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
             if service_info is None:
                 return self.async_abort(reason="cannot_connect")
 
-            name, model = _device_name(service_info), user_input[CONF_MODEL]
+            name = _device_name(service_info)
+            model = self._settled_model(address, name, user_input[CONF_MODEL])
             password = None
             try:
                 password = _pairing_password(user_input)
@@ -420,8 +479,14 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors[CONF_PAIRING_PASSWORD] = "invalid_pairing_password"
             if model == AUTO_MODEL and needs_explicit_model(name):
                 errors[CONF_MODEL] = "model_required"
+            if not errors and _asks_for_key(model):
+                return await self._async_ask_for_key(KeyRequest(
+                    address, name, model, finish=partial(self._async_replace_scooter, entry, address, name)))
             if not errors:
-                self._hand_entry_over(entry, address, name, model, password)
+                self._hand_entry_over(entry, address, name, model, {
+                    "app_key": password.hex() if password is not None else secrets.token_hex(16),
+                    "paired": password is not None,
+                })
                 return self.async_abort(reason="reconfigured")
 
         devices = await self._async_scan()
@@ -439,34 +504,55 @@ class NinebotScooterConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema({
                 **_scooter_field(choices, user_input),
                 **_model_field(user_input or {}),
-                vol.Optional(CONF_PAIRING_PASSWORD): str,
+                **_password_field(),
             }),
             errors=errors,
         )
 
+    async def _async_replace_scooter(
+        self, entry: ConfigEntry, address: str, name: str, model: str, credentials: dict[str, Any],
+    ) -> ConfigFlowResult:
+        """Finish reconfiguring with a scooter that logs in with the key of its owner."""
+        self._hand_entry_over(entry, address, name, model, credentials)
+        return self.async_abort(reason="scooter_replaced")
+
     def _hand_entry_over(
-        self, entry: ConfigEntry, address: str, name: str, model: str, password: bytes | None,
+        self, entry: ConfigEntry, address: str, name: str, model: str, credentials: dict[str, Any],
     ) -> None:
         """Point the entry at another scooter; polling and sensor groups stay as they are.
 
         The update listener of the entry notices the new address and reloads it.
         """
-        title_is_scooter_name = entry.title == entry.data.get("bluetooth_name")
+        previous_title = _entry_title(
+            entry.data.get("bluetooth_name", ""), entry.options.get(CONF_MODEL, MODEL))
+        kept_data = {key: value for key, value in entry.data.items() if key not in SCOOTER_CREDENTIALS}
         self.hass.config_entries.async_update_entry(
             entry,
             # The discovery recognizes configured scooters by this ID.
             unique_id=address,
-            title=name if title_is_scooter_name else entry.title,
-            data={
-                **entry.data,
-                CONF_ADDRESS: address,
-                "bluetooth_name": name,
-                # Pairing credentials belong to the previous physical scooter.
-                "app_key": password.hex() if password is not None else secrets.token_hex(16),
-                "paired": password is not None,
-            },
+            title=_entry_title(name, model) if entry.title == previous_title else entry.title,
+            data={**kept_data, CONF_ADDRESS: address, "bluetooth_name": name, **credentials},
             options={**entry.options, CONF_MODEL: model},
         )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Ask for the key of the owner: the scooter refused the stored one, or there is none."""
+        entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        address, name = entry_data[CONF_ADDRESS], entry_data.get("bluetooth_name", entry.title)
+        model = self._settled_model(address, name, configured_model(entry.options.get(CONF_MODEL, MODEL)))
+        return await self._async_ask_for_key(KeyRequest(
+            address, name, model, finish=partial(self._async_renew_key, entry)))
+
+    async def _async_renew_key(
+        self, entry: ConfigEntry, model: str, credentials: dict[str, Any],
+    ) -> ConfigFlowResult:
+        """Store the key; the coordinator has left the scooter alone until now."""
+        changed = self.hass.config_entries.async_update_entry(
+            entry, data={**entry.data, **credentials}, options={**entry.options, CONF_MODEL: model})
+        if not changed:
+            # Otherwise the update listener of the entry reloads it.
+            await self.hass.config_entries.async_reload(entry.entry_id)
+        return self.async_abort(reason="key_saved")
 
     async def async_step_pairing(
         self, user_input: dict[str, Any] | None = None
@@ -576,6 +662,7 @@ class NinebotScooterOptionsFlow(OptionsFlow):
                 )
 
         options = {**self._entry.options, **(user_input or {})}
+        model = configured_model(options.get(CONF_MODEL, MODEL))
         return self.async_show_form(
             step_id="init",
             errors=errors,
@@ -594,12 +681,9 @@ class NinebotScooterOptionsFlow(OptionsFlow):
                             max=MAX_POLL_INTERVAL,
                         ),
                     ),
-                    vol.Required(
-                        CONF_MODEL,
-                        default=configured_model(options.get(CONF_MODEL, MODEL)),
-                    ): _model_selector(),
+                    vol.Required(CONF_MODEL, default=model): _model_selector(),
                     **_sensor_groups_field(sensor_groups_option(options)),
-                    vol.Optional(CONF_PAIRING_PASSWORD): str,
+                    **_password_field(model),
                 }
             ),
         )

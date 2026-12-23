@@ -32,6 +32,7 @@ from custom_components.ninebot_e_scooters.models.profiles import (
     UNVERIFIED,
     XIAOMI_1S_WRITABLE_SETTINGS,
     identify_model,
+    needs_login_key,
     uses_ninebot_word_registers,
 )
 from custom_components.ninebot_e_scooters.models.serials import FAMILY_BY_PRODUCT, SERIAL_VARIANTS
@@ -48,7 +49,8 @@ from custom_components.ninebot_e_scooters.protocols.ninebot.packet import (
     CMD_READ,
     DeviceId,
 )
-from custom_components.ninebot_e_scooters.protocols.ninebot.registers import CLASSIC_REGISTERS
+from custom_components.ninebot_e_scooters.protocols.miot.properties import PropertyMap
+from custom_components.ninebot_e_scooters.protocols.ninebot.registers import CLASSIC_REGISTERS, RegisterMap
 from scooter_simulator import (
     SimulatedGattClient,
     SimulatedScooter,
@@ -293,8 +295,10 @@ def test_every_model_in_the_setup_form_has_a_working_adapter():
         profile = PROFILES_BY_NAME[name]
         transport = transport_for_family(profile.protocol)
         assert transport is not None and transport.adapter_implemented, name
-        assert transport.uart is not None, name
-        assert uses_ninebot_word_registers(profile) == (transport.registers is not None), name
+        # Scooters that ask for their owner's key offer no serial service.
+        assert needs_login_key(profile) == (transport.uart is None), name
+        assert uses_ninebot_word_registers(profile) == isinstance(transport.registers, RegisterMap), name
+        assert needs_login_key(profile) == isinstance(transport.registers, PropertyMap), name
 
 
 def test_profiles_without_an_adapter_cannot_be_selected():

@@ -33,11 +33,11 @@ def test_cache_only_after_verified_telemetry_and_expires_after_ten_minutes():
 
 def test_stale_when_disconnected_even_if_coordinator_reports_success():
     stale = method("coordinator.py", "ScooterCoordinator", "telemetry_stale")
-    state = SimpleNamespace(telemetry_cache_valid=True, last_update_success=True, _session_ready=True)
+    state = SimpleNamespace(telemetry_cache_valid=True, last_update_success=True, scooter_reachable=True)
     assert stale(state) is False
-    state._session_ready = False
+    state.scooter_reachable = False
     assert stale(state) is True
-    state._session_ready = True
+    state.scooter_reachable = True
     state.last_update_success = False
     assert stale(state) is True
     state.last_update_success = True
@@ -59,13 +59,10 @@ def test_sensor_availability_does_not_follow_last_update_success():
 def test_connection_sensor_visible_without_telemetry():
     available = method("binary_sensor.py", "ScooterConnectionSensor", "available")
     is_on = method("binary_sensor.py", "ScooterConnectionSensor", "is_on")
-    coordinator = SimpleNamespace(data=None, telemetry_stale=True, telemetry_cache_valid=False)
+    coordinator = SimpleNamespace(data=None, scooter_reachable=False)
     state = SimpleNamespace(coordinator=coordinator)
-    coordinator._client = None
-    coordinator._session_ready = False
     assert available(state) is True and is_on(state) is False
-    coordinator._client = SimpleNamespace(is_connected=True)
-    coordinator._session_ready = True
+    coordinator.scooter_reachable = True
     assert is_on(state) is True
 
 

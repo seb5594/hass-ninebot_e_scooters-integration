@@ -54,6 +54,48 @@
           "sensor_groups": "Bateria, hodômetro, autonomia e conexão estão sempre incluídos. Os grupos abaixo quase não mudam com o patinete parado, por isso começam desativados. Você pode mudar isso depois nas opções.",
           "pairing_password": "Só se o patinete já conhece uma senha: a do app do fabricante ou a que o Home Assistant usou antes (32 caracteres hexadecimais). O Home Assistant entra com ela, sem apertar o botão liga/desliga e sem desparear o app. Deixe vazio para parear com um toque rápido no botão liga/desliga."
         }
+      },
+      "login_key": {
+        "title": "Este patinete precisa da chave",
+        "description": "O {model} só responde ao seu dono; por isso, o Home Assistant precisa da chave que sua conta Xiaomi guarda para ele. Se o patinete for novo, adicione-o primeiro no app Mi Home.\n\nA chave é obtida uma única vez; depois disso, tudo fica local, via Bluetooth. Ela muda quando o patinete é adicionado novamente no Mi Home. O Home Assistant então solicita a chave aqui.",
+        "menu_options": {
+          "xiaomi_account": "Fazer login na Xiaomi (recomendado)",
+          "manual_key": "Já tenho a chave"
+        }
+      },
+      "xiaomi_account": {
+        "title": "Faça login na Xiaomi",
+        "description": "1. Escaneie este código com seu celular, por exemplo com o leitor do app Mi Home, ou [abra a página de login]({sign_in_url}).\n2. Autorize o login com a conta que adicionou o patinete no Mi Home.\n3. Volte aqui e continue.\n\n![Código QR da página de login]({qr_code_url})\n\nO Home Assistant nunca vê sua senha. Ele lê a chave deste patinete e, em seguida, esquece o login."
+      },
+      "scooter_pin": {
+        "title": "PIN do patinete",
+        "description": "Sua conta protege a chave com o PIN que você definiu para o patinete no Mi Home. O Home Assistant usa esse PIN uma única vez para desbloquear a chave e não o armazena.",
+        "data": {
+          "pin": "PIN"
+        },
+        "data_description": {
+          "pin": "Esqueceu? Defina um novo PIN para o patinete no Mi Home e comece de novo aqui."
+        }
+      },
+      "manual_key": {
+        "title": "Digite a chave",
+        "description": "Cole a chave Bluetooth do patinete que outra ferramenta leu da sua conta Xiaomi.",
+        "data": {
+          "account_key": "Chave (64 caracteres hexadecimais)",
+          "pin": "PIN do patinete (opcional)"
+        },
+        "data_description": {
+          "account_key": "A chave BLE criptografada da nuvem da Xiaomi ou a chave desbloqueada, frequentemente chamada de LTMK. O token e a chave de beacon, mais curta, não funcionam.",
+          "pin": "Necessário para a chave criptografada: o PIN que você definiu para o patinete no Mi Home. Deixe vazio se você inserir a LTMK."
+        }
+      },
+      "xiaomi_unreachable": {
+        "title": "A Xiaomi não responde",
+        "description": "O Home Assistant não conseguiu acessar os servidores da Xiaomi ou não compreendeu a resposta deles. Verifique a conexão com a internet e tente novamente.",
+        "menu_options": {
+          "xiaomi_account": "Tentar novamente",
+          "manual_key": "Já tenho a chave"
+        }
       }
     },
     "progress": {
@@ -65,14 +107,23 @@
       "name_required": "Informe o nome Bluetooth anunciado exato",
       "no_devices_found": "Nenhum patinete encontrado. Procure novamente.",
       "model_required": "Selecione o modelo ou a série Ninebot antes de adicionar este dispositivo.",
-      "invalid_pairing_password": "A senha tem exatamente 32 caracteres hexadecimais (16 bytes)."
+      "invalid_pairing_password": "A senha tem exatamente 32 caracteres hexadecimais (16 bytes).",
+      "sign_in_pending": "A Xiaomi ainda não informou o login. Autorize-o primeiro e depois continue aqui.",
+      "sign_in_expired": "O login não foi concluído a tempo. Aqui está um novo código.",
+      "no_key_in_account": "Esta conta não possui a chave do patinete. Faça login com a conta que o adicionou no Mi Home.",
+      "key_refused": "O patinete recusou esta chave. Ele só aceita a da conta que o adicionou por último no Mi Home.",
+      "pin_refused": "O patinete não aceitou a chave. Verifique o PIN.",
+      "invalid_pin": "O PIN tem de 4 a 8 dígitos.",
+      "invalid_login_key": "A chave tem exatamente 64 caracteres hexadecimais (32 bytes)."
     },
     "abort": {
       "no_devices_found": "Nenhum patinete Ninebot/Xiaomi compatível foi encontrado por perto.",
       "already_configured": "Este patinete já está configurado.",
       "not_supported": "O dispositivo Bluetooth encontrado não é um patinete Ninebot/Xiaomi compatível.",
       "cannot_connect": "Não foi possível estabelecer uma conexão Bluetooth com o patinete.",
-      "reconfigured": "O Home Assistant agora usa o patinete selecionado. Sem uma senha, ele pedirá que você aperte o botão liga/desliga do patinete para parear."
+      "reconfigured": "O Home Assistant agora usa o patinete selecionado. Sem uma senha, ele pedirá que você aperte o botão liga/desliga do patinete para parear.",
+      "key_saved": "A chave foi salva. O Home Assistant se conecta novamente ao patinete.",
+      "scooter_replaced": "O Home Assistant agora usa o patinete selecionado."
     }
   },
   "entity": {

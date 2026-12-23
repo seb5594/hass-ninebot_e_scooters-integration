@@ -141,8 +141,8 @@ def platforms(runtime, monkeypatch):  # noqa: F811
     loaded = {name: importlib.import_module(f"{PACKAGE}.{name}")
               for name in ("sensor", "binary_sensor", "lock", "switch", "select")}
 
-    def set_up(model, options=None):
-        coordinator, _updates = runtime(model)
+    def set_up(model, options=None, **entry_data):
+        coordinator, _updates = runtime(model, **entry_data)
         if options is not None:
             coordinator.entry.options = {**coordinator.entry.options, **options}
         entry = SimpleNamespace(runtime_data=coordinator, options=coordinator.entry.options)
@@ -322,6 +322,7 @@ def test_a_live_reading_keeps_its_attributes_from_poll_to_poll(platforms):
     battery = next(entity for entity in added["sensor"] if entity.entity_description.key == "battery_percent")
     coordinator.data = platforms.modules["sensor"].ScooterData(battery_percent=80)
     coordinator._session_ready = coordinator.last_update_success = True
+    coordinator._client = SimpleNamespace(is_connected=True)
 
     now = datetime.now(UTC)
     coordinator._last_telemetry_at = now - timedelta(seconds=10)
@@ -339,6 +340,7 @@ def test_a_remembered_reading_says_when_it_was_taken(platforms, session_ready, a
     battery = next(entity for entity in added["sensor"] if entity.entity_description.key == "battery_percent")
     coordinator.data = platforms.modules["sensor"].ScooterData(battery_percent=80)
     coordinator._session_ready, coordinator.last_update_success = session_ready, True
+    coordinator._client = SimpleNamespace(is_connected=session_ready)
     coordinator._last_telemetry_at = datetime.now(UTC) - age
     assert battery.extra_state_attributes == {
         "value_is_cached": True, "last_live_telemetry": coordinator._last_telemetry_at.isoformat()}

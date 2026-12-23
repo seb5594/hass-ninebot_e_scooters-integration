@@ -234,6 +234,6 @@ def test_proven_generation_never_replaces_a_xiaomi_selection():
 
 def test_xiaomi_scooters_are_never_asked_on_another_board():
     for family, transport in TRANSPORT_PROFILES.items():
-        if family.startswith("xiaomi"):
+        if family.startswith("xiaomi") and transport.uart is not None:
             assert transport.handshake_boards == (DeviceId.DASHBOARD,), family
             assert transport.registers is None and transport.uart in (NORDIC_UART, NINEBOT_UART)

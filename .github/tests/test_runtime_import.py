@@ -88,7 +88,8 @@ def runtime(monkeypatch):
     module("homeassistant.helpers.update_coordinator", DataUpdateCoordinator=Coordinator, UpdateFailed=HAError)
     # Reload only the HA-facing modules so every dependency uses these doubles.
     names = ["custom_components.ninebot_e_scooters.runtime." + name
-             for name in ("errors", "device", "connection", "session", "requests", "telemetry", "controls")]
+             for name in ("errors", "device", "connection", "session", "requests", "telemetry", "controls",
+                          "miot")]
     names.extend(("custom_components.ninebot_e_scooters.helpers.feedback",
                   "custom_components.ninebot_e_scooters.helpers.link_security",
                   "custom_components.ninebot_e_scooters.coordinator"))
@@ -102,11 +103,11 @@ def runtime(monkeypatch):
     def create_background_task(hass, target, name, eager_start=True):
         return asyncio.get_running_loop().create_task(target, name=name)
 
-    def create(model):
-        entry = SimpleNamespace(data={"app_key": "ab" * 16, "paired": True},
+    def create(model, name="NBScooter1234", data=None):
+        entry = SimpleNamespace(data=data or {"app_key": "ab" * 16, "paired": True},
                                 options={"model": model}, entry_id="test",
                                 async_create_background_task=create_background_task)
-        return implementation.ScooterCoordinator(hass, entry, "AA:BB:CC:DD:EE:FF", "NBScooter1234"), updates
+        return implementation.ScooterCoordinator(hass, entry, "AA:BB:CC:DD:EE:FF", name), updates
     return create
 
 

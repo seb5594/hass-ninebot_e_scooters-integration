@@ -11,9 +11,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from .const import CONF_MODEL, DEFAULT_POLL_INTERVAL, MODEL
+from .const import CONF_LOGIN_KEY, CONF_MODEL, DEFAULT_POLL_INTERVAL, MODEL
 from .helpers.feedback import FeedbackInvitation
 from .protocols.legacy import LegacyM365Link
+from .protocols.miot.frames import PropertyId
+from .protocols.miot.link import MiotLink
 from .protocols.ninebot.crypto import NinebotCrypto
 from .protocols.ninebot.packet import DeviceId, NinebotPacket
 from .models.profiles import AUTO_MODEL, configured_model, identify_model
@@ -27,14 +29,15 @@ from .runtime.session import SessionMixin
 from .runtime.requests import RequestsMixin
 from .runtime.telemetry import TelemetryMixin
 from .runtime.controls import ControlsMixin
+from .runtime.miot import MiotMixin
 from .runtime.ninebot import BoardWatch, NinebotMixin
-from .helpers.utilities import ConnectionBackoff, parse_app_key
+from .helpers.utilities import ConnectionBackoff, parse_app_key, parse_login_key
 from .runtime.errors import ScooterConnectionError as ScooterConnectionError
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMixin, TelemetryMixin, ControlsMixin, NinebotMixin, DataUpdateCoordinator[ScooterData]):
+class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMixin, TelemetryMixin, ControlsMixin, NinebotMixin, MiotMixin, DataUpdateCoordinator[ScooterData]):
     """Own one scooter session and expose it to Home Assistant entities."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, address: str, name: str, poll_interval: int = DEFAULT_POLL_INTERVAL) -> None:
@@ -57,14 +60,28 @@ class ScooterCoordinator(DeviceMixin, ConnectionMixin, SessionMixin, RequestsMix
         self._boards = BoardWatch()
         # Optional registers without a reply and when to try them again; survives reconnects.
         self._unanswered_until: dict[str, float] = {}
-        stored_key = entry.data.get("app_key")
-        if stored_key:
+        # Set by pairing. Newer Xiaomi scooters know no pairing; there the key of their owner
+        # takes its place.
+        self._app_key: bytes | None = None
+        self._pairing_completed = self.needs_login_key or bool(entry.data.get("paired", False))
+        if stored_key := entry.data.get("app_key"):
             self._app_key = parse_app_key(stored_key)
-        else:
+        elif not self.needs_login_key:
             self._app_key = secrets.token_bytes(16)
-            hass.config_entries.async_update_entry(entry, data={**entry.data, "app_key": self._app_key.hex()})
+            self._pairing_completed = False
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, "app_key": self._app_key.hex(), "paired": False})
+        login_key = entry.data.get(CONF_LOGIN_KEY)
+        self._login_key = parse_login_key(login_key) if login_key else None
+        self._login_refusals = 0
+        self._login_blocked = False
+        self._miot_link: MiotLink | None = None
+        self._next_property_read_at: dict[PropertyId, float] = {}
+        self._property_findings: dict[str, dict[str, Any]] = {}
+        self._module_version: str | None = None
+        self._readings_moved_at = float("-inf")
+        self._last_visit_at: datetime | None = None
 
-        self._pairing_completed = bool(entry.data.get("paired", False))
         self._pairing_failed = False  # retained for older diagnostics; transient timeouts never set it
         self._last_transport_notice_at = 0.0
         self._transport_failures = 0

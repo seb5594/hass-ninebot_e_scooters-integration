@@ -88,6 +88,7 @@ def test_disconnect_after_failed_gatt_rearms_despite_no_client():
         _packet_queue = None
         _rx_buffer = bytearray(b"junk")
         _rearm_advertisements = rearm
+        _close_miot_link = Mock()
     o = Obj()
     asyncio.run(disconnect(o))
     assert o._pending_ble_device is None
@@ -108,5 +109,6 @@ def test_no_history_rearm_when_disconnecting_before_gatt_attempt():
         _packet_queue = None
         _rx_buffer = bytearray()
         _rearm_advertisements = rearm
+        _close_miot_link = Mock()
     asyncio.run(disconnect(Obj()))
     rearm.assert_not_called()

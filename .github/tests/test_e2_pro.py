@@ -132,7 +132,7 @@ def test_the_battery_board_is_decoded_with_the_scooter_map(registers, temperatur
 
 
 def test_e2_pro_names_its_ride_modes():
-    assert E2_PRO_REGISTERS.work_modes == ("walk", "drive", "sport", "eco")
+    assert E2_PRO_REGISTERS.work_modes == {0: "walk", 1: "drive", 2: "sport", 3: "eco"}
     assert 0x75 in {spec.index for spec in E2_PRO_REGISTERS.core}
 
 

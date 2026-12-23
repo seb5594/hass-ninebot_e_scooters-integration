@@ -39,13 +39,15 @@ def load_function():
     future = next(n for n in MOD.body if isinstance(n, ast.ImportFrom) and n.module == '__future__')
     code = [n for n in MOD.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
     tree = ast.fix_missing_locations(ast.Module(body=[future, *code], type_ignores=[]))
-    ns = {'async_redact_data': home_assistant_redact_data, 'CONF_POLL_INTERVAL': 'poll_interval', 're': re}
+    ns = {'async_redact_data': home_assistant_redact_data, 'CONF_POLL_INTERVAL': 'poll_interval',
+          'CONF_LOGIN_KEY': 'login_key', 're': re}
     exec(compile(tree, str(COMPONENT / 'diagnostics.py'), 'exec'), ns)
     return ns['async_get_config_entry_diagnostics'], ns['TO_REDACT']
 
 
 def fake_entry(runtime_data):
-    data = {'address': 'D8:9B:B1:50:DD:25', 'app_key': 'very_secret_key', 'paired': True, 'bluetooth_name':'MIScooter5977'}
+    data = {'address': 'D8:9B:B1:50:DD:25', 'app_key': 'very_secret_key', 'login_key': 'very_secret_login_key',
+            'paired': True, 'bluetooth_name':'MIScooter5977'}
     return SimpleNamespace(runtime_data=runtime_data, title='MIScooter5977',data=data,options={'poll_interval':10})
 
 

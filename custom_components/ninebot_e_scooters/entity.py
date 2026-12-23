@@ -77,7 +77,9 @@ class ScooterEntity(EntityNameFallback, CoordinatorEntity[ScooterCoordinator]):
         super().__init__(coordinator)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.address)},
-            name=coordinator.device_name,
+            # Newer Xiaomi scooters all advertise the same technical name.
+            name=(coordinator.display_model if coordinator.needs_login_key
+                  else coordinator.device_name),
             manufacturer=coordinator._model_identification.brand or MANUFACTURER,
             model=coordinator.display_model,
             connections={("bluetooth", coordinator.address)},

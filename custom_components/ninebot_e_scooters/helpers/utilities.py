@@ -19,17 +19,29 @@ UTC = timezone.utc
 # there. Both names are the same class from Python 3.11 on.
 TIMEOUT_ERRORS = (asyncio.TimeoutError, TimeoutError)
 
+APP_KEY_LENGTH = 16
+LOGIN_KEY_LENGTH = 32
+
 
 def parse_app_key(value: object) -> bytes:
-    """Validate a persisted key before any BLE operation can consume it."""
+    """Validate a persisted session password before any BLE operation can consume it."""
+    return _parse_key(value, APP_KEY_LENGTH)
+
+
+def parse_login_key(value: object) -> bytes:
+    """Validate the key with which newer Xiaomi scooters recognize their owner."""
+    return _parse_key(value, LOGIN_KEY_LENGTH)
+
+
+def _parse_key(value: object, length: int) -> bytes:
     if not isinstance(value, str):
-        raise ValueError("The saved application key must be a hexadecimal string")
+        raise ValueError("A key must be a hexadecimal string")
     try:
         key = bytes.fromhex(value)
     except ValueError as error:
-        raise ValueError("The saved application key is not valid hexadecimal") from error
-    if len(key) != 16:
-        raise ValueError("The saved application key must contain exactly 16 bytes")
+        raise ValueError("The key is not valid hexadecimal") from error
+    if len(key) != length:
+        raise ValueError(f"The key must contain exactly {length} bytes")
     return key
 
 

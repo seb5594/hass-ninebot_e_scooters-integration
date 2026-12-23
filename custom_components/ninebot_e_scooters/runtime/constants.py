@@ -34,6 +34,13 @@ GATT_RETRY_COOLDOWN = 5.0
 
 STANDBY_POLL_INTERVAL = 30.0
 
+# Seconds between two short visits to a newer Xiaomi scooter that is at rest, and how much
+# later than that a visit may succeed before the scooter counts as out of range.
+VISIT_INTERVAL = 300.0
+VISIT_TOLERANCE = 120.0
+# Such a scooter can refuse the right key once if it was only just switched on.
+REFUSALS_UNTIL_KEY_IS_WRONG = 2
+
 GATT_CLEANUP_COOLDOWN = 25.0
 
 STALE_LINK_TIMEOUT = 10.0

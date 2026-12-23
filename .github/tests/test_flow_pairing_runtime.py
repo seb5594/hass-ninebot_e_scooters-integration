@@ -45,7 +45,7 @@ def flow_pairing(runtime, monkeypatch):  # noqa: F811
                 raise client
             return client
 
-        monkeypatch.setattr(module, "_async_connect", connect)
+        monkeypatch.setattr(module, "async_connect_once", connect)
         return asyncio.run(module.async_attempt_pairing(None, object(), NAME, "flow-1"))
 
     return SimpleNamespace(module=module, notices=notices, attempt=attempt)
