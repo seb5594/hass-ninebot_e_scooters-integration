@@ -12,10 +12,10 @@ compatibili. Tutto funziona tramite Bluetooth, senza cloud. Solo i monopattini X
 richiedono, una sola volta durante la configurazione, la loro chiave dall'account Xiaomi del
 proprietario.
 
-Il dispositivo di riferimento è uno Xiaomi 1S con BLE 1.29 e DRV 1.28. Anche uno Xiaomi Pro 2 (solo telemetria) e un Ninebot E2 Pro (con il blocco come
-unico comando) sono verificati su hardware. Gli altri profili sono
-sperimentali e hanno bisogno di riscontri sull'hardware. L'integrazione tiene aperta una
-sessione Bluetooth funzionante e riutilizza le chiavi salvate.
+Il dispositivo di riferimento è uno Xiaomi 1S con BLE 1.29 e DRV 1.28. Anche uno Xiaomi Pro 2 (solo
+telemetria) e un Ninebot E2 Pro (con il blocco come unico comando) sono verificati su hardware. Gli
+altri profili sono sperimentali e hanno bisogno di riscontri sull'hardware. L'integrazione tiene
+aperta una sessione Bluetooth funzionante e riutilizza le chiavi salvate.
 
 ## Modelli e firmware
 
@@ -42,10 +42,11 @@ tutti gli altri Xiaomi delle serie 3, 4 e 6, gli Xiaomi Elite e 5 Plus e le seri
 E2 Plus, ZT3, GT e P. Le note sui modelli nel catalogo di ricerca non indicano supporto.
 
 I monopattini Ninebot riportano livello della batteria, corrente, tensione, temperature della
-batteria e la parola di stato. Contachilometri, firmware, errori e stato della batteria vengono
-letti un po' alla volta. Velocità attuale (tranne sull'E2 Pro), batterie esterne dell'ES e
-comandi in scrittura per Ninebot (tranne il blocco dell'E2 Pro) non sono ancora implementati. I valori mancanti restano
-sconosciuti.
+batteria e la parola di stato. Autonomia, contachilometri, firmware, errori e stato della batteria
+vengono letti un po' alla volta. Velocità attuale (tranne sull'E2 Pro), batterie esterne dell'ES e
+comandi in scrittura per Ninebot (tranne il blocco dell'E2 Pro) non sono ancora implementati. I
+sensori per cui un modello Ninebot non fornisce valori non vengono creati; un valore che il
+monopattino non comunica resta sconosciuto.
 
 ### Ninebot F3, F3 Pro e Max G3
 
@@ -62,10 +63,11 @@ Il monopattino memorizza **una sola** password di sessione. Ci sono due modi per
   Segway va poi associata di nuovo, e a sua volta sostituisce la password di Home Assistant. I
   proprietari riferiscono che questa generazione spesso ignora la pressione del pulsante, quindi
   possono servire più tentativi.
-- **Usare la password dell'app Segway.** Inseriscila in **Configura → Password di
-  associazione** (32 caratteri esadecimali). Home Assistant accede come fa l'app e funzionano
-  entrambi. La password non lascia mai il telefono, quindi va letta da una cattura Bluetooth o
-  da un backup del telefono; [ha-ninebot](https://github.com/BobMcGlobus/ha-ninebot) e
+- **Usare la password dell'app Segway.** Inseriscila come **Password del monopattino** durante la
+  configurazione o in seguito in **Configura** (32 caratteri esadecimali). Home Assistant accede
+  come fa l'app e funzionano entrambi. La password non lascia mai il telefono, quindi va letta da
+  una cattura Bluetooth o da un backup del telefono;
+  [ha-ninebot](https://github.com/BobMcGlobus/ha-ninebot) e
   [ha-segway-ninebot](https://github.com/camilo-sx/ha-segway-ninebot) pubblicano strumenti per
   farlo.
 
@@ -93,7 +95,9 @@ chiave cambia. Home Assistant chiede allora quella nuova.
   volta. Per questo Home Assistant rimane connesso solo finché i valori cambiano e controlla un
   monopattino parcheggiato ogni cinque minuti.
 - **Da spento ripete i valori precedenti:** il monopattino continua a rispondere, ma con gli ultimi
-  valori misurati. La ricarica viene rilevata solo quando è acceso.
+  valori misurati. I valori che non cambiano da dieci minuti vengono quindi
+  [contrassegnati come memorizzati](#connessione-e-valori). La ricarica viene rilevata solo quando
+  è acceso.
 
 Altri progetti hanno dimostrato su monopattini reali che questo funziona per tutti questi modelli
 tranne il 4 Ultra. Tutto ciò che si sa sul 4 Ultra indica lo stesso protocollo, ma nessuno lo ha
@@ -104,28 +108,28 @@ ancora confermato. Se ne possiedi uno,
 ## Installazione
 
 Requisiti: **Home Assistant 2023.2 o successivo** e un adattatore Bluetooth o un proxy
-Bluetooth ESPHome attivo. Scollega le altre app del monopattino prima della configurazione. Le
-versioni precedenti alla 2026.9 non possono chiedere una scansione attiva singola né riusare
-l'ultimo annuncio visto; in quel caso l'integrazione aspetta il prossimo annuncio del
-monopattino. Tutto il resto funziona allo stesso modo.
+Bluetooth ESPHome attivo. Scollega le altre app del monopattino prima della configurazione. Home
+Assistant prima della 2026.6 non può chiedere una scansione attiva singola e prima della 2026.8 non
+può riusare l'ultimo annuncio visto. In quel caso l'integrazione aspetta il prossimo annuncio del
+monopattino e la connessione può richiedere un po' più di tempo.
 
 1. Installa tramite HACS o il Marketplace (vedi sotto), oppure manualmente dal terminale di Home
-   Assistant (SSH o app Terminal) con la versione desiderata dalle
-   [release](https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases):
+   Assistant (SSH o app Terminal). Questi comandi scaricano la release più recente:
 
    ```bash
    cd /config
    mkdir -p custom_components/ninebot_e_scooters
    wget -O /tmp/ninebot_e_scooters.zip \
-     https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases/download/v2026.11.11.1/ninebot_e_scooters.zip
+     https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases/latest/download/ninebot_e_scooters.zip
    unzip -o /tmp/ninebot_e_scooters.zip -d custom_components/ninebot_e_scooters
    rm /tmp/ninebot_e_scooters.zip
    ```
 
-   Sostituisci `v2026.11.11.1` con la versione desiderata, poi riavvia Home Assistant.
-2. Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca
-   **Ninebot E-Scooters**. Accendi il monopattino, scegli il modello giusto e spunta i sensori
-   aggiuntivi che vuoi (vedi sotto).
+   Poi riavvia Home Assistant. Le versioni precedenti si trovano tra le
+   [release](https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases).
+2. Accendi il monopattino. Di solito Home Assistant lo trova da solo e lo propone in **Impostazioni
+   → Dispositivi e servizi**. Altrimenti scegli lì **Aggiungi integrazione** e cerca **Ninebot
+   E-Scooters**. Scegli il modello giusto e spunta i sensori aggiuntivi che vuoi (vedi sotto).
 3. Premi il pulsante di accensione una volta, brevemente, solo quando compare al centro la
    richiesta di associazione. I monopattini Xiaomi più recenti chiedono invece
    [la loro chiave](#xiaomi-4-ultra-4-pro-2nd-gen-5-5-pro-e-5-max).
@@ -146,10 +150,14 @@ L'associazione va confermata di nuovo. Poi controlla ID delle entità e automazi
 integrazioni non devono collegarsi allo stesso monopattino nello stesso momento. Non modificare
 a mano i file in `.storage`.
 
-I monopattini vengono riconosciuti dai dati del produttore del modulo Bluetooth, quindi anche un
-monopattino rinominato viene trovato. Se non compare nessun dispositivo: cerca di nuovo, oppure
-inserisci l'indirizzo Bluetooth e il nome Bluetooth trasmesso esatto. Il nome fa parte della
-cifratura e può essere diverso dal nome che hai scelto tu.
+I monopattini vengono riconosciuti dai dati che il loro modulo Bluetooth trasmette e non solo dal
+nome, quindi anche un monopattino rinominato viene trovato. Se non compare nessun dispositivo: cerca
+di nuovo, oppure inserisci l'indirizzo Bluetooth e il nome Bluetooth trasmesso esatto. Il nome fa
+parte della cifratura e può essere diverso dal nome che hai scelto tu.
+
+Se un altro monopattino prende il posto di quello attuale, scegli **Riconfigura** nel menu
+dell'integrazione (Home Assistant 2024.4 o successivo). L'intervallo di lettura e i sensori
+aggiuntivi restano invariati.
 
 ## Connessione e valori
 
@@ -166,19 +174,25 @@ un'associazione non confermata viene ritentata non prima di un minuto. Serve a r
 riconnessioni inutili. I suoni di connessione emessi dal firmware possono comunque capitare.
 
 Livello della batteria, capacità, tensione, corrente e potenza, il contachilometri, l'autonomia
-indicata dal monopattino e la connessione vengono sempre creati. Gli altri sensori arrivano in
-gruppi che partono disattivati, perché cambiano poco con il monopattino fermo: dati di guida
-(inclusa la stima dell'autonomia di riferimento dell'1S), temperature, stato della batteria,
-informazioni sul dispositivo e codici di stato grezzi. Spuntali durante la configurazione o in
-seguito in **Configura**; togliendo la spunta a un gruppo i suoi sensori vengono rimossi. Modello
-e firmware compaiono anche nella pagina del dispositivo.
+indicata dal monopattino, lo stato di ricarica e la connessione vengono sempre creati. Gli altri
+sensori arrivano in gruppi che partono disattivati, perché cambiano poco con il monopattino fermo:
+dati di guida (inclusa la stima dell'autonomia di riferimento dell'1S), temperature, stato della
+batteria, informazioni sul dispositivo e codici di stato grezzi. Spuntali durante la configurazione
+o in seguito in **Configura**; togliendo la spunta a un gruppo i suoi sensori vengono rimossi. Nei
+modelli Xiaomi che non richiedono una chiave, l'autonomia indicata, le tensioni delle celle e il
+numero di serie partono disattivati; puoi attivarli nella pagina del dispositivo.
 
-Ogni valore misurato riporta `value_is_cached`, che è `false` finché il monopattino è connesso.
-Quando la connessione si interrompe, gli ultimi valori restano visibili: `value_is_cached` diventa
-`true` e `last_live_telemetry` indica quando sono stati letti. L'unica eccezione è lo stato "In
-carica": dieci minuti dopo l'ultima lettura diventa sconosciuto, perché nel frattempo il
-monopattino potrebbe essere stato scollegato dal caricatore. L'autonomia di riferimento dell'1S è
-una stima semplice basata sulla percentuale della batteria.
+La pagina del dispositivo mostra anche modello e firmware. Versioni, numero di serie e data di
+produzione della batteria vengono riletti dopo ogni nuova connessione, con i monopattini Xiaomi più
+recenti una volta al giorno. Un aggiornamento del firmware o una batteria nuova compaiono quindi da
+soli.
+
+Ogni valore misurato riporta `value_is_cached`, che è `false` finché il monopattino fornisce letture.
+Quando la connessione si interrompe o per dieci minuti non arriva nulla di nuovo, gli ultimi valori
+restano visibili: `value_is_cached` diventa `true` e `last_live_telemetry` indica quando sono stati
+letti. L'unica eccezione è lo stato "In carica": dieci minuti dopo l'ultima lettura diventa
+sconosciuto, perché nel frattempo il monopattino potrebbe essere stato scollegato dal caricatore.
+L'autonomia di riferimento dell'1S è una stima semplice basata sulla percentuale della batteria.
 
 Blocco, luce posteriore, recupero di energia, modalità di marcia e cruise control restano
 limitati al profilo confermato dello Xiaomi 1S. Anche il Ninebot E2 Pro può essere bloccato e
@@ -231,6 +245,9 @@ logger:
 4. [Crea una segnalazione del modello](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=model-support.yml):
    allega il risultato, il firmware, l'adattatore/proxy e la diagnostica ripulita dai dati
    personali.
+
+Se il tuo modello non è ancora stato verificato, dopo tre giorni di letture Home Assistant ti chiede
+una volta una breve segnalazione: con un avviso in **Riparazioni**, che puoi ignorare.
 
 Un nome Bluetooth identico o una connessione GATT riuscita non dimostrano la compatibilità del
 protocollo. Anche valori mancanti, richieste di associazione ripetute o un frame diverso sono

@@ -33,6 +33,8 @@
 - **One warning instead of hundreds.** If a reply cannot be decoded, for example because a
   replacement battery knows no date of manufacture, the log says so once per register and no longer
   every two minutes.
+- **The installation command fetches the newest release.** The one in the README still named
+  2026.11.11.1. If you installed the integration with it, run the new one to get up to date.
 
 ## 2026.12.23
 

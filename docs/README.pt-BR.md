@@ -11,10 +11,10 @@ Integração local do Home Assistant para patinetes elétricos Ninebot/Segway e 
 compatíveis. Tudo funciona via Bluetooth, sem nuvem. Só os patinetes Xiaomi mais recentes precisam,
 uma única vez durante a configuração, da chave da conta Xiaomi do proprietário.
 
-O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Um Xiaomi Pro 2 (só telemetria) e um Ninebot E2 Pro (com a trava como único
-controle) também estão verificados em hardware. Os outros perfis são
-experimentais e precisam de retorno de quem tem o hardware. A integração mantém aberta uma
-sessão Bluetooth que funciona e reutiliza as chaves salvas.
+O dispositivo de referência é um Xiaomi 1S com BLE 1.29 e DRV 1.28. Um Xiaomi Pro 2 (só telemetria)
+e um Ninebot E2 Pro (com a trava como único controle) também estão verificados em hardware. Os
+outros perfis são experimentais e precisam de retorno de quem tem o hardware. A integração mantém
+aberta uma sessão Bluetooth que funciona e reutiliza as chaves salvas.
 
 ## Modelos e firmware
 
@@ -41,9 +41,11 @@ todos os outros Xiaomi das séries 3, 4 e 6, o Xiaomi Elite e o 5 Plus e as sér
 E2 Plus, ZT3, GT e P. Anotações de modelos no catálogo de pesquisa não significam suporte.
 
 Os patinetes Ninebot informam nível de bateria, corrente, tensão, temperaturas da bateria e a
-palavra de status. Hodômetro, firmware, erros e saúde da bateria são consultados aos poucos.
-Velocidade atual (exceto no E2 Pro), baterias externas do ES e controles de escrita para
-Ninebot (exceto a trava do E2 Pro) ainda não foram implementados. Valores ausentes ficam como desconhecidos.
+palavra de status. Autonomia, hodômetro, firmware, erros e saúde da bateria são consultados aos
+poucos. Velocidade atual (exceto no E2 Pro), baterias externas do ES e controles de escrita para
+Ninebot (exceto a trava do E2 Pro) ainda não foram implementados. Sensores para os quais um modelo
+Ninebot não fornece valores não são criados; um valor que o patinete não informa fica como
+desconhecido.
 
 ### Ninebot F3, F3 Pro e Max G3
 
@@ -59,10 +61,11 @@ O patinete guarda **uma única** senha de sessão. Há dois jeitos de conectar:
   Segway precisa ser pareado de novo, o que por sua vez substitui a senha do Home Assistant.
   Donos relatam que esta geração muitas vezes ignora o toque no botão, então podem ser
   necessárias várias tentativas.
-- **Usar a senha do app Segway.** Informe-a em **Configurar → Senha de pareamento**
-  (32 caracteres hexadecimais). O Home Assistant então entra como o app faz e os dois continuam
-  funcionando. A senha nunca sai do celular, então precisa ser lida de uma captura Bluetooth ou
-  de um backup do celular; [ha-ninebot](https://github.com/BobMcGlobus/ha-ninebot) e
+- **Usar a senha do app Segway.** Informe-a como **Senha do patinete** durante a configuração ou
+  depois em **Configurar** (32 caracteres hexadecimais). O Home Assistant então entra como o app faz
+  e os dois continuam funcionando. A senha nunca sai do celular, então precisa ser lida de uma
+  captura Bluetooth ou de um backup do celular;
+  [ha-ninebot](https://github.com/BobMcGlobus/ha-ninebot) e
   [ha-segway-ninebot](https://github.com/camilo-sx/ha-segway-ninebot) publicam ferramentas para
   isso.
 
@@ -89,7 +92,9 @@ então pede a nova.
   isso, o Home Assistant só permanece conectado enquanto os valores mudam e verifica um patinete
   estacionado a cada cinco minutos.
 - **Desligado, ele repete os valores anteriores:** o patinete ainda responde, mas com os últimos
-  valores que mediu. O carregamento só é detectado enquanto ele está ligado.
+  valores que mediu. Por isso, valores que não mudam há dez minutos são
+  [marcados como memorizados](#conexão-e-valores). O carregamento só é detectado enquanto ele está
+  ligado.
 
 Outros projetos demonstraram, em patinetes reais, que isso funciona para todos esses modelos, exceto
 o 4 Ultra. Tudo o que se sabe sobre o 4 Ultra aponta para o mesmo protocolo, mas ninguém confirmou
@@ -100,28 +105,28 @@ isso ainda. Se você tiver um,
 ## Instalação
 
 Requisitos: **Home Assistant 2023.2 ou mais recente** e um adaptador Bluetooth ou um proxy
-Bluetooth ESPHome ativo. Desconecte outros apps do patinete antes da configuração. Versões
-anteriores à 2026.9 não conseguem pedir uma busca ativa avulsa nem reaproveitar o último
-anúncio visto; nesse caso a integração espera o próximo anúncio do patinete. O resto funciona
-igual.
+Bluetooth ESPHome ativo. Desconecte outros apps do patinete antes da configuração. O Home Assistant
+anterior à 2026.6 não consegue pedir uma busca ativa avulsa, e o anterior à 2026.8 não consegue
+reaproveitar o último anúncio visto. Nesse caso a integração espera o próximo anúncio do patinete, e
+a conexão pode demorar um pouco mais.
 
 1. Instale pelo HACS ou pelo Marketplace (veja abaixo), ou manualmente pelo terminal do Home
-   Assistant (SSH ou app Terminal) com a versão desejada das
-   [releases](https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases):
+   Assistant (SSH ou app Terminal). Estes comandos baixam a release mais recente:
 
    ```bash
    cd /config
    mkdir -p custom_components/ninebot_e_scooters
    wget -O /tmp/ninebot_e_scooters.zip \
-     https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases/download/v2026.11.11.1/ninebot_e_scooters.zip
+     https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases/latest/download/ninebot_e_scooters.zip
    unzip -o /tmp/ninebot_e_scooters.zip -d custom_components/ninebot_e_scooters
    rm /tmp/ninebot_e_scooters.zip
    ```
 
-   Troque `v2026.11.11.1` pela versão desejada e reinicie o Home Assistant.
-2. Vá em **Configurações → Dispositivos e serviços → Adicionar integração** e procure por
-   **Ninebot E-Scooters**. Ligue o patinete, selecione o modelo certo e marque os sensores
-   adicionais que quiser (veja abaixo).
+   Depois reinicie o Home Assistant. As versões anteriores estão nas
+   [releases](https://github.com/seb5594/hass-ninebot_e_scooters-integration/releases).
+2. Ligue o patinete. O Home Assistant geralmente o encontra sozinho e o oferece em **Configurações →
+   Dispositivos e serviços**. Se não, escolha ali **Adicionar integração** e procure por **Ninebot
+   E-Scooters**. Selecione o modelo certo e marque os sensores adicionais que quiser (veja abaixo).
 3. Aperte o botão liga/desliga uma vez, rapidamente, só quando o aviso de pareamento aparecer
    no centro da tela. Os patinetes Xiaomi mais recentes pedem, em vez disso,
    [a chave deles](#xiaomi-4-ultra-4-pro-2nd-gen-5-5-pro-e-5-max).
@@ -142,10 +147,14 @@ confirmado outra vez. Depois confira os IDs de entidade e as automações. As du
 não podem se conectar ao mesmo patinete ao mesmo tempo. Não edite à mão os arquivos em
 `.storage`.
 
-Os patinetes são reconhecidos pelos dados do fabricante do módulo Bluetooth, então um patinete
-renomeado também é encontrado. Se nenhum dispositivo aparecer: procure de novo, ou informe o
-endereço Bluetooth e o nome Bluetooth anunciado exato. O nome faz parte da criptografia e pode
-ser diferente do nome que você deu ao dispositivo.
+Os patinetes são reconhecidos pelos dados que o módulo Bluetooth transmite e não só pelo nome, então
+um patinete renomeado também é encontrado. Se nenhum dispositivo aparecer: procure de novo, ou
+informe o endereço Bluetooth e o nome Bluetooth anunciado exato. O nome faz parte da criptografia e
+pode ser diferente do nome que você deu ao dispositivo.
+
+Se outro patinete ocupar o lugar do atual, escolha **Reconfigurar** no menu da integração (Home
+Assistant 2024.4 ou mais recente). O intervalo de consulta e os sensores adicionais continuam como
+estão.
 
 ## Conexão e valores
 
@@ -161,20 +170,25 @@ chave do app. Falhas repetidas aumentam a pausa; um pareamento não confirmado �
 depois de no mínimo um minuto. Isso serve para reduzir reconexões desnecessárias. Sons de conexão
 disparados pelo firmware ainda podem acontecer.
 
-Nível de bateria, capacidade, tensão, corrente e potência, o hodômetro, a autonomia informada
-pelo patinete e a conexão são sempre criados. Os demais sensores vêm em grupos que começam
-desativados, porque quase não mudam com o patinete parado: dados de pilotagem (incluindo a
-estimativa de autonomia de referência do 1S), temperaturas, saúde da bateria, informações do
+Nível de bateria, capacidade, tensão, corrente e potência, o hodômetro, a autonomia informada pelo
+patinete, o estado de carregamento e a conexão são sempre criados. Os demais sensores vêm em grupos
+que começam desativados, porque quase não mudam com o patinete parado: dados de pilotagem (incluindo
+a estimativa de autonomia de referência do 1S), temperaturas, saúde da bateria, informações do
 dispositivo e códigos de status brutos. Marque-os na configuração ou depois em **Configurar**;
-desmarcar um grupo remove os sensores dele. O modelo e o firmware também aparecem na página do
-dispositivo.
+desmarcar um grupo remove os sensores dele. Nos modelos Xiaomi que não precisam de chave, a
+autonomia informada, as tensões das células e o número de série começam desativados; você pode
+ativá-los na página do dispositivo.
 
-Cada valor medido traz `value_is_cached`, que é `false` enquanto o patinete está conectado. Quando
-a conexão cai, os últimos valores continuam visíveis: `value_is_cached` passa a `true` e
-`last_live_telemetry` indica quando eles foram lidos. O estado "Carregando" é a única exceção: dez
-minutos após a última leitura ele passa a ser desconhecido, porque o patinete pode ter sido
-desconectado do carregador nesse intervalo. A autonomia de referência do 1S é uma estimativa
-simples a partir da porcentagem da bateria.
+A página do dispositivo também mostra o modelo e o firmware. Versões, número de série e data de
+fabricação da bateria são lidos de novo depois de cada nova conexão, nos patinetes Xiaomi mais
+recentes uma vez por dia. Assim, uma atualização de firmware ou uma bateria nova aparece sozinha.
+
+Cada valor medido traz `value_is_cached`, que é `false` enquanto o patinete fornece leituras. Quando
+a conexão cai ou nada de novo chega por dez minutos, os últimos valores continuam visíveis:
+`value_is_cached` passa a `true` e `last_live_telemetry` indica quando eles foram lidos. O estado
+"Carregando" é a única exceção: dez minutos após a última leitura ele passa a ser desconhecido,
+porque o patinete pode ter sido desconectado do carregador nesse intervalo. A autonomia de
+referência do 1S é uma estimativa simples a partir da porcentagem da bateria.
 
 Trava, luz traseira, recuperação de energia, modo de pilotagem e controle de cruzeiro ficam
 restritos ao perfil confirmado do Xiaomi 1S. O Ninebot E2 Pro também pode ser travado e
@@ -223,6 +237,9 @@ logger:
 3. Teste um reinício do Home Assistant, um reinício do patinete e uma breve perda de alcance.
 4. [Crie um relato de modelo](https://github.com/seb5594/hass-ninebot_e_scooters-integration/issues/new?template=model-support.yml):
    inclua o resultado, firmware, adaptador/proxy e o diagnóstico sem dados pessoais.
+
+Se o seu modelo ainda não foi verificado, o Home Assistant pede uma vez um breve relato depois de
+três dias de leituras: com um aviso em **Reparos**, que você pode ignorar.
 
 Um nome Bluetooth igual ou uma conexão GATT que funciona não provam compatibilidade de
 protocolo. Valores ausentes, pedidos de pareamento repetidos ou um frame diferente também são
