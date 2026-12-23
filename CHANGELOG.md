@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026.12.23
 
 - **No more button presses after the first pairing.** A Max G2 remembers the password Home
   Assistant gave it, but the integration offered the same password again on every reconnect,
