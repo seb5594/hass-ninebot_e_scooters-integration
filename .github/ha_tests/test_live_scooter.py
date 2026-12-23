@@ -71,7 +71,7 @@ async def live_scooter(hass, hass_storage, request):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    scooter = SimulatedScooter(NAME, b"01GXE2319C0338", PARKED_MAX_G2,
+    scooter = SimulatedScooter(NAME, b"01GXE2319C1234", PARKED_MAX_G2,
                                stored_password=bytes.fromhex(PASSWORD))
     client = SimulatedGattClient(scooter)
     answer_quickly(entry.runtime_data)

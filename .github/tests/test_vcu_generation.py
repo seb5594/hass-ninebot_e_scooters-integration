@@ -31,7 +31,7 @@ from scooter_simulator import (
 )
 from test_runtime_import import runtime  # noqa: F401  (pytest fixture)
 
-SERIAL = b"1EFB02519C0042"
+SERIAL = b"1EFB02519C1234"
 NAME = SERIAL.decode()  # This generation advertises its serial as Bluetooth name.
 SAVED_PASSWORD = bytes.fromhex("ab" * 16)  # The key the runtime fixture stores.
 

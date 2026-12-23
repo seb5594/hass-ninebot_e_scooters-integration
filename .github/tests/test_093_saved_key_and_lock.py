@@ -49,10 +49,10 @@ def test_5c00_saved_key_5d_proof_skips_button_but_requires_live_telemetry():
 
     async def check(allow_confirm: bool, allow_readback: bool):
         obj = SimpleNamespace(_session_ready=False, _client=None,
-                              _pending_ble_device=SimpleNamespace(name="MIScooter5977"),
-                              _pending_ble_name="MIScooter5977",
+                              _pending_ble_device=SimpleNamespace(name="MIScooter1234"),
+                              _pending_ble_name="MIScooter1234",
                               _pending_seen_at=asyncio.get_running_loop().time(),
-                              address="AA:BB", device_name="MIScooter5977",
+                              address="AA:BB", device_name="MIScooter1234",
                               _rx_buffer=bytearray(), _packet_queue=asyncio.Queue(),
                               _next_setting_read_at={}, _unanswered_until={}, _pairing_completed=True,
                               _app_key=bytes(range(16)))

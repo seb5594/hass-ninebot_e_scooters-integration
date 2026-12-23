@@ -87,8 +87,9 @@ Home Assistant is not installed in this environment. CI runs the same suite, plu
 - The dashboard board `0x21` returns raw memory, including the session password in clear
   text. Never dump it into fixtures, issues, diagnostics or docs.
 - Redact serials (keep the first seven characters) and the last octets of Bluetooth
-  addresses in anything committed. Session passwords never enter the repository, and neither
-  do the key, the PIN or the account of a Xiaomi owner.
+  addresses in anything committed; `test_placeholders.py` lists what may stand there instead.
+  Session passwords never enter the repository, and neither do the key, the PIN or the account
+  of a Xiaomi owner.
 - Never read or write the properties 3.6 (pairing secret) and 4.6 (factory reset) of a newer
   Xiaomi scooter, not even once to see what happens.
 - Record what you read in a research note: raw words, conditions (parked, charging,

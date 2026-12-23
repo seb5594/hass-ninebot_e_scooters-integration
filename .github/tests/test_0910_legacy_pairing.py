@@ -70,8 +70,8 @@ def test_m365_legacy_timeout_and_no_setting_writes():
 
 
 def test_m365_models_use_distinct_live_read_only_transport_profiles():
-    classic = models.identify_model("16133/00015977", "MIScooter5977")
-    pro = models.identify_model("21886/00015977", "MIScooter5977")
+    classic = models.identify_model("16133/00012345", "MIScooter1234")
+    pro = models.identify_model("21886/00012345", "MIScooter1234")
     assert models.effective_profile(models.AUTO_MODEL, classic).protocol == models.M365_LEGACY
     assert models.effective_profile(models.AUTO_MODEL, pro).protocol == models.M365_PRO_CRYPTO
     assert transports.transport_for_family(models.M365_LEGACY).adapter_implemented

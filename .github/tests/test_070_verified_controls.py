@@ -138,7 +138,7 @@ def test_saved_key_reads_before_requesting_pairing_again():
         obj._client = None
         obj._pending_ble_device = SimpleNamespace(name="MIScooter9999")
         obj._pending_ble_name = "MIScooter9999"
-        obj.address = "D8:9B:B1:50:DD:25"
+        obj.address = "D8:9B:B1:DD:EE:FF"
         obj._pending_seen_at = asyncio.get_running_loop().time()
         obj._rx_buffer = bytearray()
         obj._packet_queue = asyncio.Queue()

@@ -32,7 +32,7 @@ from test_runtime_import import runtime  # noqa: F401  (fixture)
 from test_vcu_generation import F3_BOARDS
 
 SAVED_PASSWORD = bytes.fromhex("ab" * 16)  # The key the runtime fixture stores.
-SERIAL = b"01GXE2319C0338"
+SERIAL = b"01GXE2319C1234"
 NAME = "NBScooter1234"
 XIAOMI_SERIALS = {
     "Mi Electric Scooter 1S": b"25700/00012345",

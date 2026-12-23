@@ -74,7 +74,7 @@ def test_lock_action_fresh_gatt_session_precedes_write():
     async def check():
         events = []
         info = SimpleNamespace(time=asyncio.get_running_loop().time(),
-                               connectable=True, device=object(), name="MIScooter5977", rssi=-50)
+                               connectable=True, device=object(), name="MIScooter1234", rssi=-50)
         bt.async_last_service_info = lambda *_args, **_kw: info
         async def scan(*_args, **_kw):
             events.append("scan")

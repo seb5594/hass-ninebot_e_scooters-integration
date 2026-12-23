@@ -4,9 +4,9 @@ The regression suite in `.github/tests` and its frontend cases run for every cha
 integration. Superseded tests for unavailable historical ZIPs have been removed. No current
 functionality is skipped.
 
-`.github/tests/fixtures/xiaomi_1s_vectors.json` contains synthetic vectors produced by the
-unchanged 0.9.13 implementation, not hardware captures. Updated default Xiaomi
-crypto must produce identical encrypted bytes.
+`.github/tests/fixtures/xiaomi_1s_vectors.json` contains synthetic vectors, not hardware
+captures. They come from the crypto of 1.0.0b5, which reproduced the original ones of 0.9.13 byte
+for byte. The current crypto must produce identical bytes as well.
 
 New tests cover word/register boundaries, phone/PC key transitions, complete
 multiword reads, concurrent legacy requests, backoff, key validation, assembled

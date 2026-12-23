@@ -148,11 +148,11 @@ def test_missing_notifications_rearm_subscription_before_abandoning_gatt():
         obj = namespace["Harness"]()
         client = Client()
         obj.address = "AA:BB:CC:DD:EE:FF"
-        obj.device_name = "MIScooter5977"
+        obj.device_name = "MIScooter1234"
         obj.model = "Mi Electric Scooter 1S"
         obj._model_identification = None
-        obj._pending_ble_device = SimpleNamespace(name="MIScooter5977")
-        obj._pending_ble_name = "MIScooter5977"
+        obj._pending_ble_device = SimpleNamespace(name="MIScooter1234")
+        obj._pending_ble_name = "MIScooter1234"
         obj._pending_seen_at = asyncio.get_running_loop().time()
         obj._client = None
         obj._session_ready = False
@@ -176,7 +176,7 @@ def test_missing_notifications_rearm_subscription_before_abandoning_gatt():
             writes.append(frame)
             if client.subscriptions == 2:
                 response = PKT.NinebotPacket(0x21, 0x3E, 0x5B, 0, bytes(30))
-                encrypted = NinebotCrypto("MIScooter5977").encrypt(response.pack())
+                encrypted = NinebotCrypto("MIScooter1234").encrypt(response.pack())
                 client.callback(None, bytearray(encrypted))
 
         obj._async_write_packet = write

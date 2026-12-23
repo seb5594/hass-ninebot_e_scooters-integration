@@ -36,7 +36,7 @@ exec(compile(ast.fix_missing_locations(unit), str(COORD), "exec"), namespace)
 def test_recent_backup_scanner_can_replace_failing_scanner():
     async def check():
         coordinator = namespace["Harness"]()
-        coordinator.address = "D8:9B:B1:50:DD:25"
+        coordinator.address = "D8:9B:B1:DD:EE:FF"
         coordinator._shutting_down = False
         coordinator._client = None
         coordinator._command_lock = asyncio.Lock()
@@ -47,11 +47,11 @@ def test_recent_backup_scanner_can_replace_failing_scanner():
         coordinator._enable_scanner_failover = True
         primary = SimpleNamespace(
             address=coordinator.address, connectable=True, source="proxy-a",
-            device=object(), rssi=-50, name="MIScooter5977",
+            device=object(), rssi=-50, name="MIScooter1234",
         )
         backup = SimpleNamespace(
             address=coordinator.address, connectable=True, source="hci0",
-            device=object(), rssi=-67, name="MIScooter5977",
+            device=object(), rssi=-67, name="MIScooter1234",
         )
         coordinator.async_note_scanner_advertisement(backup)
         coordinator._scanner_avoid_until["proxy-a"] = asyncio.get_running_loop().time() + 90
@@ -66,7 +66,7 @@ def test_recent_backup_scanner_can_replace_failing_scanner():
 def test_alone_or_unreachable_backup_cannot_block_reconnect():
     async def check():
         coordinator = namespace["Harness"]()
-        coordinator.address = "D8:9B:B1:50:DD:25"
+        coordinator.address = "D8:9B:B1:DD:EE:FF"
         coordinator._shutting_down = False
         coordinator._client = None
         coordinator._command_lock = asyncio.Lock()
@@ -77,7 +77,7 @@ def test_alone_or_unreachable_backup_cannot_block_reconnect():
         coordinator._scanner_avoid_until = {"proxy-a": now + 90}
         primary = SimpleNamespace(
             address=coordinator.address, connectable=True, source="proxy-a",
-            device=object(), rssi=-55, name="MIScooter5977",
+            device=object(), rssi=-55, name="MIScooter1234",
         )
         coordinator._scanner_last_seen["hci0"] = (now - 30, -60)
         assert coordinator.async_on_live_advertisement(primary) is True
@@ -130,7 +130,7 @@ def test_gatt_failure_marks_scanner_for_an_alternative_on_next_sighting():
             _gatt_attempts=0, _pending_seen_at=now,
             _last_seen_rssi=-60, _last_seen_scanner_source="proxy-a",
             _scanner_avoid_until={}, _gatt_last_failure=None,
-            _pairing_completed=True, device_name="MIScooter5977",
+            _pairing_completed=True, device_name="MIScooter1234",
             _enable_scanner_failover=True,
         )
         with pytest.raises(FakeBleakError):
@@ -144,7 +144,7 @@ def test_gatt_failure_marks_scanner_for_an_alternative_on_next_sighting():
 def test_default_scanner_selection_does_not_skip_live_primary_advertisement():
     async def check():
         coordinator = namespace["Harness"]()
-        coordinator.address = "D8:9B:B1:50:DD:25"
+        coordinator.address = "D8:9B:B1:DD:EE:FF"
         coordinator._shutting_down = False
         coordinator._client = None
         coordinator._command_lock = asyncio.Lock()
@@ -154,11 +154,11 @@ def test_default_scanner_selection_does_not_skip_live_primary_advertisement():
         coordinator._scanner_avoid_until = {}
         primary = SimpleNamespace(
             address=coordinator.address, connectable=True, source="proxy-a",
-            device=object(), rssi=-50, name="MIScooter5977",
+            device=object(), rssi=-50, name="MIScooter1234",
         )
         backup = SimpleNamespace(
             address=coordinator.address, connectable=True, source="hci0",
-            device=object(), rssi=-67, name="MIScooter5977",
+            device=object(), rssi=-67, name="MIScooter1234",
         )
         coordinator.async_note_scanner_advertisement(backup)
         coordinator._scanner_avoid_until["proxy-a"] = asyncio.get_running_loop().time() + 90

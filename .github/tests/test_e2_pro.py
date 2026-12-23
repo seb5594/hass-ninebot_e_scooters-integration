@@ -137,10 +137,10 @@ def test_e2_pro_names_its_ride_modes():
 
 
 @pytest.mark.parametrize("serial,name", [
-    (None, "E2 Pro 0776"),
-    (None, "E2 Pro 0776\x00\x00\x00"),
-    ("N2ADA2524P0776", None),
-    (b"N2ADA2524P0776\x00", "E2 Pro 0776"),
+    (None, "E2 Pro 1234"),
+    (None, "E2 Pro 1234\x00\x00\x00"),
+    ("N2ADA2524P1234", None),
+    (b"N2ADA2524P1234\x00", "E2 Pro 1234"),
 ], ids=["name", "padded name", "serial", "serial and name"])
 def test_e2_pro_is_recognized_by_its_name_or_serial(serial, name):
     finding = identify_model(serial, name)
@@ -149,7 +149,7 @@ def test_e2_pro_is_recognized_by_its_name_or_serial(serial, name):
     assert "Ninebot E2 Pro" in CONFIGURABLE_MODELS
 
 
-@pytest.mark.parametrize("name", ["E2 Pro", "E2 Pro 07761", "My E2 Pro 0776", "E2 0776"])
+@pytest.mark.parametrize("name", ["E2 Pro", "E2 Pro 12345", "My E2 Pro 1234", "E2 1234"])
 def test_other_names_do_not_claim_the_e2_pro(name):
     assert identify_model(None, name).model is None
 
@@ -157,7 +157,7 @@ def test_other_names_do_not_claim_the_e2_pro(name):
 def test_the_name_is_enough_to_set_the_e2_pro_up_automatically():
     from custom_components.ninebot_e_scooters.helpers.discovery import needs_explicit_model
 
-    assert not needs_explicit_model("E2 Pro 0776")
+    assert not needs_explicit_model("E2 Pro 1234")
     assert needs_explicit_model("NBScooter1234")
 
 
@@ -387,10 +387,10 @@ def link_security(monkeypatch):
 
 
 @pytest.mark.parametrize("message,bluez_path,expected", [
-    ("E2 Pro 0776: Failed to connect after 1 attempt(s): failed to discover services, device disconnected",
-     "/org/bluez/hci0/dev_E0_6A_14_34_00_00", True),
+    ("E2 Pro 1234: Failed to connect after 1 attempt(s): failed to discover services, device disconnected",
+     "/org/bluez/hci0/dev_E0_6A_14_DD_EE_FF", True),
     ("failed to discover services, device disconnected", None, False),
-    ("Failed to connect after 1 attempt(s): TimeoutError", "/org/bluez/hci0/dev_E0_6A_14_34_00_00", False),
+    ("Failed to connect after 1 attempt(s): TimeoutError", "/org/bluez/hci0/dev_E0_6A_14_DD_EE_FF", False),
 ], ids=["bluez drop", "proxy drop", "out of range"])
 def test_only_a_bluez_link_that_drops_is_blamed_on_link_security(link_security, message, bluez_path, expected):
     helper, _, _ = link_security
@@ -399,10 +399,10 @@ def test_only_a_bluez_link_that_drops_is_blamed_on_link_security(link_security, 
 
 def test_notice_is_raised_and_cleared_per_entry(link_security):
     helper, created, deleted = link_security
-    helper.raise_link_security_issue(None, "entry1", "E2 Pro 0776")
+    helper.raise_link_security_issue(None, "entry1", "E2 Pro 1234")
     helper.clear_link_security_issue(None, "entry1")
     assert created == [("bluez_link_security_entry1", {
         "is_fixable": False, "severity": "error", "translation_key": "bluez_link_security",
-        "translation_placeholders": {"name": "E2 Pro 0776"},
+        "translation_placeholders": {"name": "E2 Pro 1234"},
     })]
     assert deleted == ["bluez_link_security_entry1"]

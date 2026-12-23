@@ -83,9 +83,9 @@ class Coordinator:
 
 class Entry:
     def __init__(self):
-        self.data = {"address": "AA:BB:CC:DD:EE:FF", "bluetooth_name": "MIScooter5977"}
+        self.data = {"address": "AA:BB:CC:DD:EE:FF", "bluetooth_name": "MIScooter1234"}
         self.options = {}
-        self.title = "MIScooter5977"
+        self.title = "MIScooter1234"
         self.entry_id = "entry1"
         self.tasks = []
         self.unload_callbacks = []

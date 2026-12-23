@@ -29,7 +29,7 @@ def test_packet_roundtrip():
 
 
 def test_crypto_encrypt_is_session_stable():
-    crypto = NinebotCrypto("MIScooter5977")
+    crypto = NinebotCrypto("MIScooter1234")
     packet = packet_module.make_init().pack()
     encrypted = crypto.encrypt(packet)
 
@@ -37,7 +37,7 @@ def test_crypto_encrypt_is_session_stable():
     assert encrypted[:3] == b"\x5A\xA5\x00"
     assert len(encrypted) == len(packet) + 6
     assert crypto.message_counter == 1
-    again = NinebotCrypto("MIScooter5977").encrypt(packet)
+    again = NinebotCrypto("MIScooter1234").encrypt(packet)
     assert encrypted == again
 
 
@@ -55,12 +55,12 @@ def test_ping_frame_length():
     ping = packet_module.make_ping(bytes(range(16))).pack()
     assert len(ping) == 23
     assert ping[:7] == bytes.fromhex("5AA5103E215C00")
-    encrypted = NinebotCrypto("MIScooter5977").encrypt(ping)
+    encrypted = NinebotCrypto("MIScooter1234").encrypt(ping)
     assert len(encrypted) == 29  # This must be written in multiple ATT chunks.
 
 
 
-NAME = "MIScooter5977"
+NAME = "MIScooter1234"
 SERIAL = b"12345678901234"
 
 

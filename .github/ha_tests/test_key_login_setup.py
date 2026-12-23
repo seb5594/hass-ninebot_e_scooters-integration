@@ -401,8 +401,8 @@ async def test_choosing_such_a_model_in_the_options_asks_for_the_key(hass):
 async def test_replacing_an_older_scooter_by_one_with_a_key(hass):
     """The other direction works like that as well: no credentials of the old scooter remain."""
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="D8:9B:B1:50:DD:25", title=NAME,
-        data={CONF_ADDRESS: "D8:9B:B1:50:DD:25", "bluetooth_name": NAME, "app_key": "ab" * 16, "paired": True},
+        domain=DOMAIN, unique_id="D8:9B:B1:DD:EE:FF", title=NAME,
+        data={CONF_ADDRESS: "D8:9B:B1:DD:EE:FF", "bluetooth_name": NAME, "app_key": "ab" * 16, "paired": True},
         options={CONF_MODEL: "Mi Electric Scooter 1S", CONF_POLL_INTERVAL: 10},
     )
     entry.add_to_hass(hass)
