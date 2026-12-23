@@ -2,13 +2,11 @@
 
 Ein neues Release entsteht, sobald die Manifest-Version
 (`custom_components/ninebot_e_scooters/manifest.json`) auf `main` neu ist. Tag und Titel
-lauten `v<Version>`. Die Prüfsumme der ZIP-Datei steht als letzte Zeile in den
-Release-Hinweisen.
+lauten wie die Version, seit `2026.11.20` ohne vorangestelltes `v`. Die Prüfsumme der
+ZIP-Datei steht als letzte Zeile in den Release-Hinweisen.
 
-Versionen heißen seit November 2026 `JJJJ.MM.TT.BUILD`, zum Beispiel `2026.11.11.1`: das
-Datum des Releases und eine laufende Nummer ab 1 für mehrere Releases am selben Tag. Monat
-und Tag stehen ohne führende Null im Vergleich (`2026.11.11.1` ist neuer als `2026.9.30.2`
-und als jede `1.0.0b…`).
+Versionen heißen nach dem Datum des Releases, zum Beispiel `2026.12.23`. Jedes weitere Release
+am selben Tag bekommt eine laufende Nummer: `2026.12.23.1`, `2026.12.23.2` und so weiter.
 
 1. Manifest-Version erhöhen und `CHANGELOG.md` ergänzen. Die Cache-Version des
    Pairing-Moduls folgt der Manifest-Version von selbst.

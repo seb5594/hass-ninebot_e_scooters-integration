@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026.12.23.1
 
 - **Xiaomi 4 Ultra, 4 Pro (2nd Gen), 5, 5 Pro and 5 Max, as an experiment.** These scooters know no
   pairing with a button. They only answer a host that has the key the Xiaomi account of the owner
