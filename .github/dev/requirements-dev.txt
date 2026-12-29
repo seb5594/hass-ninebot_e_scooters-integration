@@ -3,4 +3,4 @@ cryptography>=51,<52
 aiohttp==3.14.5
 autopep8==2.4.0
 pycodestyle==2.15.0
-coverage==7.18.0
+coverage==7.18.1
